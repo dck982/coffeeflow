@@ -7,6 +7,10 @@ from system import (
 CHAMFER = 1.0
 # How far the pilot holes and cutters overshoot a face so the cut is clean.
 OVERSHOOT = 1.0
+# Plastic round the lid's nut pockets, and play round the lid's pads in
+# their recesses in the floor.
+NUT_WALL = 1.2
+PAD_PLAY = 0.2
 
 
 def block(x0, x1, y0, y1, z0, z1):
@@ -17,6 +21,53 @@ def block(x0, x1, y0, y1, z0, z1):
 def _vertical_corners(solid):
     """The vertical edges of a box-like solid, which get the 1 mm corner chamfer."""
     return solid.edges().filter_by(Axis.Z)
+
+
+def nut_size():
+    """Across flats and across corners of the M3 locknut's hex pocket."""
+    flats = measured("scale_ecrou_plats") + 0.3
+    return flats, flats * 2.0 / 3.0 ** 0.5
+
+
+def lid_pads(layout):
+    """Footprints (x0, x1, y0, y1) of the lid's two nut towers, the one beside
+    the PCB box and the one south of the cell, each `NUT_WALL` round the hex
+    (corners along X). The one beside the box stops at the skirt's inner face,
+    clear of the box wall."""
+    x = layout.box
+    flats, corners = nut_size()
+    reach_x, reach_y = corners / 2.0 + NUT_WALL, flats / 2.0 + NUT_WALL
+    skirt_inner = x.inner_y1 + x.wall + x.lid_play
+    return tuple(
+        (hole_x - reach_x, hole_x + reach_x, max(hole_y - reach_y, skirt_inner), hole_y + reach_y)
+        for hole_x, hole_y in layout.base.lid_screw_holes
+    )
+
+
+def lid_pad_levels(layout):
+    """Bottom of the lid's pads (in the floor's recess) and top (the nut's)."""
+    b = layout.base
+    nut_bottom = b.nut_boss_top - b.nut_pocket_depth
+    return b.floor_top - b.lid_pad_recess, nut_bottom + measured("scale_ecrou_hauteur")
+
+
+def _pad_recesses(layout):
+    """The floor's recess under each of the lid's pads, `PAD_PLAY` round it,
+    except toward the PCB box, whose wall must keep its footing."""
+    b, x = layout.base, layout.box
+    box_y1 = x.inner_y1 + x.wall
+    bottom, _ = lid_pad_levels(layout)
+    return [
+        block(x0 - PAD_PLAY, x1 + PAD_PLAY, max(y0 - PAD_PLAY, box_y1), y1 + PAD_PLAY,
+              bottom, b.floor_top + OVERSHOOT)
+        for x0, x1, y0, y1 in lid_pads(layout)
+    ]
+
+
+def _base_nuts(layout):
+    """The screw holes whose nut sits in the base, not in the lid."""
+    b = layout.base
+    return [hole for hole in b.screw_holes if hole not in b.lid_screw_holes]
 
 
 def _floor_plate(layout, draft):
@@ -94,25 +145,18 @@ def _countersinks(layout):
 
 
 def _nut_bosses(layout, draft):
-    """Round boss around each M3 nut, top rim chamfered. It rises from the bed
-    and is cut to the floor's outline, so a boss near the floor's edge fills
-    the floor's chamfer instead of overhanging it. A boss that
-    would graze the PCB box's +Y wall is squared off into it, so the circle
-    does not cross the wall at a slant and leave a thin wedge."""
-    b, x_box = layout.base, layout.box
+    """Round boss around each nut the base holds, top rim chamfered. It rises
+    from the bed and is cut to the floor's outline, so a boss near the
+    floor's edge fills the floor's chamfer instead of overhanging it."""
+    b = layout.base
     radius = b.nut_boss_diameter / 2.0
-    box_x0, box_x1 = x_box.inner_x0 - x_box.wall, x_box.inner_x1 + x_box.wall
-    box_y1 = x_box.inner_y1 + x_box.wall
     footprint = block(b.x0, b.x1, b.y0, b.y1, 0.0, b.nut_boss_top)
     bosses = []
-    for x, y in b.screw_holes:
-        boss = Pos(x, y, 0.0) * Cylinder(radius, b.nut_boss_top, align=CMIN)
-        if box_x0 < x < box_x1 and y - radius < box_y1 + 1.0:
-            boss += block(x - radius, x + radius, box_y1 - 0.5, y, 0.0, b.nut_boss_top)
-        boss = footprint & boss
+    for x, y in _base_nuts(layout):
+        boss = footprint & (Pos(x, y, 0.0) * Cylinder(radius, b.nut_boss_top, align=CMIN))
         if not draft:
-            # Only the round rim: the straight top edges end against the box
-            # wall or the floor's chamfer, where a chamfer leaves slivers.
+            # Only the round rim: a straight top edge would end against the
+            # floor's chamfer, where a chamfer leaves slivers.
             boss = polish(boss, boss.edges().filter_by(
                 lambda e: e.bounding_box().min.Z > b.nut_boss_top - 0.01
                 and e.geom_type == GeomType.CIRCLE), CHAMFER)
@@ -121,34 +165,20 @@ def _nut_bosses(layout, draft):
 
 
 def _screw_holes(layout):
-    """Cutters for the three M3 screws: clearance through floor and boss and a
-    hex pocket in the boss's top that holds the nut while the screw is driven
-    from under the plate."""
+    """Cutters for the three M3 screws: clearance through the floor, and for
+    the one whose nut the base holds, through its boss with a hex pocket in
+    the boss's top that holds the nut while the screw is driven from under
+    the plate. The other two nuts sit in the lid."""
     b = layout.base
     clearance = measured("vis_passage")
-    nut_across_flats = measured("scale_ecrou_plats") + 0.3
-    hex_face = RegularPolygon(nut_across_flats / 2.0, 6, major_radius=False)
+    hex_face = RegularPolygon(nut_size()[0] / 2.0, 6, major_radius=False)
     pocket_bottom = b.nut_boss_top - b.nut_pocket_depth
     cutters = []
     for x, y in b.screw_holes:
-        shaft = Pos(x, y, -OVERSHOOT) * Cylinder(clearance / 2.0, b.nut_boss_top + 2 * OVERSHOOT, align=CMIN)
-        pocket = Pos(x, y, pocket_bottom) * extrude(hex_face, b.nut_pocket_depth + OVERSHOOT)
-        cutters += [shaft, pocket]
+        cutters.append(Pos(x, y, -OVERSHOOT) * Cylinder(clearance / 2.0, b.nut_boss_top + 2 * OVERSHOOT, align=CMIN))
+    for x, y in _base_nuts(layout):
+        cutters.append(Pos(x, y, pocket_bottom) * extrude(hex_face, b.nut_pocket_depth + OVERSHOOT))
     return cutters
-
-
-def _bridge(layout, side_gap, post_thickness):
-    """Upward stop: two posts beside the cell and a beam over it. The cell
-    slides in lengthwise from +X, under the beam."""
-    b, c = layout.base, layout.cell
-    x0, x1 = b.bridge_x0, b.bridge_x1
-    beam_bottom = c.z1 + b.bridge_gap
-    beam_top = beam_bottom + b.bridge_thickness
-    south = (c.y0 - side_gap - post_thickness, c.y0 - side_gap)
-    north = (c.y1 + side_gap, c.y1 + side_gap + post_thickness)
-    posts = [block(x0, x1, y0, y1, b.floor_top - 0.5, beam_top) for y0, y1 in (south, north)]
-    beam = block(x0, x1, south[0], north[1], beam_bottom, beam_top)
-    return posts[0] + posts[1] + beam
 
 
 def _pcb_box_outer(layout, draft):
@@ -215,19 +245,16 @@ def _tie_towers(layout):
 
 @part
 def scale_base(
-    cell_side_gap=0.4,
-    bridge_post_thickness=3.0,
     ledge_depth=1.2,
     ledge_length=10.0,
     rib_outside=2.0,
     saddle_groove_width=5.0,
     draft=False,
 ):
-    """Base of the drip tray scale: floor on the base plate, pad and upward stop
-    for the load cell, the PCB box and the cable saddle. Prints upright.
+    """Base of the drip tray scale: floor on the base plate, pad for the load
+    cell, the PCB box and the cable saddle. Prints upright. The cell's upward
+    stop is the lid's bar.
 
-    cell_side_gap: clearance between the cell's sides and the bridge posts
-    bridge_post_thickness: thickness of each bridge post along Y
     ledge_depth: how far the PCB's rest ledge and the two ribs reach under the board
     ledge_length: length of the ledge and of each rib, centred on the PCB
     rib_outside: how far each rib under a terminal block extends past the board's edge
@@ -237,11 +264,10 @@ def scale_base(
     body = _floor_plate(layout, draft)
     body += _cable_saddle(layout, saddle_groove_width, draft)
     body += _pad(layout)
-    body += _bridge(layout, cell_side_gap, bridge_post_thickness)
     body += _pcb_box(layout, ledge_depth, ledge_length, rib_outside, draft)
     body += _tie_towers(layout)
     for boss in _nut_bosses(layout, draft):
         body += boss
-    for cutter in _countersinks(layout) + _screw_holes(layout):
+    for cutter in _countersinks(layout) + _screw_holes(layout) + _pad_recesses(layout):
         body -= cutter
     return scale_frame(body)

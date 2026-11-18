@@ -233,11 +233,10 @@ def build_tray(layout):
 
 def _scale_tops(layout):
     """Top of each part of the scale that stands under the floor, by name."""
-    cell, base, box = layout.cell, layout.base, layout.box
+    box = layout.box
     return {
         "the adapter": layout.adapter.top,
-        "the base's bridge beam": cell.z1 + base.bridge_gap + base.bridge_thickness,
-        "the PCB box lid": box.wall_top + box.lid_plate,
+        "the PCB box lid and its bar over the cell": box.wall_top + box.lid_plate,
     }
 
 

@@ -1086,9 +1086,9 @@ def scale_layout():
     )
 
     base = SimpleNamespace(
-        # y1 leaves 0.86 mm of floor past the south nut boss (r 5 at Y 68.14),
-        # so the boss stays off the floor's edge.
-        x0=84.0, x1=177.0, y0=fold + 6.0, y1=fold + 74.0,
+        # y1 leaves 1.25 mm of floor past the recess under the lid's south
+        # nut tower (to Y 75.75 from the fold), so the edge chamfer runs clear.
+        x0=84.0, x1=177.0, y0=fold + 6.0, y1=fold + 77.0,
         # East of rear_x0 the floor reaches back to rear_y0, against the rear
         # lip, and carries the cable saddle. West of it, the machine's screw
         # heads (X 143..150, Y 0..4, Z up to 9) keep the floor at y0.
@@ -1099,14 +1099,19 @@ def scale_layout():
         # centres it in the plate's Ø8 hole, into a 4 mm nylon-insert locknut
         # half sunk in the floor. None is under the cell: nut and screw end
         # stand 2.5 mm above the floor, and the cell is 1 mm over it.
-        screw_holes=(holes[3], holes[8], holes[1]),   # (102.18, 34.68), (127.31, 36.5), (111.14, 68.14)
+        screw_holes=(holes[3], holes[8], holes[18]),   # (102.18, 34.68), (127.31, 36.5), (127.31, 71.5)
+        # The two east screws hold the lid as well: their nuts sit in the
+        # lid's hollow towers, whose feet stand in a recess `lid_pad_recess` deep in
+        # the floor, so the nut stays at the boss's height and keeps 2 mm of
+        # plastic under it (floor + pad).
+        lid_screw_holes=(holes[8], holes[18]),
+        lid_pad_recess=1.0,
         nut_pocket_depth=2.0,
         # The floor is too thin for the nut's pocket: a boss around each nut
         # keeps 2 mm of plastic under it.
         nut_boss_top=floor_top + 2.0, nut_boss_diameter=10.0,
         washer_collar_diameter=7.7,
         washer_collar_depth=1.8,
-        bridge_x0=116.0, bridge_x1=119.0, bridge_gap=0.3, bridge_thickness=2.4,
         # Cable saddle east of the PCB box (east face X 163.4, lid skirt
         # 164.8): the bus cable comes off it straight south along the box's
         # east face to the J1 notch, instead of into the box's north wall.
@@ -1135,7 +1140,13 @@ def scale_layout():
         pcb_holes=((pcb_x0 + 2.5, pcb_y0 + 2.5), (pcb_x0 + pcb_length - 2.5, pcb_y0 + 2.5)),
         wall_top=base.floor_top + 15.0,
         notch_y=(inner_y0 + inner_y1) / 2.0, notch_width=5.0, notch_bottom=base.floor_top + 7.0,
-        lid_play=0.10, lid_skirt=1.2, lid_plate=1.6, lid_skirt_bottom=base.floor_top + 0.3,
+        lid_play=0.10, lid_skirt=1.2, lid_plate=1.4, lid_skirt_bottom=base.floor_top + 0.3,
+        # The cell's upward stop is a bar under the lid's roof, which spans
+        # from the box to the south nut tower: the bar crosses the cell
+        # `bar_gap` over it. X 115.5 leaves 0.5 mm to the tower's foot
+        # (reaches X 115) and stays west of the resin on the cell's top
+        # (from X 118.2).
+        bar_x0=115.5, bar_x1=118.5, bar_gap=0.3,
     )
     # Two cable tie towers for the cell's wires, in the corridor between the
     # lid (Y 33.85) and the cell (Y 47.65), clear of the nuts at X 98.9..105.5

@@ -66,6 +66,20 @@ def _plate_with_front_wall(layout):
     return plate + front_wall
 
 
+def _lugs(layout):
+    """A lug under each side edge, flush with it, that drops into the notch
+    in the rail below: its vertical faces stop the grille being pulled toward
+    the user."""
+    grille = layout.grille_outer
+    x0, x1, _, _ = _outline(layout)
+    underside = grille.top - grille.thickness
+    y0 = grille.lug_y - grille.lug_length / 2.0
+    y1 = y0 + grille.lug_length
+    bottom = underside - grille.lug_height
+    return (_block(x0, x0 + grille.lug_width, y0, y1, bottom, underside)
+            + _block(x1 - grille.lug_width, x1, y0, y1, bottom, underside))
+
+
 def _openings(layout):
     """Cut-out for the cup grille, purge opening and pull hole, as cutters."""
     grille = layout.grille_outer
@@ -122,7 +136,8 @@ def _polish_edges(body, layout):
     and rear edges, which carry across the chamfers of the tray's cheeks and
     of its rear wall's ends, none in the underside that rests on the rails,
     none in the front wall's ends, which nest square between the cheeks, and
-    none on its back, against the tray."""
+    none on its back, against the tray, and none on the lugs, which seat
+    square in the rails' notches."""
     grille = layout.grille_outer
     x0, x1, y0, y1 = _outline(layout)
     underside = grille.top - grille.thickness
@@ -137,9 +152,10 @@ def _polish_edges(body, layout):
         on_outline = on_front or (not in_front_wall and (
             abs(box.min.X - x0) < 1e-3 or abs(box.max.X - x1) < 1e-3 or abs(box.min.Y - y0) < 1e-3))
         on_front_wall_end = on_front and (flat_x(x0) or flat_x(x1))
+        on_lug = box.max.Z < underside + 1e-3 and not in_front_wall
         on_rear = abs(box.min.Y - y0) < 1e-3 and abs(box.max.Y - y0) < 1e-3
         end_top = flat_at(grille.top) and (on_front or on_rear)
-        return (edge.geom_type == GeomType.LINE and on_outline and not on_front_wall_end
+        return (edge.geom_type == GeomType.LINE and on_outline and not on_front_wall_end and not on_lug
                 and (end_top or not flat_at(grille.top)) and not flat_at(underside)
                 and not any(edge.is_same(other) for other in concave))
 
@@ -155,7 +171,7 @@ def scale_grille_outer(edge_chamfer=1.0, draft=False):
     """
     layout = scale_layout()
     centres = _drain_hole_centres(layout)
-    body = _plate_with_front_wall(layout) - _openings(layout) - _drain_holes(layout, centres)
+    body = _plate_with_front_wall(layout) + _lugs(layout) - _openings(layout) - _drain_holes(layout, centres)
     if not draft:
         body = polish(body, _polish_edges(body, layout), edge_chamfer)
     return scale_flip(scale_frame(body))

@@ -144,6 +144,17 @@ def _rails(tray, centre_x, envelope):
     return _mirrored_pair(side, centre_x) & envelope
 
 
+def _rail_notches(tray):
+    """The notches the outer grille's lugs drop into, one in each rail's
+    ledge from the guide face to past its open edge, so no water stands in
+    them; above the ledge there is only air."""
+    past_edge = 0.5
+    spans = ((tray.guide_x0, tray.guide_x0 + tray.rail_width + past_edge),
+             (tray.guide_x1 - tray.rail_width - past_edge, tray.guide_x1))
+    return sum((_block(x0, x1, tray.notch_y0, tray.notch_y1, tray.notch_bottom, tray.rail_top + past_edge)
+                for x0, x1 in spans), start=Compound([]))
+
+
 def _shoulders(tray, centre_x):
     """Flanges resting on the base plate's side walls, carried back over the
     corner plugs, and the skirts that come down outside the walls to the
@@ -218,6 +229,7 @@ def build_tray(layout):
     cavity = _cavity(tray, layout.plate_width)
     body = envelope - cavity - _end_wall_cuts(tray)
     body += _rails(tray, layout.centre_x, envelope) + _shoulders(tray, layout.centre_x)
+    body -= _rail_notches(tray)
     body += _corner_plugs(tray, layout.centre_x) + _cheeks(tray, layout.centre_x)
     body += _bumper_tower(tray) + _purge_ramp(tray)
     kerb, window = _window_and_kerb(tray)
@@ -339,12 +351,16 @@ def _mating(edge, tray, plate_width, kerb_box):
     """Edges lying in a face another part bears on or slides along: shoulder
     undersides, the outer faces of the side walls that locate the tray between
     the plate's walls, rail and front wall tops, the inner top edges that
-    guide the outer grille in, the bumper tower under its cap, and the kerb
+    guide the outer grille in, the rail notches the grille's lugs seat in,
+    the bumper tower under its cap, and the kerb
     and window."""
     box = edge.bounding_box()
     tower_x0, tower_x1 = _bumper_tower_x(tray)
     if (box.max.Y <= tray.y_rear + 1e-3 and box.max.Z <= tray.bumper_tower_top + 1e-3
             and box.min.X >= tower_x0 - 1e-3 and box.max.X <= tower_x1 + 1e-3):
+        return True
+    if (box.min.Y >= tray.notch_y0 - 1e-3 and box.max.Y <= tray.notch_y1 + 1e-3
+            and box.min.Z >= tray.notch_bottom - 1e-3 and box.max.Z <= tray.rail_top + 1e-3):
         return True
     if any(_flat_in(box.min.Z, box.max.Z, z) for z in (tray.shoulder_underside, tray.rail_top)):
         return True

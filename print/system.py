@@ -1204,7 +1204,12 @@ def scale_layout():
                                    # wall in front of the base plate's front lip,
                                    # to the tray's underside, against the tray's
                                    # front wall: it hides the tray's front.
-                                   front_wall_thickness=2.0)
+                                   front_wall_thickness=2.0,
+                                   # A lug under each side edge drops into a notch
+                                   # in the rail: it keeps the grille from being
+                                   # pulled toward the user onto the cup grille.
+                                   lug_y=70.0, lug_length=5.0, lug_width=2.0,
+                                   lug_height=1.0, lug_play=0.3)
     grille_inner_underside = grille_inner.top - grille_inner.thickness
 
     tower = SimpleNamespace(
@@ -1293,6 +1298,11 @@ def scale_layout():
     )
 
     grille_outer.front_wall_bottom = tray.underside
+    # The notch in each rail that takes the grille's lug, lug_play all round.
+    notch_half_length = grille_outer.lug_length / 2.0 + grille_outer.lug_play
+    tray.notch_y0 = grille_outer.lug_y - notch_half_length
+    tray.notch_y1 = grille_outer.lug_y + notch_half_length
+    tray.notch_bottom = tray.rail_top - grille_outer.lug_height - grille_outer.lug_play
 
     chimney = SimpleNamespace(top=45.0, wall=1.6,
                               bottom=tray.underside + tray.floor)

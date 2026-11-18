@@ -1106,7 +1106,7 @@ def scale_layout():
         nut_boss_top=floor_top + 2.0, nut_boss_diameter=10.0,
         washer_collar_diameter=7.7,
         washer_collar_depth=1.8,
-        bridge_x0=116.0, bridge_x1=119.0, bridge_gap=0.1, bridge_thickness=2.4,
+        bridge_x0=116.0, bridge_x1=119.0, bridge_gap=0.3, bridge_thickness=2.4,
         # Cable saddle east of the PCB box (east face X 163.4, lid skirt
         # 164.8): the bus cable comes off it straight south along the box's
         # east face to the J1 notch, instead of into the box's north wall.

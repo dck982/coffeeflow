@@ -323,7 +323,7 @@ These settle the former open points. Values are the modelling defaults; each is 
    | `scale_base` floor (nut bosses up to 4) | 0 to 2 |
    | Fixed-end pad, so cell underside (1 mm gap under the rest of the cell) | 3.0 |
    | Cell top | 15.7 |
-   | Upward-stop bridge over the cell (0.1 mm gap) | 15.8 to 18.2 |
+   | Upward-stop bridge over the cell (0.3 mm gap) | 16.0 to 18.4 |
    | PCB box with lid (PCB underside at 6.0, terminal blocks up to 16.0) | up to 18.6 |
    | Adapter seat / top of its centring boss | 18.2 / 21.2 |
    | Tray floor, underside / top | 20.0 / 22.5 |
@@ -347,7 +347,7 @@ These settle the former open points. Values are the modelling defaults; each is 
 
 5. **Overload stops.** The 1 kg cell is the weak part: pressing on the grille with a hand exceeds 1 kg easily.
    - **Down:** an M4 × 8 set screw in the loaded end's outer hole, socket up, standing about 1 mm proud under the cell, above a landing on `scale_base`. The hole is at the cell's tip, where the travel is largest. The screw is reached with a 2 mm hex key through a Ø3 hole in the adapter, tray and tower off. Setting, using the scale as its own indicator: turn the screw in until the reading moves (contact), then back it off by the cell's deflection at about 1.2 kg (M4 pitch 0.7 mm: 0.1 mm is 51°). The deflection is found the same way, once, with a known weight on the adapter. A drop of varnish holds the setting. A fixed printed gap would not do: the deflection is a few tenths of a millimetre, of the order of the print tolerance. The fixing screw and the set screw cannot share one hole: about 7 mm of each do not fit in 12.7 mm.
-   - **Up:** a bridge, part of `scale_base`, crosses over the cell at X = 116 to 119, just clear of the tower's foot (which reaches X = 115 and sits lower than the beam's top), with a 0.1 mm gap: a whole number of 0.2 mm layers from the pad's top, so the slicer prints it as drawn. The cell slides under it lengthwise at assembly. It is the cell's real upward protection: the tower-to-adapter magnets are estimated to hold over 2 kg (to be measured), more than the cell's rating, so they cannot be relied on to let go first. The force at which the beam takes over is read on the scale itself: lift the adapter gently until the negative reading stops falling.
+   - **Up:** a bridge, part of `scale_base`, crosses over the cell at X = 116 to 119, just clear of the tower's foot (which reaches X = 115 and sits lower than the beam's top), with a 0.3 mm gap (0.1 did not let the cell in on a coupon): a whole number of 0.2 mm layers from the pad's top, so the slicer prints it as drawn. The cell slides under it lengthwise at assembly. It is the cell's real upward protection: the tower-to-adapter magnets are estimated to hold over 2 kg (to be measured), more than the cell's rating, so they cannot be relied on to let go first. The force at which the beam takes over is read on the scale itself: lift the adapter gently until the negative reading stops falling.
 
 6. **Magnets.** Both joints seat plastic on plastic; the magnets never touch.
    - Tower to adapter (weak): two pairs of Ø5 × 2 mm, 1.0 mm apart. Rated 7 N each in contact, about a third of that at 1 mm, so about 5 N in total, half of the cell's 1 kg rating. The gap is a parameter of `scale_tower`: a wider gap weakens the joint.

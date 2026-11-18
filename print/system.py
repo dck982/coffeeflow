@@ -1249,14 +1249,18 @@ def scale_layout():
         # In front of the machine face the tray takes the plate's full inner
         # width, less side_play per wall; behind wide_y0 it narrows to the
         # mouth. wide_y0 clears the screw heads standing out of the machine
-        # face in the plate's top corners, by 1 mm.
+        # face in the plate's top corners by 2.5 mm, 1.5 more than the flanges
+        # leave to the face: pushed in hard, the bumper gives until the
+        # flanges meet the face, and the full-width part never reaches the
+        # screws first.
         side_play=0.5,
-        wide_y0=measured("scale_vis_facade_saillie") + 1.0,
+        wide_y0=measured("scale_vis_facade_saillie") + 2.5,
         # Above the screws, the notch between the full-width part and the
         # mouth is closed by a platform flush with the rim, carried by a 45°
         # underside rising from wide_y0 toward the machine. corner_y0 leaves
-        # 1 mm to the machine face: closer, the underside would come down
-        # onto the screws.
+        # 1 mm to the machine face, the most the tray can travel past home:
+        # the plug's underside that can then come over the screws stays above
+        # them.
         corner_y0=1.0, corner_platform=1.6,
         # The shoulders bridge the plate's side walls and a skirt comes down
         # outside each wall to the floor's underside, hiding it: the flange

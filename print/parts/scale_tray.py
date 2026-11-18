@@ -16,9 +16,10 @@ MOUTH_CEILING_CLEARANCE = 2.0
 # which the tray slides over on its way in.
 FRONT_LIP_CLEARANCE = 1.0
 # Least air between the corner plugs' underside and the top of the screws in
-# the machine face. The guard takes that top (the screw's plate) over the
-# whole notch, though the plate only stands in its first 1.5 mm, where the
-# underside is about 5 mm higher: a small figure is enough.
+# the machine face, wherever the plug can come over them. The guard takes
+# that top (the screw's plate) out to the heads' front, though the plate only
+# stands in its first 1.5 mm, where the underside is about 5 mm higher: a
+# small figure is enough.
 SCREW_CLEARANCE = 0.3
 
 # Least distance from the purge outlet's axis to the ramp's crest and foot,
@@ -121,10 +122,11 @@ def _cavity(tray, plate_width):
     return narrow + wide
 
 
-def _front_wall_cut(tray):
-    """Lowers the front wall to the rails, between the grille's guide faces."""
-    return _block(tray.guide_x0, tray.guide_x1, tray.y_front - tray.wall, tray.y_front,
-                  tray.rail_top, tray.rim_top)
+def _end_wall_cuts(tray):
+    """Lower the front and rear walls to the rails, between the grille's
+    guide faces: the outer grille lies flat over both."""
+    return sum((_block(tray.guide_x0, tray.guide_x1, y0, y0 + tray.wall, tray.rail_top, tray.rim_top)
+                for y0 in (tray.y_rear, tray.y_front - tray.wall)), start=Compound([]))
 
 
 def _rails(tray, centre_x, envelope):
@@ -153,9 +155,9 @@ def _shoulders(tray, centre_x):
     return _mirrored_pair(flange + skirt, centre_x)
 
 
-def _corner_plug_lowest_z(tray):
-    """Z of the plug's underside where it leaves the full-width part, its lowest point."""
-    return tray.rim_top - tray.corner_platform - (tray.wide_y0 - tray.corner_y0)
+def _corner_plug_underside_z(tray, y):
+    """Z of the plug's 45° underside at Y, falling from corner_y0 to wide_y0."""
+    return tray.rim_top - tray.corner_platform - (y - tray.corner_y0)
 
 
 def _corner_plugs(tray, centre_x):
@@ -165,7 +167,7 @@ def _corner_plugs(tray, centre_x):
     It runs into the narrow part's side wall to fuse with it."""
     section = Polygon((tray.corner_y0, tray.rim_top - tray.corner_platform),
                       (tray.corner_y0, tray.rim_top), (tray.wide_y0, tray.rim_top),
-                      (tray.wide_y0, _corner_plug_lowest_z(tray)), align=None)
+                      (tray.wide_y0, _corner_plug_underside_z(tray, tray.wide_y0)), align=None)
     plug = _section_prism(section, tray.side_play, tray.x0 + tray.wall)
     return _mirrored_pair(plug, centre_x)
 
@@ -214,7 +216,7 @@ def build_tray(layout):
     tray = layout.tray
     envelope = _envelope(tray, layout.plate_width)
     cavity = _cavity(tray, layout.plate_width)
-    body = envelope - cavity - _front_wall_cut(tray)
+    body = envelope - cavity - _end_wall_cuts(tray)
     body += _rails(tray, layout.centre_x, envelope) + _shoulders(tray, layout.centre_x)
     body += _corner_plugs(tray, layout.centre_x) + _cheeks(tray, layout.centre_x)
     body += _bumper_tower(tray) + _purge_ramp(tray)
@@ -237,11 +239,16 @@ def _refuse_misfit(layout):
     if tray.wide_y0 < measured("scale_vis_facade_saillie"):
         reject(f"the full-width part starts at Y {tray.wide_y0}, on the machine face's screw heads "
                f"(out to Y {measured('scale_vis_facade_saillie')})")
+    # Pushed past home, the tray travels until the flanges meet the machine
+    # face, corner_y0: the plug's underside that then stands over the heads'
+    # front is the one drawn corner_y0 further from the face.
     screw_top = measured("scale_vis_facade_plaque_haut") + SCREW_CLEARANCE
-    if _corner_plug_lowest_z(tray) < screw_top:
-        reject(f"the corner plugs' underside comes down to Z {_corner_plug_lowest_z(tray)}, "
-               f"under the machine face's screws (top {measured('scale_vis_facade_plaque_haut')}) "
-               f"plus {SCREW_CLEARANCE}: thin the platform or bring corner_y0 closer to wide_y0")
+    over_heads = _corner_plug_underside_z(tray, measured("scale_vis_facade_saillie") + tray.corner_y0)
+    if over_heads < screw_top:
+        reject(f"pushed in until the flanges meet the machine face, the corner plugs' underside "
+               f"comes down to Z {over_heads} over the screws (top "
+               f"{measured('scale_vis_facade_plaque_haut')}) plus {SCREW_CLEARANCE}: "
+               "thin the platform or bring corner_y0 closer to the face")
     if tray.floor != tray.wall:
         reject(f"floor {tray.floor} and wall {tray.wall} differ: the tub is one section offset "
                "by a single thickness, so set them equal")
@@ -347,8 +354,9 @@ def _mating(edge, tray, plate_width, kerb_box):
     on_guide = any(_flat_in(box.min.X, box.max.X, x) for x in guides_x)
     if on_guide and _flat_in(box.min.Z, box.max.Z, tray.rim_top):
         return True
-    # The cheeks' inner faces, square against the grille's front wall's ends.
-    if on_guide and box.min.Y >= tray.y_front - 1e-3:
+    # The cheeks' inner faces, square against the grille's front wall's ends,
+    # and the notch's sides in the rear wall, square beside the grille's corners.
+    if on_guide and (box.min.Y >= tray.y_front - 1e-3 or box.max.Y <= tray.y_rear + tray.wall + 1e-3):
         return True
     return (box.min.Z >= tray.underside - 1e-3 and box.max.Z <= tray.kerb_top + 1e-3
             and box.min.X >= kerb_box.min.X - 1e-3 and box.max.X <= kerb_box.max.X + 1e-3

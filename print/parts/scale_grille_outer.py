@@ -21,11 +21,11 @@ def _block(x0, x1, y0, y1, z0, z1):
 def _outline(layout):
     """Plate extent in the machine frame: (x0, x1, y0, y1).
 
-    The rear edge stands `play` in front of the tray's rear wall; the front
-    edge is the front wall's outer face."""
+    The rear edge lies over the tray's rear wall, flush with its outer face;
+    the front edge is the front wall's outer face."""
     tray, grille = layout.tray, layout.grille_outer
     return (tray.guide_x0 + grille.play, tray.guide_x1 - grille.play,
-            tray.y_rear + tray.wall + grille.play, grille.front_wall_y1)
+            tray.y_rear, grille.front_wall_y1)
 
 
 def _drain_grid(layout):
@@ -119,9 +119,10 @@ def _drain_holes(layout, centres):
 def _polish_edges(body, layout):
     """Convex straight edges of the outline and of the front wall's front
     face, but none in the top face (the bed once flipped) except its front
-    edge, which carries the tray cheeks' chamfer across, none in the
-    underside that rests on the rails, none in the front wall's ends, which
-    nest square between the cheeks, and none on its back, against the tray."""
+    and rear edges, which carry across the chamfers of the tray's cheeks and
+    of its rear wall's ends, none in the underside that rests on the rails,
+    none in the front wall's ends, which nest square between the cheeks, and
+    none on its back, against the tray."""
     grille = layout.grille_outer
     x0, x1, y0, y1 = _outline(layout)
     underside = grille.top - grille.thickness
@@ -136,9 +137,10 @@ def _polish_edges(body, layout):
         on_outline = on_front or (not in_front_wall and (
             abs(box.min.X - x0) < 1e-3 or abs(box.max.X - x1) < 1e-3 or abs(box.min.Y - y0) < 1e-3))
         on_front_wall_end = on_front and (flat_x(x0) or flat_x(x1))
-        front_top = flat_at(grille.top) and on_front
+        on_rear = abs(box.min.Y - y0) < 1e-3 and abs(box.max.Y - y0) < 1e-3
+        end_top = flat_at(grille.top) and (on_front or on_rear)
         return (edge.geom_type == GeomType.LINE and on_outline and not on_front_wall_end
-                and (front_top or not flat_at(grille.top)) and not flat_at(underside)
+                and (end_top or not flat_at(grille.top)) and not flat_at(underside)
                 and not any(edge.is_same(other) for other in concave))
 
     return [edge for edge in body.edges() if keep(edge)]

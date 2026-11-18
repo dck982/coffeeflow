@@ -1592,12 +1592,13 @@ servent de référence au réglage du nouveau moulin.
 **Contexte.** **Première infusion au Mazzer Philos**, bague au **chiffre
 30** ; à l'œil, la mouture ressemble à celle de l'ancien moulin. Écran et
 sensors 0.5.8, réglages inchangés : consigne à 92 °C, remplissage à 100 %,
-Cozy Chocolate, single espresso, porte-filtre sans fond, **7,5 g pesés**,
-cible 20 g, anticipation de 1,0 g. Infusion guidée. Pas de TDS, humidité du
+Cozy Chocolate, single espresso, porte-filtre sans fond, **7,5 g de grains
+pour 7,4 g sortis du moulin** (rétention ≈ 0,1 g), cible 20 g, anticipation de 1,0 g. Infusion guidée. Pas de TDS, humidité du
 salon non relevée. Boîtier de l'écran à 33,9 °C et 39,4 %.
 
 **Observé par David.** **Goût plus clair, aucune amertume, « très
-intéressant ».**
+intéressant ».** **Aucun channelling, filet parfaitement centré** sous le
+porte-filtre sans fond.
 
 **Routine** : guide ouvert à 72,81 °C (machine froide) ; rinçage de 5,0 s,
 27,3 ml, 36,2 g, pression maximale **0,31 bar** (9,04 bar à 8 h 16).
@@ -1628,7 +1629,7 @@ les poids de l'infusion.
   Pompe en marche 30,43 s ; **14,15 s de la première goutte à l'arrêt**
   (14,42 s à 8 h 16).
 - **Plateau (27,61 à 38,41 s) : 8,85 ± 0,05 bar**, pompe à 69–73 %,
-  1,38 g/s, soit **6,42 bar·s/g**. Pompe à 2 729 tr/min, 4,55 ml/s
+  1,38 g/s, soit **6,42 bar·s/g**, 6,51 ramenés à 7,5 g. Pompe à 2 729 tr/min, 4,55 ml/s
   refoulés, 1,41 ml/s au Digmesa : fuite interne de 3,14 ml/s.
 - **Après l'arrêt** (consigne à 0 à 38,52 s, 8,91 bar) : 7,91 bar à
   0,42 s, **7,52 bar à 0,61 s**, puis **6,61 bar à 0,74 s**, chaudière
@@ -1651,9 +1652,9 @@ en marche. **Tasse : 95,43 °C, +3,43 °C au-dessus de la consigne.**
 
 | Point | Attendu | Mesure |
 | --- | --- | --- |
-| Moulin | Mazzer Philos, cran noté ; dose sortie du moulin pesée | chiffre 30 ; 7,5 g pesés (sortie du moulin non précisée) |
+| Moulin | Mazzer Philos, cran noté ; dose sortie du moulin pesée | chiffre 30 ; 7,5 g de grains, **7,4 g sortis** |
 | Balance | infusion guidée, 0,0 g au début de la capture | 0,0 g : atteint ; balance perdue 4,07 s pendant le guide |
-| Dose | pesée et communiquée | 7,5 g ; ratio **2,81** |
+| Dose | pesée et communiquée | 7,4 g ; ratio **2,85** |
 | Remplissage | fin sur la pression vers 0,9 bar, ≈ 5,5 ml/s | 0,92 bar, 5,70 ml/s : atteint ; 9,09 s, 51,8 ml |
 | Hydraulique | 5,5 à 6,3 bar·s/g ; pic sous 9,4 bar ; plateau vers 8,7 à 8,85 bar | **6,42 bar·s/g, juste au-dessus** (+2 %) ; pic 8,96 bar, plateau 8,85 ± 0,05 bar : atteint |
 | Arrêt | fermeture entre 0,4 et 0,75 s ; chaudière fermée entre 6,3 et 6,8 bar | entre 0,61 et 0,74 s, 6,61 bar : atteint |
@@ -1677,7 +1678,8 @@ en marche. **Tasse : 95,43 °C, +3,43 °C au-dessus de la consigne.**
 **Lecture.**
 
 - *Galette en régime, mesuré.* Une fois le café en route, la galette est
-  celle de la référence : 6,42 bar·s/g, 2 % au-dessus de la plage, et
+  celle de la référence : 6,42 bar·s/g (6,51 ramenés à 7,5 g), 2 à 3 %
+  au-dessus de la plage, et
   14,15 s de la première goutte à l'arrêt contre 14,42 s le matin.
 - *Mouillage, mesuré.* L'écart est au début : la goutte arrive 3,17 s
   après le début de l'infusion, à 4,27 bar, après 68,7 ml admis (42,2 à
@@ -1685,8 +1687,12 @@ en marche. **Tasse : 95,43 °C, +3,43 °C au-dessus de la consigne.**
   pompe monte à 8 bar avec 1,4 g en tasse. Les 18 g arrivent ≈ 3 s plus
   tard, d'où une infusion plus longue (30,4 s de pompe contre 23,5 à 26,9 s).
   La galette du Philos absorbe plus d'eau ou la laisse passer plus
-  tard à basse pression ; cause non établie (hypothèse : mouture plus
-  aérée, sans tassement dans une chute, mouillage plus lent).
+  tard à basse pression. **Hypothèse de David : une mouture plus
+  homogène.** Le filet centré et l'absence de channelling vont dans ce
+  sens : sans chemin préférentiel, l'eau doit mouiller toute la galette
+  avant de sortir, la goutte arrive plus tard et à plus haute pression,
+  alors que la résistance en régime ne change pas. Non testé ; le TDS de
+  la prochaine infusion dira si l'extraction suit.
 - *Chauffe, mesuré.* +3,43 °C en tasse, au milieu de la plage ; la
   machine partait froide (guide ouvert à 72,81 °C).
 - *Goût, observé.* Plus clair et sans amertume, alors que les mesures en
@@ -1700,13 +1706,13 @@ chiffre, la mesure.
 
 | Point | Attendu (prochaine infusion, 0.5.8, Philos 30) |
 | --- | --- |
-| Moulin | chiffre 30 ; dose sortie du moulin pesée avant tout complément |
+| Moulin | chiffre 30 ; grains et dose sortie du moulin pesés (rétention ≈ 0,1 g le 18/11) |
 | Balance | infusion guidée, 0,0 g au début de la capture |
 | Dose | pesée et communiquée ; ratio = final / dose pesée |
 | Mesures | TDS et humidité du salon relevés |
 | Remplissage | fin sur la pression vers 0,9 bar, ≈ 5,5 à 5,7 ml/s |
-| Hydraulique | 5,5 à 6,5 bar·s/g ; l'écart à 6,42 donne la dispersion du Philos à chiffre fixe ; pic sous 9,4 bar ; plateau vers 8,7 à 8,85 bar |
-| Mouillage | première goutte à noter au regard des +3,17 s et 68,7 ml |
+| Hydraulique | 5,5 à 6,6 bar·s/g ; l'écart à 6,42 (6,51 ramenés à 7,5 g) donne la dispersion du Philos à chiffre fixe ; pic sous 9,4 bar ; plateau vers 8,7 à 8,85 bar |
+| Mouillage | première goutte à noter au regard des +3,17 s et 68,7 ml ; channelling et centrage du filet notés |
 | Arrêt | fermeture entre 0,4 et 0,75 s ; chaudière fermée entre 6,3 et 6,8 bar |
 | Rendement | 19,0 à 19,3 g à l'arrêt, 20,5 à 21,6 g final |
 | Chauffe | tasse entre +1,3 et +4,6 °C |

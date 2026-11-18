@@ -82,11 +82,13 @@ def _pcb(layout):
 
 
 def _bumper_in_place(layout):
-    """The cap is modelled standing on its closed end; on the tray it lies
-    along Y with that end toward the back of the mouth."""
+    """The hat is modelled standing on its end plate, its open underside
+    toward -Y; on the tray the plate faces the back of the mouth and the
+    open side faces down."""
     tray = layout.tray
-    proud = tray.bumper_boss_length + tray.bumper_cap
-    cap = Pos(tray.bumper[0], tray.y_rear - proud, tray.bumper[1]) * (Rot(-90, 0, 0) * use("scale_bumper"))
+    proud = tray.bumper_tower_length + tray.bumper_cap
+    cap = Pos(tray.bumper_x, tray.y_rear - proud, tray.underside) * (
+        Rot(0, 180, 0) * Rot(-90, 0, 0) * use("scale_bumper"))
     return scale_frame(cap)
 
 

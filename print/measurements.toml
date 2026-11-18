@@ -1514,6 +1514,11 @@ value = 33.0
 unit = "mm"
 how = "user 2026-11-18 : les deux trous de taquet (Ø4) du fond de la bouche sont à 47 du bord intérieur du châssis, donc à 33 de chaque bord de la bouche (retour de façade de 14), à Z = scale_taquet_z. Celui de droite reçoit le câble. Remplace ±47 de l'axe (docs/tray-with-scale.md), qui plaçait les taquets 9,5 trop à l'intérieur."
 
+[scale_purge_y]
+value = -7.0
+unit = "mm"
+how = "user 2026-11-18 : centre de la sortie de purge de la vanne 3 voies (coude laiton G 1/8 vissé dans le dessus de la bouche, sortie verticale vers le bas), estimé sur une photo prise de l'intérieur de la machine, Y = 0 à la face de la machine. provisional : à confirmer par l'essai du papier absorbant sur la grille v1."
+
 [scale_taquet_z]
 value = 32.0
 unit = "mm"

@@ -22,7 +22,7 @@ A 2 mm folded metal plate with a perforated floor (a centre hole and two rings o
 - **Shoulders:** they run along the left, right and front edges, but not at the mouth end. The side shoulders rest on top of the side walls, holding the tray's underside 15.5 mm above the plate.
 - **Insertion:** the tray goes in at an angle, rear end first into the mouth, over the front lip. It then drops, and its front wall sits right behind the front lip, which locks it in place.
 - **Stop:** the tray's rear end is stopped and held by plastic bumpers in the mouth (item 15 on the version 1 exploded diagram).
-- **Centring:** the rear end (23 mm long) fits into the mouth, beneath the purge hole of the three-way solenoid valve, which is centred on the machine width. The 179 mm mouth leaves the 177 mm part of the tray inside it 1 mm of play per side; the full-width walls (0.5 per side) locate the tray, never the mouth. The shoulder returns come within about 1 mm of each side wall's outer face (2 mm in total), so they limit side play slightly more tightly.
+- **Centring:** the rear end (23 mm long) fits into the mouth, beneath the three-way valve's purge outlet, which is centred on the machine width. The 179 mm mouth leaves the 177 mm part of the tray inside it 1 mm of play per side; the full-width walls (0.5 per side) locate the tray, never the mouth. The shoulder returns come within about 1 mm of each side wall's outer face (2 mm in total), so they limit side play slightly more tightly.
 - **Grille:** a metal grille with arrow marks and a round hole at the mouth end. It has half-circle lift cut-outs on its sides. It stands on the tray floor on its bent-down sides, and its top sits 0.5 mm above the shoulders.
 
 On Profitec's version 1 exploded diagram, the grille is item 16, the tray item 17, the base plate item 18 and the plastic bumpers that stop the tray in the mouth item 15.
@@ -107,14 +107,14 @@ The mouth is where the release valve's water enters the tray. It stays the same 
 | Tray fore-aft play | about 1 mm, between the bumpers (Y = −24) and the front lip's inner face (Y = 140) |
 | Tray body over the plate | Y = 0 to 140 mm (163 mm outer length − 23 mm), ending right at the front lip's inner face |
 | Mouth width | 179 mm measured (2026-11-18): across the mouth, 210 mm in all = 1.5 mm of sheet and a 14 mm return of the machine face on each side, plus the mouth; the 177 mm part of the tray inside it leaves 1 mm of clearance per side |
-| Purge hole | about 9.7 mm diameter, fed by a 5 × 9 mm silicone tube on a 90° barb to G1/8 fitting. Centred in X; in Y, at the front edge of the mouth's top, against the machine face, so roughly Y = −9.7 to 0. The 23 mm tray extension catches it with about 13 mm to spare. The water falls about 34.5 mm, from the mouth's top (51 mm) to the tray's inside floor (16.5 mm) |
+| Purge hole | the three-way solenoid valve's purge: at the end of the shot it releases the group's 9 bar through the outlet in a burst of a few tens of ms. A 5 × 9 mm silicone tube runs from the valve to a brass elbow: one leg is a barb for the tube, the other a G1/8 male thread bolted through the mouth's horizontal top, pointing straight down, so the water leaves through the brass fitting's bore, vertically, toward the tray (owner, 2026-11-18). Centre at Y ≈ −7, the owner's estimate from a photo of the mouth's top seen from inside the machine (2026-11-18), between the −4.85 assumed below and the replica's −9.5. The 9.7 mm is the thread's diameter (G1/8: 9.73), not the jet's; the bore is narrower. Centred in X; in Y, at the front edge of the mouth's top, against the machine face, so roughly Y = −9.7 to 0. The 23 mm tray extension catches it with about 13 mm to spare. The water falls about 34.5 mm, from the mouth's top (51 mm) to the tray's inside floor (16.5 mm) |
 | Mouth height | top at 51 mm above the plate floor; 39 mm opening above the 12 mm rear lip (12–51 mm) |
 | Tray body in the mouth | 15.5–47 mm above the plate (underside to top of the body wall): 3.5 mm clearance above the rear lip, 4 mm below the mouth's top |
 | Perforated area offset from the grille's mouth edge | 26 mm |
 
 The 7.5 mm of total vertical clearance in the mouth leaves room to tilt the tray: its front only needs to rise about 2 mm to clear the 17 mm front lip. Once the tray drops in, it is boxed in: about 1 mm of play fore and aft (bumpers and front lip), and about 1 mm per side (shoulder returns, with the mouth allowing 2 mm).
 
-The purge outlet comes down through the mouth's top (the raised floor seen from inside the machine) at its front edge, centred on the machine width. The water therefore falls near Y = 0, over the front part of the tray's 23 mm extension.
+The purge outlet comes down through the mouth's top (the raised floor seen from inside the machine) at its front edge, centred on the machine width: the end of the three-way valve's brass elbow, fixed and pointing straight down. The water therefore falls vertically near Y = 0, over the front part of the tray's 23 mm extension.
 
 Seen from the front, the mouth has a slotted drain grille on its floor, one bumper on each side of its back wall, and the base plate's rear lip with its two screws.
 
@@ -244,9 +244,9 @@ All parts are printed: Bambu PETG Basic, except the soft parts in Bambu TPU 90A.
 | 4 | `scale_tower` | PETG | Carries the inner grille's load down through the tray window to the adapter. Weak magnets below, strong magnets above. |
 | 5 | `scale_grille_inner` | PETG | Cup grille, 86 (X) × 94 (Y) mm, centred on the group head axis (97, 55); the rectangle only fits the right way round or turned half a turn. Solid over the chimney, rows of drain slots around it, a round drip ring underneath, two finger holes. |
 | 6 | `scale_grille_outer` | PETG | Version 2 style: a flat plate lying on rails in the tray, with a cut-out for the inner grille, a purge opening, a pull hole at the south-east corner and a front clip that takes the base plate's front lip between two walls. It holds the grille in Y, and through it the tray toward the user. |
-| 7 | `scale_tray` | PETG | Version 2 style. Hangs from the base plate's side walls by flanges bridged to skirts that hide the walls, and extends into the mouth. One flat floor at Z 20 over the scale, above the front lip, a round kerbed window for the tower, a sloping rear that catches the purge water. Prints floor on the bed. |
+| 7 | `scale_tray` | PETG | Version 2 style. Hangs from the base plate's side walls by flanges bridged to skirts that hide the walls, and extends into the mouth. One flat floor at Z 20 over the scale, above the front lip, a round kerbed window for the tower, a vertical rear wall on the west bumper, a 45° ramp under the purge outlet that sends the burst south-west, a tower for the east bumper. Prints floor on the bed, without supports. |
 | 8 | `scale_chimney` | TPU 90A | Sleeve pushed over the tray's window kerb. Rises above the highest water level around the tower without touching it. |
-| 9 | `scale_bumper` | TPU 90A | Rear stop on the tray's right side, in place of the machine's right bumper, whose hole now takes the cable. |
+| 9 | `scale_bumper` | TPU 90A | Hat over the tray's east tower, against the back of the mouth, in place of the machine's right bumper, whose hole now takes the cable. |
 | 10 | `scale_coupon` | PETG | Fit gauge printed before the large parts: checks the base plate's inner width, the side wall height and two hole positions. |
 | 11 | `scale_assembly` | — | nurb assembly of all the parts on a model of the base plate and mouth, to check clearances. |
 
@@ -283,7 +283,7 @@ Coordinates for this section, in mm: X from the base plate's left inner wall fac
 | Front lip | Z = 0 to 17, folded past square toward the machine: its outer face runs from Y = 144 at the foot to 141 at the top, its top spans Y = 139 to 141 (owner, 2026-11-18). The outer grille's clip takes it |
 | Rear lip | Z = 0 to 12, against the machine face; its inside (the rear fold) is at Y = 1. Screws only |
 | Mouth | X = 7 to 186 (179 wide, centred), Y = −32 to 0, opening Z = 12 to 51 |
-| Purge hole | about Ø9.7 in the mouth's top (Z = 51), centred in X, at Y ≈ −9.7 to 0 |
+| Purge hole | the three-way valve's purge, a burst at 9 bar for a few tens of ms at the end of the shot: a brass G1/8 elbow through the mouth's top (Z = 51), pointing straight down, centred in X, centre at Y ≈ −7 (estimate) (the thread's Ø9.7; the jet comes out of the narrower bore) |
 | Mouth drain grille | the mouth's floor is slotted, so water drains under the machine when no tray is fitted |
 | Left bumper | in the mouth's back wall (Y = −32) at X = 40, Z = 32, 8 mm proud: the tray's rear end can reach Y = −24 at most |
 | Cable hole | the right bumper hole, Ø4, at X = 153, Z = 32 in the mouth's back wall |
@@ -306,7 +306,7 @@ Coordinates for this section, in mm: X from the base plate's left inner wall fac
 7. **Magnets.** The grille-to-tower pull-off force must be higher than the tower-to-cell pull-off force. The tower-to-cell force must be well below the load cell's upward overload limit. Alignment features, such as a cone or pins, make the tower re-seat in the same place every time. Magnets in stock, both round and N48:
    - Ø8 × 3 mm: pull force not stated.
    - Ø5 × 2 mm: rated 7 N.
-8. **Tray stop.** With the right bumper removed, only the left bumper stops the tray at the back. Settled by decision 11: two pegs on the tray, one against the left bumper, the other carrying a TPU cap against the back of the mouth.
+8. **Tray stop.** With the right bumper removed, only the left bumper stops the tray at the back. Settled by decision 11: the tray's rear wall bears on the left bumper, and an east tower carries a TPU hat against the back of the mouth.
 9. **Purge water next to the inner grille.** The purge hole drops water at Y ≈ −9.7 to 0, just behind the inner grille. A 100 mm inner grille starts at Y = 4, so with the 1–2 mm gap, the outer grille keeps only a 2–3 mm strip between the purge opening and the inner grille's cut-out. A 90 mm inner grille (starting at Y = 9) leaves about 7–8 mm. The tray needs a splash feature under the purge hole: version 2's molded ball is preferred. The outer grille needs an opening above it; version 1's grille has a Ø15 mm round hole there.
 10. **Wet area.** The scale base and the PCB enclosure sit in the area that collects any leaks and splashes, and that drains through the base plate holes. The PCB enclosure needs to be protected against water, and the cable needs a drip loop.
 
@@ -361,20 +361,20 @@ These settle the former open points. Values are the modelling defaults; each is 
 
 8. **Window and chimney.** The tray window is a Ø42 circle on the tower axis: 3 mm all round the Ø36 tower. A round kerb, part of the tray, surrounds the window (outer Ø46) and rises 13 mm above the floor, to Z 35.5. `scale_chimney` (TPU) pushes over the kerb and rises to Z = 45.0. The inner grille's drip ring follows the chimney 2.5 mm out, and the grille stays solid over it to 1 mm beyond; together they cover the chimney like an umbrella, with 2.5 mm between the chimney top and the grille, against less than 0.5 mm of cell travel.
 
-9. **Tray.** One flat floor, underside at Z 20 (1.3 over the highest part of the scale), printed floor on the bed (owner, 2026-11-17). It replaces a tray printed standing on its front wall, whose well, ramps and pointed window existed only for that stance. It is drawn pushed home, its pegs against the bumpers, so its Y are the machine's (owner, 2026-11-18).
+9. **Tray.** One flat floor, underside at Z 20 (1.3 over the highest part of the scale), printed floor on the bed (owner, 2026-11-17). It replaces a tray printed standing on its front wall, whose well, ramps and pointed window existed only for that stance. It is drawn pushed home, its rear wall on the left bumper, so its Y are the machine's (owner, 2026-11-18).
    - Width: the plate's full inner width less 0.5 mm per wall from Y = 7 forward, as version 2; behind it, the 179 mm mouth less 1 mm per side. Y = 7 clears the two screw heads in the machine face at the plate's top corners (out to Y 6, axis Z 29); there are no screws on the side walls. The full-width walls locate the tray, never the mouth. Above Z 31.5 a 45° shoulder leans 7.5 mm inward to the rails; the rails and the grille's guide faces stay at X 12 / 181, so the outer grille keeps its width whatever the mouth.
    - Corner plugs: above the screws, the notch between the full-width part and the mouth is closed back to Y 1 by a 1.6 mm platform flush with the rim, on a 45° underside.
    - Support: a 1.5 mm flange on each side wall's top, flush with the rim, bridged to a 2 mm skirt that comes down outside the wall to the bed, 1 mm off it. The flange prints as a bridge between two walls instead of an overhang, whose strands sagged 0.5 mm on a first print. The skirts are open at the machine's end, so the tray slides onto the walls.
-   - Front: the front wall stands at Y 136, 1 mm behind the outer grille's clip. Each side of the clip a cheek comes forward to Y 146, flush with the clip; inside it the skirt's channel runs on round the plate wall and closes on the wall's front end at 144, as the pegs meet the bumpers.
+   - Front: the front wall stands at Y 136, 1 mm behind the outer grille's clip. Each side of the clip a cheek comes forward to Y 146, flush with the clip; inside it the skirt's channel runs on round the plate wall and closes on the wall's front end at 144, as the rear wall meets the bumper.
    - Forward stop: the outer grille's clip, on the front lip, stops the front wall after 1 mm.
-   - Rear: no vertical rear wall. The floor ends in a 45° slope up to the rim at Y = −24. The purge water falls on it and runs forward; no splash ball.
+   - Rear: a vertical rear wall at Y = −24 to −21.5, from the floor's underside to the rim; the floor runs flat back to it. Under the purge outlet, a solid 45° ramp falls south-west from a crest at Z 44, 8 mm north-east of the outlet's axis, filled flat behind the crest to the rear wall so no pocket is left to clean: the jet lands on it at Z 36 and runs off alongside the chimney (44 mm from the tower axis), meeting the west side wall at a slant after about 132 mm. Due west it met the wall in the mouth square on after 86 mm. The outlet's Y (−7) is an estimate from a photo; the v1 grille test with absorbent paper settles it. The three-way valve's burst (9 bar for a few tens of ms at the end of the shot, then the headspace air) is faster than a drip; a ramp falling toward the user would send it along the floor into the chimney, toward the tower and the cup grille, as the final weight is read. One face rather than a ridge falling both ways: no thin crest to leak (owner, 2026-11-18). No splash ball: in FDM its top, where the jet lands, prints flat. The full-width slope this replaces dated from a tray lower than the rear lip.
    - Rails for the outer grille along both sides, at Z = 46.0; none at the rear.
    - Size: 203 mm across the skirts, for the 256 mm bed (P2S).
    - Capacity and print figures are on the part's card.
 
 10. **Grilles.** Inner grille 86 × 94 mm (X = 54 to 140, Y = 8 to 102): a rectangle, so it cannot go in a quarter turn off, which would put its strong magnets across the tower's (its 94 meets the cut-out's 90). The cut-out's rear edge is 6 mm from the purge opening, enough since the purge is a downward jet. Rows of drain slots from the drip ring to a 3 mm border, about 1400 mm² of slots. Gap to the outer grille's cut-out: 2 mm all round. Both 2.5 mm thick, printed top face down. Outer grille: purge opening Ø16 centred in X, pull hole 19.5 mm square at the south-east corner, in place of four drain holes so that it lines up with the grid, drain holes only in front of the machine face. Along its front, a clip takes the base plate's front lip: an inner wall at Y 137–139 down to Z 10 (off the plate's floor and out of the first 10 mm of water), an outer wall at 144–146 down to Z 0, solid between them from 2 mm over the lip, with lead-in chamfers at the slot's mouth. The clip ends square between the tray's cheeks. It fits the 180 mm bed (168.4 × 167.2 × 48.5).
 
-11. **Rear stop and rattle.** The cable bundle is 3.7 mm in a Ø4 hole, so nothing else fits in that hole. Two pegs stand out of the tray's rear slope, at the bumpers' height. The left one meets the machine's remaining bumper. The right one, 14 mm outboard of the cable hole, carries `scale_bumper`, a TPU cap, and ends 8 mm behind the tray's rear like the bumper it replaces, against the back of the mouth. The tray is drawn with both in contact. The cable comes down in the 8 mm left behind the tray. No TPU pads under the shoulders for now: printed PETG on steel does not ring as version 1's steel on steel does. Pads can be added later without changing the tray.
+11. **Rear stop and rattle.** The cable bundle is 3.7 mm in a Ø4 hole, so nothing else fits in that hole. The tray's vertical rear wall bears directly on the machine's remaining (left) bumper. On the right, 14 mm outboard of the cable hole, a 10 mm square tower stands behind the rear wall, from the floor's underside (the print bed) up to Z 37, and carries `scale_bumper`, a TPU hat (an end plate and three walls, open underneath), which ends 8 mm behind the tray's rear like the bumper it replaces, against the back of the mouth. The tray is drawn with both in contact. Round pegs out of a rear slope, the first design, needed supports (owner, 2026-11-18). The cable comes down in the 8 mm left behind the tray. No TPU pads under the shoulders for now: printed PETG on steel does not ring as version 1's steel on steel does. Pads can be added later without changing the tray.
 
 12. **Sheet metal later.** The two grilles are flat plates with cut openings and at most one straight bend (the outer grille's former apron; its clip now needs more, see below); the inner grille's drip ring and seat would become a separate printed part under a flat sheet. The tray stays printed or molded. The supplier, the construction and the figures are under [Sheet-metal grilles](#sheet-metal-grilles-jlccnc-checked-2026-11-17).
 
@@ -415,7 +415,7 @@ Not started: the grilles are printed for now. This records what was found so the
 
 The tray has one flat floor over its whole width and prints floor on the bed. The window is a vertical round hole; the kerb web and the chimney's notch are gone. The owner accepts 0.4 to 0.5 L.
 
-Capacity from the models, up to Z 43.5 (the rails' underside), minus the rails and the kerb's column, with the 45° rear slope and the 23 mm extension into the mouth:
+Capacity from the models, up to Z 43.5 (the rails' underside), minus the rails and the kerb's column, with the 23 mm extension into the mouth:
 
 | Tray | Floor underside (Z) | Usable capacity |
 |---|---|---|
@@ -423,7 +423,10 @@ Capacity from the models, up to Z 43.5 (the rails' underside), minus the rails a
 | With a front well, printed standing (replaced) | 2.0 to 20.0 | 0.65 L (649 cm³) |
 | Flat, at the mouth's width | 20.0 | 0.48 L (477 cm³) |
 | Flat, full width in front of the machine face (2026-11-17) | 20.0 | 0.51 L (508 cm³) |
-| **Flat, front wall at Y 136, mouth part 177 wide (`scale_tray`, 2026-11-18)** | **20.0** | **0.50 L (499 cm³)** |
+| Flat, front wall at Y 136, mouth part 177 wide, full-width 45° rear slope (2026-11-18) | 20.0 | 0.50 L (499 cm³) |
+| Vertical rear wall, 50 mm purge ramp falling toward the user (2026-11-18) | 20.0 | 0.53 L (532 cm³) |
+| Vertical rear wall, purge ramp falling west (2026-11-18) | 20.0 | 0.54 L (538 cm³) |
+| **Vertical rear wall, purge ramp falling south-west, filled to the rear wall (`scale_tray`, 2026-11-18)** | **20.0** | **0.53 L (525 cm³)** |
 
 The flat tray loses the 177 cm³ of the well and the lower west zone; above the floor both have the same section, about 23.6 cm³ per mm of water.
 
@@ -448,7 +451,7 @@ On the machine:
 8. Set the base on the base plate, its three holes over the plate's holes, and drop an M3 nut in each hex pocket. Tip the machine, push a `scale_washer` into each of those three plate holes from below, collar first, and drive an M3 × 10 through each into its nut, holding the nut with a finger from above if it lifts.
 9. Lay the wires in the saddle (the notched post at the base's rear edge, which holds them clear of the rear lip's edge) and tie them to it through its window. Wire them to J1 and press `scale_lid` on.
 10. Set the overload stop (decision 5), with the tower and a known weight on the adapter.
-11. Push `scale_chimney` over the tray's kerb and `scale_bumper` on the tray's right peg. Slide the tray in until its pegs meet the bumpers, then lower the outer grille between the cheeks, its clip over the front lip, then the tower and the inner grille.
+11. Push `scale_chimney` over the tray's kerb and `scale_bumper` on the tray's right tower. Slide the tray in until its rear wall meets the left bumper, then lower the outer grille between the cheeks, its clip over the front lip, then the tower and the inner grille.
 
 ### Settled with the owner (2026-11-16)
 

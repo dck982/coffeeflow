@@ -1231,7 +1231,7 @@ def scale_layout():
     grille_outer.clip_y0 = measured("scale_tole_rebord_sommet_y") - grille_outer.clip_wall
     grille_outer.clip_y1 = measured("scale_tole_rebord_base_y") + grille_outer.clip_wall
     grille_outer.clip_fill_bottom = measured("scale_tole_rebord_avant") + grille_outer.clip_lip_clearance
-    # The tray is drawn pushed home, its pegs against the bumpers.
+    # The tray is drawn pushed home, its rear wall against the west bumper.
     y_rear = measured("scale_taquet_saillie") - measured("scale_bouche_profondeur")
     tray = SimpleNamespace(
         wall=tray_wall, floor=2.5,
@@ -1274,12 +1274,26 @@ def scale_layout():
         shoulder_underside=measured("scale_tole_paroi_hauteur"), shoulder_thickness=1.5,
         skirt_x1=-measured("scale_tole_epaisseur") - 1.0,
         shoulder_x0=-measured("scale_tole_epaisseur") - 1.0 - 2.0,
-        # Two pegs stand out of the sloping rear wall, along -Y. The west one
-        # meets the machine's rubber bumper; the east one carries the TPU cap
-        # that replaces the bumper removed for the cable.
+        # The rear wall is vertical at y_rear and bears on the machine's west
+        # rubber bumper. East, where the bumper was removed for the cable, a
+        # tower rises from the floor's underside behind the wall and carries
+        # the TPU cap that meets the back of the mouth instead.
         bumper_west=(centre_x - bumper_hole_offset, measured("scale_taquet_z")),
-        bumper=(centre_x + bumper_hole_offset + 14.0, measured("scale_taquet_z")),
-        bumper_boss_diameter=10.0, bumper_boss_length=6.5, bumper_cap=1.5,
+        bumper_x=centre_x + bumper_hole_offset + 14.0,
+        bumper_tower_width=10.0, bumper_tower_top=measured("scale_taquet_z") + 5.0,
+        bumper_tower_length=6.5, bumper_cap=1.5,
+        # Under the purge outlet (centred in X), one 45° face falling toward
+        # `ramp_heading` degrees south of west: the burst runs off alongside
+        # the chimney, with the longest run before a side wall, which it
+        # meets at a slant. The crest is `ramp_crest_offset` from the
+        # outlet's axis, `ramp_crest_top` high, under the outer grille; behind
+        # it the ramp is filled flat at that height to the rear wall, so no
+        # pocket is left to clean. Solid from the floor. Along the crest it
+        # runs from the rear wall to `ramp_reach` past the outlet, where a
+        # vertical face closes it.
+        purge=(centre_x, measured("scale_purge_y")),
+        ramp_heading=45.0, ramp_crest_offset=8.0,
+        ramp_crest_top=grille_outer.top - grille_outer.thickness - 2.0, ramp_reach=20.0,
     )
 
     chimney = SimpleNamespace(top=45.0, wall=1.6,

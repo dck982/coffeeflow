@@ -21,13 +21,10 @@ def _block(x0, x1, y0, y1, z0, z1):
 def _outline(layout):
     """Plate extent in the machine frame: (x0, x1, y0, clip's inner face).
 
-    The rear edge stands `play` in front of the tray's sloping rear wall,
-    measured where the plate's underside meets the slope's inner face; that
-    face rises 45° toward the rear and reaches the rim at the tray's rear end."""
+    The rear edge stands `play` in front of the tray's rear wall."""
     tray, grille = layout.tray, layout.grille_outer
-    slope_y = tray.y_rear + (tray.rim_top - tray.rail_top)
     return (tray.guide_x0 + grille.play, tray.guide_x1 - grille.play,
-            slope_y + grille.play, grille.clip_y0)
+            tray.y_rear + tray.wall + grille.play, grille.clip_y0)
 
 
 def _drain_grid(layout):

@@ -7,9 +7,6 @@ from system import AMIN, CMIN, scale_circle, scale_frame, scale_layout
 # Thickness of the ledges the outer grille lies on.
 RAIL_THICKNESS = 2.5
 
-# Structural 45° fill where each rear peg leaves the sloping rear wall.
-PEG_ROOT_CHAMFER = 2.5
-
 # Least air between the floor's underside and the highest part of the scale
 # under it, and below the mouth's ceiling for the rim: the tray comes in
 # tilted and must clear both.
@@ -23,6 +20,12 @@ FRONT_LIP_CLEARANCE = 1.0
 # whole notch, though the plate only stands in its first 1.5 mm, where the
 # underside is about 5 mm higher: a small figure is enough.
 SCREW_CLEARANCE = 0.3
+
+# Least distance from the purge outlet's axis to the ramp's crest and foot,
+# for the outlet's bore and the uncertainty on where it is; and least air
+# between the crest and the outer grille's underside.
+RAMP_JET_MARGIN = 5.0
+RAMP_GRILLE_CLEARANCE = 1.0
 
 # Printed floor on the bed, the tray grows upward.
 PRINT_UP = Vector(0.0, 0.0, 1.0)
@@ -48,47 +51,38 @@ def _mirrored_pair(left, centre_x):
     return left + mirror(left, Plane.YZ.offset(centre_x))
 
 
-def _rear_slope_inner_y(tray, z):
-    """Y of the rear slope's inner face at height Z: it rises 45° toward the
-    rear and reaches the rim at y_rear."""
-    return tray.y_rear + (tray.rim_top - z)
-
-
-def _rear_slope_outer_z(tray, y):
-    """Z of the rear slope's outer face, one wall below the inner face measured square to it."""
-    return tray.rim_top - (y - tray.y_rear) - tray.wall * math.sqrt(2.0)
-
-
-def _section(tray):
-    """The tub's outer section: above the floor's underside, in front of the
-    rear slope's outer face, up past the rim. The cavity is this section
-    offset inward by one wall, which is why floor and wall must be equally
-    thick."""
-    far_rear = tray.y_rear - (tray.y_front - tray.y_rear)
-    top = tray.rim_top + 2.0 * tray.wall
-    above_floor = Polygon((tray.y_front, tray.underside), (far_rear, tray.underside),
-                          (far_rear, top), (tray.y_front, top), align=None)
-    slope_low = _rear_slope_outer_z(tray, tray.y_front)
-    slope_high = _rear_slope_outer_z(tray, far_rear)
-    in_front_of_slope = Polygon((far_rear, slope_high), (tray.y_front, slope_low),
-                                (tray.y_front, slope_high), align=None)
-    return above_floor & in_front_of_slope
-
-
 def _wide_x(tray, plate_width):
     """Outer faces of the full-width part's side walls, one side_play inside the plate's walls."""
     return tray.side_play, plate_width - tray.side_play
 
 
+def _purge_ramp(tray):
+    """Under the purge outlet, a solid 45° face falling toward ramp_heading
+    from a crest beside the outlet's axis; behind the crest the ramp is flat
+    at the crest's height up to the rear wall, so no pocket is left between
+    them. Drawn falling west around the outlet's axis, the crest along Y,
+    then turned so the fall heads ramp_heading south of west. It stands half
+    a floor down into the floor and is cut half a wall into the rear wall to
+    fuse with both."""
+    floor_top = tray.underside + tray.floor
+    crest_u = tray.ramp_crest_offset
+    foot_u = crest_u - (tray.ramp_crest_top - floor_top)
+    sunk = floor_top - tray.floor / 2.0
+    # Far enough, across and along the crest, to reach the rear wall wherever it is.
+    far = tray.ramp_reach + 2.0 * (crest_u - foot_u + tray.purge[1] - tray.y_rear)
+    profile = ((foot_u, floor_top), (crest_u, tray.ramp_crest_top), (far, tray.ramp_crest_top),
+               (far, sunk), (foot_u, sunk))
+    wedge = _profile_along_y(profile, -far, tray.ramp_reach)
+    placed = Pos(*tray.purge, 0) * (Rot(0, 0, -tray.ramp_heading) * wedge)
+    return placed & _block(-1000, 1000, tray.y_rear + tray.wall / 2.0, 1000, sunk, tray.ramp_crest_top)
+
+
 def _envelope(tray, plate_width):
-    """The tub's outer solid, cut square at the rear end and at the rim: the
+    """The tub's outer solid, square at the rear wall and at the rim: the
     mouth's width from the rear end, the plate's full width from wide_y0."""
-    section = _section(tray)
-    narrow = _section_prism(section, tray.x0, tray.x1) & _block(
-        tray.x0, tray.x1, tray.y_rear, tray.y_front, tray.underside, tray.rim_top)
+    narrow = _block(tray.x0, tray.x1, tray.y_rear, tray.y_front, tray.underside, tray.rim_top)
     wide_x0, wide_x1 = _wide_x(tray, plate_width)
-    wide = _section_prism(section, wide_x0, wide_x1) & _block(
-        wide_x0, wide_x1, tray.wide_y0, tray.y_front, tray.underside, tray.rim_top)
+    wide = _block(wide_x0, wide_x1, tray.wide_y0, tray.y_front, tray.underside, tray.rim_top)
     return narrow + wide
 
 
@@ -116,11 +110,14 @@ def _wide_cavity_profile(tray, plate_width):
 
 def _cavity(tray, plate_width):
     """The tub's inside, open above the rim between the rails' walls."""
-    inner = offset(_section(tray), -tray.wall, kind=Kind.INTERSECTION)
-    narrow = _section_prism(inner, tray.x0 + tray.wall, tray.x1 - tray.wall)
+    floor_top = tray.underside + tray.floor
+    above_rim = tray.rim_top + 2.0 * tray.wall
+    narrow = _block(tray.x0 + tray.wall, tray.x1 - tray.wall, tray.y_rear + tray.wall,
+                    tray.y_front - tray.wall, floor_top, above_rim)
     wide_x0, wide_x1 = _wide_x(tray, plate_width)
     wide = _profile_along_y(_wide_cavity_profile(tray, plate_width), tray.wide_y0 + tray.wall,
-                            tray.y_front) & _section_prism(inner, wide_x0, wide_x1)
+                            tray.y_front - tray.wall) & _block(
+        wide_x0, wide_x1, tray.wide_y0, tray.y_front, floor_top, above_rim)
     return narrow + wide
 
 
@@ -199,23 +196,17 @@ def _window_and_kerb(tray):
     return kerb, window
 
 
-def _peg(tray, x, z, end_y):
-    """A rear stop along -Y, from inside the rear slope to end_y."""
-    radius = tray.bumper_boss_diameter / 2.0
-    # Start on the slope's inner face at the peg's lowest line: the part of the
-    # peg that reaches into the tub is cut away with the cavity.
-    start_y = _rear_slope_inner_y(tray, z - radius)
-    return Pos(x, start_y, z) * (Rot(90, 0, 0) * Cylinder(radius, start_y - end_y, align=CMIN))
+def _bumper_tower_x(tray):
+    half = tray.bumper_tower_width / 2.0
+    return tray.bumper_x - half, tray.bumper_x + half
 
 
-def _add_pegs(body, tray, cavity):
-    """The two rear stops, solid through the slope, with a structural 45°
-    fill where they leave it."""
-    west = _peg(tray, *tray.bumper_west, tray.y_rear)
-    east = _peg(tray, *tray.bumper, tray.y_rear - tray.bumper_boss_length)
-    pegs = (west + east) - cavity
-    joined = body + pegs
-    return chamfer(new_edges(body, pegs, combined=joined), PEG_ROOT_CHAMFER)
+def _bumper_tower(tray):
+    """East rear stop: a tower behind the rear wall, from the bed up, that
+    carries the TPU cap against the back of the mouth. It runs half a wall
+    into the rear wall to fuse with it."""
+    return _block(*_bumper_tower_x(tray), tray.y_rear - tray.bumper_tower_length,
+                  tray.y_rear + tray.wall / 2.0, tray.underside, tray.bumper_tower_top)
 
 
 def build_tray(layout):
@@ -226,9 +217,9 @@ def build_tray(layout):
     body = envelope - cavity - _front_wall_cut(tray)
     body += _rails(tray, layout.centre_x, envelope) + _shoulders(tray, layout.centre_x)
     body += _corner_plugs(tray, layout.centre_x) + _cheeks(tray, layout.centre_x)
+    body += _bumper_tower(tray) + _purge_ramp(tray)
     kerb, window = _window_and_kerb(tray)
-    body = _add_pegs(body + kerb, tray, cavity)
-    return body - window
+    return body + kerb - window
 
 
 def _scale_tops(layout):
@@ -273,7 +264,26 @@ def _refuse_misfit(layout):
     rear_reach = -measured("scale_bouche_profondeur") + measured("scale_taquet_saillie")
     if tray.y_rear < rear_reach:
         reject(f"tray rear at Y {tray.y_rear} runs into the left bumper at Y {rear_reach}")
+    cap_end = tray.y_rear - tray.bumper_tower_length - tray.bumper_cap
+    if cap_end < -measured("scale_bouche_profondeur"):
+        reject(f"the east cap ends at Y {cap_end}, past the back of the mouth: "
+               "shorten the tower")
+    _refuse_ramp_off_jet(layout)
     _refuse_sleeve_off_floor(layout)
+
+
+def _refuse_ramp_off_jet(layout):
+    """The purge outlet's axis must fall on the ramp's face, clear of its
+    crest and foot, and the crest must stay under the outer grille."""
+    tray = layout.tray
+    floor_top = tray.underside + tray.floor
+    rise = tray.ramp_crest_top - floor_top
+    if tray.ramp_crest_offset < RAMP_JET_MARGIN or rise - tray.ramp_crest_offset < RAMP_JET_MARGIN:
+        reject(f"the purge outlet's axis falls {tray.ramp_crest_offset} mm from the ramp's crest and "
+               f"{rise - tray.ramp_crest_offset} from its foot: keep {RAMP_JET_MARGIN} or more to both")
+    if tray.ramp_crest_top > tray.rail_top - RAMP_GRILLE_CLEARANCE:
+        reject(f"ramp crest at Z {tray.ramp_crest_top} comes within {RAMP_GRILLE_CLEARANCE} mm of the "
+               f"outer grille's underside ({tray.rail_top})")
 
 
 def _refuse_sleeve_off_floor(layout):
@@ -282,7 +292,7 @@ def _refuse_sleeve_off_floor(layout):
     tray = layout.tray
     reach = _kerb_radius(tray) + layout.chimney.wall
     axis_x, axis_y = layout.axis
-    flat_rear = _rear_slope_inner_y(tray, tray.underside + tray.floor)
+    flat_rear = _purge_ramp(tray).bounding_box().max.Y
     inner_x0, inner_x1 = tray.x0 + tray.wall, tray.x1 - tray.wall
     if axis_y - reach < flat_rear or axis_x - reach < inner_x0 or axis_x + reach > inner_x1:
         reject(f"the chimney's sleeve (radius {reach} on the axis) leaves the floor's flat "
@@ -322,8 +332,13 @@ def _mating(edge, tray, plate_width, kerb_box):
     """Edges lying in a face another part bears on or slides along: shoulder
     undersides, the outer faces of the side walls that locate the tray between
     the plate's walls, rail and front wall tops, the inner top edges that
-    guide the outer grille in, and the kerb and window."""
+    guide the outer grille in, the bumper tower under its cap, and the kerb
+    and window."""
     box = edge.bounding_box()
+    tower_x0, tower_x1 = _bumper_tower_x(tray)
+    if (box.max.Y <= tray.y_rear + 1e-3 and box.max.Z <= tray.bumper_tower_top + 1e-3
+            and box.min.X >= tower_x0 - 1e-3 and box.max.X <= tower_x1 + 1e-3):
+        return True
     if any(_flat_in(box.min.Z, box.max.Z, z) for z in (tray.shoulder_underside, tray.rail_top)):
         return True
     if any(_flat_in(box.min.X, box.max.X, x) for x in (tray.side_play, plate_width - tray.side_play)):
@@ -343,7 +358,7 @@ def _mating(edge, tray, plate_width, kerb_box):
 def _polish_edges(body, tray, plate_width):
     """Straight convex edges that no part bears on, that do not lie in the
     floor's underside (the bed), and whose chamfer prints. Curved edges are
-    all mating (window, kerb, pegs) or the pegs' structural roots."""
+    all mating (window, kerb)."""
     kerb_box = scale_circle(_kerb_radius(tray)).bounding_box()
     return [edge for edge, faces in _faces_by_edge(body).items()
             if edge.geom_type == GeomType.LINE
@@ -358,7 +373,7 @@ def _polish_edges(body, tray, plate_width):
 @part
 def scale_tray(edge_chamfer=1.0, draft=False):
     """
-    Drip tray of the scale: one flat floor over the scale, sloping rear, rails for the outer grille.
+    Drip tray of the scale: one flat floor over the scale, a vertical rear wall, a ramp sending the purge west, rails for the outer grille.
 
     edge_chamfer: size of the 45° chamfer on the exposed outer edges
     """

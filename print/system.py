@@ -1188,7 +1188,7 @@ def scale_layout():
                                    cutout_width=grille_inner.width + 2.0 * cutout_gap,
                                    cutout_length=grille_inner.length + 2.0 * cutout_gap,
                                    purge_diameter=16.0, purge_y=-8.0,
-                                   pull_hole=20.0, play=0.3,
+                                   play=0.3,
                                    # The front clip takes the base plate's front lip
                                    # between two walls: the inner one just behind
                                    # the lip's top, the outer one in front of its

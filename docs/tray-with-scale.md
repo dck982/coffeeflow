@@ -61,9 +61,11 @@ The holes show where the group head is. Most of the water ends up in this area.
 
 | Item | Value |
 |---|---|
-| Centre hole | X = 97 mm (from the left inner wall), Y = 54 mm from the machine face, 8 mm diameter, directly beneath the group head |
+| Centre hole | X = 97 mm (from the left inner wall), Y = 54 mm from the rear fold (55 from the machine face), 8 mm diameter, directly beneath the group head |
 | Hole ring 1 | radius 20 mm, 6 holes, 8 mm diameter, first hole at −45° |
 | Hole ring 2 | radius 35 mm, 12 holes, 8 mm diameter, holes at 0°, 90°, 180°, 270° (every 30°) |
+
+The hole figures in this section were measured from the plate's rear fold, the inside of the sheet that folds up against the machine face. That fold lies 1 mm in front of the face (owner, 2026-11-18), so in the face's frame used from [Fixed interfaces](#fixed-interfaces) on, every Y here gains 1 mm: the centre hole is at Y = 55.
 
 Angles are measured as seen from above with the user in front of the machine: 0° points right (east, +X), 90° points toward the machine face, and −45° points front-right, toward the user. A hole at angle θ sits at X = 97 + r·cos θ and Y = 54 − r·sin θ.
 
@@ -240,9 +242,9 @@ All parts are printed: Bambu PETG Basic, except the soft parts in Bambu TPU 90A.
 | 2 | `scale_lid` | PETG | Skirted lid of the PCB box. |
 | 3 | `scale_adapter` | PETG | Bolted on the load cell's loaded end. Carries the seat and the weak magnets for the tower, and the two adjustable overload stop screws. |
 | 4 | `scale_tower` | PETG | Carries the inner grille's load down through the tray window to the adapter. Weak magnets below, strong magnets above. |
-| 5 | `scale_grille_inner` | PETG | Cup grille, 86 (X) × 94 (Y) mm, centred on the group head axis (97, 54); the rectangle only fits the right way round or turned half a turn. Solid over the chimney, rows of drain slots around it, a round drip ring underneath, two finger holes. |
-| 6 | `scale_grille_outer` | PETG | Version 2 style: a flat plate lying on rails in the tray, with a cut-out for the inner grille, a purge opening, a pull hole at the south-east corner and a front apron that hooks over the tray's front wall. |
-| 7 | `scale_tray` | PETG | Version 2 style. Hangs from the base plate's side walls and extends into the mouth. One flat floor at Z 20 over the scale, above the front lip, a round kerbed window for the tower, a sloping rear that catches the purge water. Prints floor on the bed. |
+| 5 | `scale_grille_inner` | PETG | Cup grille, 86 (X) × 94 (Y) mm, centred on the group head axis (97, 55); the rectangle only fits the right way round or turned half a turn. Solid over the chimney, rows of drain slots around it, a round drip ring underneath, two finger holes. |
+| 6 | `scale_grille_outer` | PETG | Version 2 style: a flat plate lying on rails in the tray, with a cut-out for the inner grille, a purge opening, a pull hole at the south-east corner and a front clip that takes the base plate's front lip between two walls. It holds the grille in Y, and through it the tray toward the user. |
+| 7 | `scale_tray` | PETG | Version 2 style. Hangs from the base plate's side walls by flanges bridged to skirts that hide the walls, and extends into the mouth. One flat floor at Z 20 over the scale, above the front lip, a round kerbed window for the tower, a sloping rear that catches the purge water. Prints floor on the bed. |
 | 8 | `scale_chimney` | TPU 90A | Sleeve pushed over the tray's window kerb. Rises above the highest water level around the tower without touching it. |
 | 9 | `scale_bumper` | TPU 90A | Rear stop on the tray's right side, in place of the machine's right bumper, whose hole now takes the cable. |
 | 10 | `scale_coupon` | PETG | Fit gauge printed before the large parts: checks the base plate's inner width, the side wall height and two hole positions. |
@@ -261,8 +263,8 @@ All parts are printed: Bambu PETG Basic, except the soft parts in Bambu TPU 90A.
 
 1. Lift the inner grille by its two finger holes. Because the grille-to-tower magnets are stronger than the tower-to-adapter magnets, the tower comes away with the grille. The weak bottom magnets keep the upward pull on the load cell below its limit.
 2. Pull the tower off the grille by hand, to clean the grille.
-3. Pull the outer grille toward the user by its south-east hole, lifting its front apron over the tray's front wall.
-4. Tilt the tray up over the front lip and slide it out of the mouth. The chimney stays on the tray and pulls off its kerb for cleaning.
+3. Lift the outer grille by its south-east hole: its front clip comes up off the base plate's front lip.
+4. Slide the tray toward the user, out of the mouth; its skirts run along the side walls and its floor passes over the front lip. The chimney stays on the tray and pulls off its kerb for cleaning.
 
 Refitting is the reverse. The tray window has to line up over the adapter so the tower can drop back onto its seat.
 
@@ -270,41 +272,41 @@ Refitting is the reverse. The tray window has to line up over the adapter so the
 
 ### Fixed interfaces
 
-Coordinates for this section, in mm: X from the base plate's left inner wall face (the centre line is at X = 96.5); Y from the machine face, increasing toward the user (the mouth is at negative Y); Z from the top surface of the base plate floor.
+Coordinates for this section, in mm: X from the base plate's left inner wall face (the centre line is at X = 96.5); Y from the machine face, increasing toward the user (the mouth is at negative Y); Z from the top surface of the base plate floor. The plate's own figures (holes, and the scale base, box and cell that stand on it) were measured from its rear fold, 1 mm in front of the face: they are given here in the face's frame, so 1 mm more than as measured (`scale_tole_repli_y`).
 
 | Interface | Value |
 |---|---|
 | Base plate floor | 193 (X) × 140 (Y) inside, 2 mm thick; 10 mm free space below it for screw heads |
-| Base plate holes | Ø8 mm: centre hole at (97, 54); 6 holes on r = 20 starting at −45°; 12 holes on r = 35 every 30° (full table under [Hole placement in the base plate](#hole-placement-in-the-base-plate)) |
-| Group head axis | X = 97, Y = 54 |
-| Side walls | Z = 0 to 47, 2 mm thick, 197 mm across the outside; a tray hangs from them |
-| Front lip | Z = 0 to 17, at Y = 140–142. It locks the tray: the tray's front wall must reach below Z = 17 behind it, and the tray is tilted over it to fit or remove |
-| Rear lip | Z = 0 to 12, at Y = −2 to 0. Screws only |
+| Base plate holes | Ø8 mm: centre hole at (97, 55); 6 holes on r = 20 starting at −45°; 12 holes on r = 35 every 30° (full table under [Hole placement in the base plate](#hole-placement-in-the-base-plate)) |
+| Group head axis | X = 97, Y = 55 |
+| Side walls | Z = 0 to 47, 2 mm thick, 197 mm across the outside, from the rear fold to Y = 144 (owner, 2026-11-18); a tray hangs from them |
+| Front lip | Z = 0 to 17, folded past square toward the machine: its outer face runs from Y = 144 at the foot to 141 at the top, its top spans Y = 139 to 141 (owner, 2026-11-18). The outer grille's clip takes it |
+| Rear lip | Z = 0 to 12, against the machine face; its inside (the rear fold) is at Y = 1. Screws only |
 | Mouth | X = 7 to 186 (179 wide, centred), Y = −32 to 0, opening Z = 12 to 51 |
 | Purge hole | about Ø9.7 in the mouth's top (Z = 51), centred in X, at Y ≈ −9.7 to 0 |
 | Mouth drain grille | the mouth's floor is slotted, so water drains under the machine when no tray is fitted |
 | Left bumper | in the mouth's back wall (Y = −32) at X = 40, Z = 32, 8 mm proud: the tray's rear end can reach Y = −24 at most |
 | Cable hole | the right bumper hole, Ø4, at X = 153, Z = 32 in the mouth's back wall |
-| Group head footprint | the base plate's hole rosace: 78 mm across (ring radius 35 + hole radius 4), centred at (97, 54). The group head is centred on the tray in X but not in Y |
-| Inner grille footprint | slightly larger than the rosace, centred at (97, 54). For example, a 100 mm square spans X = 47 to 147 and Y = 4 to 104, and a 90 mm square spans X = 52 to 142 and Y = 9 to 99 |
+| Group head footprint | the base plate's hole rosace: 78 mm across (ring radius 35 + hole radius 4), centred at (97, 55). The group head is centred on the tray in X but not in Y |
+| Inner grille footprint | slightly larger than the rosace, centred at (97, 55). For example, a 100 mm square spans X = 47 to 147 and Y = 5 to 105, and a 90 mm square spans X = 52 to 142 and Y = 10 to 100 |
 | Reference capacity | version 1 holds about 0.69 L when filled to 5 mm below the brim |
 
 ### Derived constraints and observations
 
-1. **Load cell orientation.** The tower sits over the loaded end, so that end goes under the group head at (97, 54). The fixed end is then 55 mm away, and the cell's body spans the following area, depending on orientation:
+1. **Load cell orientation.** The tower sits over the loaded end, so that end goes under the group head at (97, 55). The fixed end is then 55 mm away, and the cell's body spans the following area, depending on orientation:
    - Along X, fixed end to the right: the cell spans X = 87 to 162, and the fixed-end holes sit at X = 147 and 157, close to the cable hole.
    - Along X, fixed end to the left: the cell spans X = 32 to 107.
-   - Along Y, fixed end toward the user: the cell spans Y = 44 to 119.
+   - Along Y, fixed end toward the user: the cell spans Y = 45 to 120.
    - Toward the machine: not possible, because the fixed end would be in the mouth.
 2. **Height under the tray.** The load cell is 12.7 mm tall before any mount. Version 1's underside is only 15.5 mm above the plate, and version 2 sits even lower. So the tray floor must be raised above the load cell, its tower adapter and the gasket's bottom lip.
-3. **Insertion path.** The tray's floor (underside Z 20) stands above everything on the base plate: the scale (highest part 18.7), the front lip (17) and the rear lip (12). It slides straight in, tower off, and nothing locks it forward (see [Flat floor](#flat-floor-adopted-2026-11-17)).
+3. **Insertion path.** The tray's floor (underside Z 20) stands above everything on the base plate: the scale (highest part 18.7), the front lip (17) and the rear lip (12). It slides straight in, tower off. Toward the user it is held by the outer grille, whose clip takes the front lip (decision 9).
 4. **Capacity.** The raised areas and the chimney both take volume, and the chimney top caps the usable water level. A capacity below version 1's 0.69 L is accepted, but the design should still state its usable volume.
 5. **Screws from below.** The base plate holes are Ø8 mm, and an M4 socket head is only 7 mm across, so it would pass through. Use washers of at least 12 mm, or larger heads, within the 10 mm under the plate. The base plate's own two rear screws come horizontally out of the rear lip: Ø7 heads, 4 mm proud (Y = 0 to 4), axis 5 mm above the floor, 50 mm each side of the centre line (measured in August 2026, `print/measurements.toml`). Nothing may sit there. The base plate's hole spacing does not match the load cell's 10 mm hole spacing. So the load cell bolts to the scale base, and the scale base bolts to the plate.
 6. **Load cell protection.** The free end needs a small gap underneath it to deflect. A printed overload stop under it (and possibly over it) would protect the 1 kg cell. Weight budget: a mug of 100–250 g plus under 100 g of coffee, so at most 350 g, plus the inner grille, tower and magnets. That stays well within the 1 kg rating, leaving margin for someone pressing on the grille.
 7. **Magnets.** The grille-to-tower pull-off force must be higher than the tower-to-cell pull-off force. The tower-to-cell force must be well below the load cell's upward overload limit. Alignment features, such as a cone or pins, make the tower re-seat in the same place every time. Magnets in stock, both round and N48:
    - Ø8 × 3 mm: pull force not stated.
    - Ø5 × 2 mm: rated 7 N.
-8. **Tray stop.** With the right bumper removed, only the left bumper stops the tray at the back. The new tray could carry its own stop, or the cable's grommet could act as one.
+8. **Tray stop.** With the right bumper removed, only the left bumper stops the tray at the back. Settled by decision 11: two pegs on the tray, one against the left bumper, the other carrying a TPU cap against the back of the mouth.
 9. **Purge water next to the inner grille.** The purge hole drops water at Y ≈ −9.7 to 0, just behind the inner grille. A 100 mm inner grille starts at Y = 4, so with the 1–2 mm gap, the outer grille keeps only a 2–3 mm strip between the purge opening and the inner grille's cut-out. A 90 mm inner grille (starting at Y = 9) leaves about 7–8 mm. The tray needs a splash feature under the purge hole: version 2's molded ball is preferred. The outer grille needs an opening above it; version 1's grille has a Ø15 mm round hole there.
 10. **Wet area.** The scale base and the PCB enclosure sit in the area that collects any leaks and splashes, and that drains through the base plate holes. The PCB enclosure needs to be protected against water, and the cable needs a drip loop.
 
@@ -312,7 +314,7 @@ Coordinates for this section, in mm: X from the base plate's left inner wall fac
 
 These settle the former open points. Values are the modelling defaults; each is a parameter of its part, and the part's card records any later change. Coordinates as in [Fixed interfaces](#fixed-interfaces). That frame (X from the left wall, Y toward the user, Z up) is left-handed: the parts are modelled in it and each ends with a reversal of Y (`scale_frame` in `print/system.py`), so that the printed object is not the mirror image of the intended one. In the viewer the machine is therefore at the top (north) and the user at the bottom.
 
-1. **Load cell along X, fixed end to the right.** The tower axis is midway between the loaded end's two holes, so the cell spans X = 86.5 to 161.5 at Y = 54 ± 6.35, with the loaded-end holes at X = 92 and 102 and the fixed-end holes at X = 146 and 156. Reasons: the whole scale stays behind Y = 72, which leaves the front of the tray free for a full-width well; the fixed end, where the cell's wires come out, is next to the PCB box and the cable hole. Along Y, the cell would cut the well in two and put the PCB far from the cable.
+1. **Load cell along X, fixed end to the right.** The tower axis is midway between the loaded end's two holes, so the cell spans X = 86.5 to 161.5 at Y = 55 ± 6.35, with the loaded-end holes at X = 92 and 102 and the fixed-end holes at X = 146 and 156. Reasons: the whole scale stays behind Y = 73, which leaves the front of the tray free for a full-width well; the fixed end, where the cell's wires come out, is next to the PCB box and the cable hole. Along Y, the cell would cut the well in two and put the PCB far from the cable.
 
 2. **Vertical stack**, Z above the base plate floor:
 
@@ -324,7 +326,7 @@ These settle the former open points. Values are the modelling defaults; each is 
    | Upward-stop bridge over the cell (0.1 mm gap) | 15.8 to 18.2 |
    | PCB box with lid (PCB underside at 6.0, terminal blocks up to 16.0) | up to 18.6 |
    | Adapter seat / top of its centring boss | 18.2 / 21.2 |
-   | Tray raised floor, underside / top | 25.0 / 27.5 |
+   | Tray floor, underside / top | 20.0 / 22.5 |
    | Window kerb top | 35.5 |
    | Highest usable water level | 43.5 |
    | Chimney top | 45.0 |
@@ -335,9 +337,9 @@ These settle the former open points. Values are the modelling defaults; each is 
    | Inner grille top | 50.0 (1.5 mm above the outer grille) |
    | Mouth top | 51.0 |
 
-   The PCB box fits under the tray: the cell and its adapter force the tray floor up to Z = 23.2 at least, and the box needs 18.6. The tray's raised floor is still at Z = 25, modelled before the base's floor went from 4 to 2 mm (2026-11-17); lowering it by those 2 mm is the next step. The mouth is not needed for it, and the tray keeps its full-width extension into the mouth.
+   The PCB box fits under the tray: the highest parts of the scale (the bridge beam and the adapter's flat top) reach 18.7 at most, the box 18.6, and the tray floor's underside is 1.3 above them at Z = 20 (decision 9).
 
-3. **Base fixing (revised 2026-11-16).** `scale_base` has a flat underside, so it prints floor down, and three Ø3.4 clearance holes through its 2 mm floor and a Ø10 boss topped at Z 4 around each, over base plate holes: (102.18, 34.68) and (111.14, 68.14) on ring 1, (127.31, 36.50) on ring 2. Each boss has a hex pocket, 2 mm deep in its top, for an M3 locknut (5.4 mm across flats, 4 mm tall), which keeps the nut from turning. Under the plate, each hole takes a `scale_washer`: a Ø14 × 1.5 mm flange with a Ø7.7 × 1.8 mm collar that fills the Ø8 hole, so the washer centres the screw and the screw locates the base. An M3 × 10 flat-head screw goes up through washer, plate and boss into the nut: 1.5 + 2 + 2 + 4 = 9.5 mm, so the screw's end stands 0.5 mm above the nut, through its nylon ring, 6.5 mm above the plate. That is why no hole is under the cell, which is 1 mm above the floor; the centre hole (97, 54) of the first model is not used. Nothing is screwed into the plastic, so the base comes off and goes back as often as needed. Spigots under the base were dropped: they would lift the base off the print bed.
+3. **Base fixing (revised 2026-11-16).** `scale_base` has a flat underside, so it prints floor down, and three Ø3.4 clearance holes through its 2 mm floor and a Ø10 boss topped at Z 4 around each, over base plate holes: (102.18, 34.68) and (111.14, 68.14) on ring 1, (127.31, 36.50) on ring 2 (Y from the rear fold, as in the hole table). Each boss has a hex pocket, 2 mm deep in its top, for an M3 locknut (5.4 mm across flats, 4 mm tall), which keeps the nut from turning. Under the plate, each hole takes a `scale_washer`: a Ø14 × 1.5 mm flange with a Ø7.7 × 1.8 mm collar that fills the Ø8 hole, so the washer centres the screw and the screw locates the base. An M3 × 10 flat-head screw goes up through washer, plate and boss into the nut: 1.5 + 2 + 2 + 4 = 9.5 mm, so the screw's end stands 0.5 mm above the nut, through its nylon ring, 6.5 mm above the plate. That is why no hole is under the cell, which is 1 mm above the floor; the centre hole (97, 55) of the first model is not used. Nothing is screwed into the plastic, so the base comes off and goes back as often as needed. Spigots under the base were dropped: they would lift the base off the print bed.
 
 4. **Cell fixing**, with the screws in stock (M4 × 10 countersunk, M4 × 8 set screws).
    - Fixed end: two M4 × 10 countersunk from under `scale_base`, through the 5 mm pad, so 5 mm of thread in the cell. The cell is mounted on the bench before the base goes into the machine.
@@ -359,19 +361,22 @@ These settle the former open points. Values are the modelling defaults; each is 
 
 8. **Window and chimney.** The tray window is a Ø42 circle on the tower axis: 3 mm all round the Ø36 tower. A round kerb, part of the tray, surrounds the window (outer Ø46) and rises 13 mm above the floor, to Z 35.5. `scale_chimney` (TPU) pushes over the kerb and rises to Z = 45.0. The inner grille's drip ring follows the chimney 2.5 mm out, and the grille stays solid over it to 1 mm beyond; together they cover the chimney like an umbrella, with 2.5 mm between the chimney top and the grille, against less than 0.5 mm of cell travel.
 
-9. **Tray.** One flat floor, underside at Z 20 (1.3 over the highest part of the scale), printed floor on the bed (owner, 2026-11-17). It replaces a tray printed standing on its front wall, whose well, ramps and pointed window existed only for that stance.
-   - Width: the plate's full inner width less 0.5 mm per wall from Y = 7 forward, as version 2; the mouth's width behind. Y = 7 clears the two screw heads in the machine face at the plate's top corners (out to Y 6, axis Z 29); there are no screws on the side walls. The side walls locate the tray. Above Z 31.5 a 45° shoulder leans 9 mm inward to the rails, so the outer grille keeps its width.
-   - Support: narrow flanges on the side walls' tops, 2.5 mm out from the tray's walls, flush with the walls' outer faces; they print without supports.
-   - Rear: no vertical rear wall. The floor ends in a 45° slope up to the rim at Y = −23. The purge water falls on it and runs forward; no splash ball.
+9. **Tray.** One flat floor, underside at Z 20 (1.3 over the highest part of the scale), printed floor on the bed (owner, 2026-11-17). It replaces a tray printed standing on its front wall, whose well, ramps and pointed window existed only for that stance. It is drawn pushed home, its pegs against the bumpers, so its Y are the machine's (owner, 2026-11-18).
+   - Width: the plate's full inner width less 0.5 mm per wall from Y = 7 forward, as version 2; behind it, the 179 mm mouth less 1 mm per side. Y = 7 clears the two screw heads in the machine face at the plate's top corners (out to Y 6, axis Z 29); there are no screws on the side walls. The full-width walls locate the tray, never the mouth. Above Z 31.5 a 45° shoulder leans 7.5 mm inward to the rails; the rails and the grille's guide faces stay at X 12 / 181, so the outer grille keeps its width whatever the mouth.
+   - Corner plugs: above the screws, the notch between the full-width part and the mouth is closed back to Y 1 by a 1.6 mm platform flush with the rim, on a 45° underside.
+   - Support: a 1.5 mm flange on each side wall's top, flush with the rim, bridged to a 2 mm skirt that comes down outside the wall to the bed, 1 mm off it. The flange prints as a bridge between two walls instead of an overhang, whose strands sagged 0.5 mm on a first print. The skirts are open at the machine's end, so the tray slides onto the walls.
+   - Front: the front wall stands at Y 136, 1 mm behind the outer grille's clip. Each side of the clip a cheek comes forward to Y 146, flush with the clip; inside it the skirt's channel runs on round the plate wall and closes on the wall's front end at 144, as the pegs meet the bumpers.
+   - Forward stop: the outer grille's clip, on the front lip, stops the front wall after 1 mm.
+   - Rear: no vertical rear wall. The floor ends in a 45° slope up to the rim at Y = −24. The purge water falls on it and runs forward; no splash ball.
    - Rails for the outer grille along both sides, at Z = 46.0; none at the rear.
-   - Size: 197 mm across the shoulders, for the 256 mm bed (P2S).
+   - Size: 203 mm across the skirts, for the 256 mm bed (P2S).
    - Capacity and print figures are on the part's card.
 
-10. **Grilles.** Inner grille 86 × 94 mm (X = 54 to 140, Y = 7 to 101): a rectangle, so it cannot go in a quarter turn off, which would put its strong magnets across the tower's (its 94 meets the cut-out's 90). The cut-out's rear edge is 5 mm from the purge opening, enough since the purge is a downward jet. Rows of drain slots from the drip ring to a 3 mm border, about 1400 mm² of slots. Gap to the outer grille's cut-out: 2 mm all round. Both 2.5 mm thick, printed top face down. Outer grille: purge opening Ø16 centred in X, pull hole 20 mm square at the south-east corner, front apron. It fits the 180 mm bed.
+10. **Grilles.** Inner grille 86 × 94 mm (X = 54 to 140, Y = 8 to 102): a rectangle, so it cannot go in a quarter turn off, which would put its strong magnets across the tower's (its 94 meets the cut-out's 90). The cut-out's rear edge is 6 mm from the purge opening, enough since the purge is a downward jet. Rows of drain slots from the drip ring to a 3 mm border, about 1400 mm² of slots. Gap to the outer grille's cut-out: 2 mm all round. Both 2.5 mm thick, printed top face down. Outer grille: purge opening Ø16 centred in X, pull hole 19.5 mm square at the south-east corner, in place of four drain holes so that it lines up with the grid, drain holes only in front of the machine face. Along its front, a clip takes the base plate's front lip: an inner wall at Y 137–139 down to Z 10 (off the plate's floor and out of the first 10 mm of water), an outer wall at 144–146 down to Z 0, solid between them from 2 mm over the lip, with lead-in chamfers at the slot's mouth. The clip ends square between the tray's cheeks. It fits the 180 mm bed (168.4 × 167.2 × 48.5).
 
-11. **Rear stop and rattle.** The cable bundle is 3.7 mm in a Ø4 hole, so nothing else fits in that hole. Two pegs stand out of the tray's rear slope, at the bumpers' height. The left one meets the machine's remaining bumper. The right one, about 14 mm outboard of the cable hole, carries `scale_bumper`, a TPU cap, and ends 8 mm behind the tray's rear like the bumper it replaces. The cable comes down in the 8 mm left behind the tray. No TPU pads under the shoulders for now: printed PETG on steel does not ring as version 1's steel on steel does. Pads can be added later without changing the tray.
+11. **Rear stop and rattle.** The cable bundle is 3.7 mm in a Ø4 hole, so nothing else fits in that hole. Two pegs stand out of the tray's rear slope, at the bumpers' height. The left one meets the machine's remaining bumper. The right one, 14 mm outboard of the cable hole, carries `scale_bumper`, a TPU cap, and ends 8 mm behind the tray's rear like the bumper it replaces, against the back of the mouth. The tray is drawn with both in contact. The cable comes down in the 8 mm left behind the tray. No TPU pads under the shoulders for now: printed PETG on steel does not ring as version 1's steel on steel does. Pads can be added later without changing the tray.
 
-12. **Sheet metal later.** The two grilles are flat plates with cut openings and at most one straight bend (the outer grille's apron); the inner grille's drip ring and seat would become a separate printed part under a flat sheet. The tray stays printed or molded. The supplier, the construction and the figures are under [Sheet-metal grilles](#sheet-metal-grilles-jlccnc-checked-2026-11-17).
+12. **Sheet metal later.** The two grilles are flat plates with cut openings and at most one straight bend (the outer grille's former apron; its clip now needs more, see below); the inner grille's drip ring and seat would become a separate printed part under a flat sheet. The tray stays printed or molded. The supplier, the construction and the figures are under [Sheet-metal grilles](#sheet-metal-grilles-jlccnc-checked-2026-11-17).
 
 13. **PCB box.** For the 19.3 × 24.7 mm board of `pcb/scale`.
    - Mounting: two M2 × 3 heat-set inserts under the board's two holes, along the box's machine-side wall, (`add_heat_insert_against` and `INSERT_M2` from `print/system.py`), M2 × 5 screws. The inserts need 3.6 mm, so the board's underside is 4 mm above the box floor, as in the combined board's box. A ledge along the user-side wall and a rib under each short edge, beneath the terminal blocks, carry the rest of the board; the ribs reach 1.2 mm under it, short of the terminal pads 2.5 mm in.
@@ -400,12 +405,11 @@ Not started: the grilles are printed for now. This records what was found so the
 - Mass of the plate alone, about 6 400 mm² of metal at 7.9 g/cm³: 51 g at 1.0 mm, 76 g at 1.5, 102 g at 2.0. With 1.5 mm and the printed part, about 130 g on the cell, against about 72 g for the all-PETG grille, tower and adapter. With a 200 g cup and 100 g of coffee the cell then carries about 430 g, well inside the 1 kg cell; the tare takes out the fixed part.
 - The plate is thinner than the 2.5 mm PETG grille. The inner grille's top must stay at Z 50.0, 1.5 above the outer grille (decision 2): the printed part under the sheet takes up the difference.
 
-**Outer grille: a 304 plate with one bend (the apron).**
+**Outer grille: a 304 plate, the clip printed.**
 
-- Laser cut plus a single straight press-brake bend: within the offer as it stands.
-- The bend is not a sharp corner: its inside radius is about the sheet thickness. That corner sits over the tray's front wall top, which is square today with 0.5 mm of air to the apron (`scale_grille_outer` card). Either the tray's front wall gets a rounded outer top edge, larger than the bend radius plus the air, or the apron moves forward by the bend radius. The first eats into the 2.5 mm of wall top the grille bears on; choose when the sheet thickness is chosen.
+- Written for the former single-bend apron (2026-11-17). Since 2026-11-18 the printed grille carries a clip round the front lip: two walls and a solid fill, which one press-brake bend cannot make. A sheet version would be a flat laser-cut plate with a printed clip under its front edge, or a U bent twice; to be settled if the sheet version is ever made.
 - If the sheet is thinner than 2.5 mm, the outer grille's top drops below Z 48.5 unless the rails rise by the difference.
-- Mass, about 18 600 mm² of metal with the apron: about 150 g at 1.0 mm, 220 g at 1.5. It rests on the tray, not on the cell.
+- Mass, about 18 600 mm² of metal with the former apron: about 150 g at 1.0 mm, 220 g at 1.5. It rests on the tray, not on the cell.
 
 ### Flat floor (adopted 2026-11-17)
 
@@ -418,13 +422,12 @@ Capacity from the models, up to Z 43.5 (the rails' underside), minus the rails a
 | Version 1 (reference) | — | 0.69 L (5 mm below the brim) |
 | With a front well, printed standing (replaced) | 2.0 to 20.0 | 0.65 L (649 cm³) |
 | Flat, at the mouth's width | 20.0 | 0.48 L (477 cm³) |
-| **Flat, full width in front of the machine face (`scale_tray`)** | **20.0** | **0.51 L (508 cm³)** |
+| Flat, full width in front of the machine face (2026-11-17) | 20.0 | 0.51 L (508 cm³) |
+| **Flat, front wall at Y 136, mouth part 177 wide (`scale_tray`, 2026-11-18)** | **20.0** | **0.50 L (499 cm³)** |
 
 The flat tray loses the 177 cm³ of the well and the lower west zone; above the floor both have the same section, about 23.6 cm³ per mm of water.
 
-Open points:
-
-- **Forward stop.** The floor is 3 mm above the front lip, so the lip no longer locks the tray. Toward the user it is free until the outer grille's cut-out touches the cup grille (2 mm gap) or the kerb touches the tower (3 mm); either contact shunts the weight. Options noted by the owner: do nothing for a first print and see how far the tray actually moves; a boss on the scale's bridge reaching into a slightly wider chimney, so the tray must be tilted to come out; or two raised strips in the floor indexed by an extension of the base.
+The forward stop, left open here on 2026-11-17, is the outer grille's clip on the front lip (decision 9).
 
 ### Assembly
 
@@ -445,7 +448,7 @@ On the machine:
 8. Set the base on the base plate, its three holes over the plate's holes, and drop an M3 nut in each hex pocket. Tip the machine, push a `scale_washer` into each of those three plate holes from below, collar first, and drive an M3 × 10 through each into its nut, holding the nut with a finger from above if it lifts.
 9. Lay the wires in the saddle (the notched post at the base's rear edge, which holds them clear of the rear lip's edge) and tie them to it through its window. Wire them to J1 and press `scale_lid` on.
 10. Set the overload stop (decision 5), with the tower and a known weight on the adapter.
-11. Push `scale_chimney` over the tray's kerb and `scale_bumper` on the tray's right peg. Fit the tray, then the outer grille, the tower and the inner grille.
+11. Push `scale_chimney` over the tray's kerb and `scale_bumper` on the tray's right peg. Slide the tray in until its pegs meet the bumpers, then lower the outer grille between the cheeks, its clip over the front lip, then the tower and the inner grille.
 
 ### Settled with the owner (2026-11-16)
 

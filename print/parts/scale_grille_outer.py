@@ -3,14 +3,14 @@ from nurb import *
 from system import AMIN, CMIN, scale_flip, scale_frame, scale_layout
 
 CUTOUT_CORNER_CHAMFER = 5.0
-# The pull hole sits this far in from the plate's right edge and from the
-# tray front wall's inner face.
-PULL_HOLE_INSET = 10.0
 
 DRAIN_HOLE = 8.0
 DRAIN_WEB = 3.5
-# Solid plate kept along the rails, the rear edge and the front wall, and around the other openings.
+# Solid plate kept along the rails and the rear edge, and around the other openings.
 RAIL_BORDER = 6.0
+# Along the tray's front wall: 0.5 under RAIL_BORDER, which lets the row
+# 69 mm in front of the tower axis in.
+FRONT_BORDER = 5.5
 OPENING_BORDER = 4.0
 
 
@@ -30,12 +30,31 @@ def _outline(layout):
             slope_y + grille.play, grille.clip_y0)
 
 
+def _drain_grid(layout):
+    """Columns and rows of the drain hole grid: symmetric about the tray's
+    centre line, rows lined up on the tower axis, kept off the rails, the
+    rear edge and the front wall."""
+    tray = layout.tray
+    x0, x1, y0, _ = _outline(layout)
+    half = DRAIN_HOLE / 2.0
+    pitch = DRAIN_HOLE + DRAIN_WEB
+    x_min, x_max = x0 + RAIL_BORDER + half, x1 - RAIL_BORDER - half
+    y_min = y0 + RAIL_BORDER + half
+    y_max = tray.y_front - tray.wall - FRONT_BORDER - half
+    columns = [layout.centre_x + k * pitch for k in range(-20, 21)
+               if x_min <= layout.centre_x + k * pitch <= x_max]
+    rows = [layout.axis[1] + k * pitch for k in range(-20, 21)
+            if y_min <= layout.axis[1] + k * pitch <= y_max]
+    return columns, rows
+
+
 def _pull_hole_box(layout):
-    """(x0, x1, y0, y1) of the square pull hole near the front-right corner."""
-    x1 = _outline(layout)[1] - PULL_HOLE_INSET
-    y1 = layout.tray.y_front - layout.tray.wall - PULL_HOLE_INSET
-    size = layout.grille_outer.pull_hole
-    return x1 - size, x1, y1 - size, y1
+    """(x0, x1, y0, y1) of the square pull hole in the front-right corner: it
+    takes the place of the grid's last two columns by its last two rows, so
+    its edges line up with the drain holes around it."""
+    columns, rows = _drain_grid(layout)
+    half = DRAIN_HOLE / 2.0
+    return columns[-2] - half, columns[-1] + half, rows[-2] - half, rows[-1] + half
 
 
 def _plate_with_clip(layout):
@@ -66,36 +85,31 @@ def _openings(layout):
 
 
 def _drain_hole_centres(layout):
-    """Centres of the whole drain holes: a square grid symmetric about the tray's
-    centre line, rows lined up on the tower axis, each hole kept clear of the
-    rails, the rear edge, the front wall and the other openings."""
-    grille, tray = layout.grille_outer, layout.tray
-    x0, x1, y0, _ = _outline(layout)
+    """Centres of the whole drain holes on the grid, each kept clear of the
+    other openings; the pull hole takes four of the grid's places."""
+    grille = layout.grille_outer
     half = DRAIN_HOLE / 2.0
-    pitch = DRAIN_HOLE + DRAIN_WEB
-    x_min, x_max = x0 + RAIL_BORDER + half, x1 - RAIL_BORDER - half
-    y_min = y0 + RAIL_BORDER + half
-    y_max = tray.y_front - tray.wall - RAIL_BORDER - half
     axis_x, axis_y = layout.axis
     cutout_reach_x = grille.cutout_width / 2.0 + OPENING_BORDER + half
     cutout_reach_y = grille.cutout_length / 2.0 + OPENING_BORDER + half
     purge_reach = grille.purge_diameter / 2.0 + OPENING_BORDER
     px0, px1, py0, py1 = _pull_hole_box(layout)
-    pull_reach = OPENING_BORDER + half
 
     def clear(x, y):
+        # Behind the machine face the plate is under the mouth's top, where
+        # nothing drips but the purge, which has its own opening.
+        if y - half < 0.0:
+            return False
         if abs(x - axis_x) < cutout_reach_x and abs(y - axis_y) < cutout_reach_y:
             return False
-        if px0 - pull_reach < x < px1 + pull_reach and py0 - pull_reach < y < py1 + pull_reach:
+        if px0 < x < px1 and py0 < y < py1:
             return False
         # Nearest point of the hole's square to the purge opening's centre.
         near_x = min(max(layout.centre_x, x - half), x + half)
         near_y = min(max(grille.purge_y, y - half), y + half)
         return (near_x - layout.centre_x) ** 2 + (near_y - grille.purge_y) ** 2 >= purge_reach ** 2
 
-    columns = [layout.centre_x + k * pitch for k in range(-20, 21)
-               if x_min <= layout.centre_x + k * pitch <= x_max]
-    rows = [axis_y + k * pitch for k in range(-20, 21) if y_min <= axis_y + k * pitch <= y_max]
+    columns, rows = _drain_grid(layout)
     return [(x, y) for x in columns for y in rows if clear(x, y)]
 
 

@@ -1055,7 +1055,14 @@ def scale_layout():
     levels of docs/tray-with-scale.md, « Design decisions ». A part reads what it mates
     with from here, so two parts cannot drift apart."""
     plate_width = measured("scale_tole_largeur")
-    axis = tuple(measured("scale_tole_trou_centre"))
+    # The frame's Y runs from the machine face. The plate and everything that
+    # stands on it (holes, base, box, cell) were measured from the plate's
+    # rear fold, which lies `fold` in front of the face: their Y below are
+    # fold + their figure from the fold, and the Y quoted in comments are
+    # from the fold.
+    fold = measured("scale_tole_repli_y")
+    hole_x, hole_y = measured("scale_tole_trou_centre")
+    axis = (hole_x, fold + hole_y)
     section = measured("scale_cellule_section")
     cell_holes = measured("scale_cellule_trous")
     cell_length = measured("scale_cellule_longueur")
@@ -1081,11 +1088,11 @@ def scale_layout():
     base = SimpleNamespace(
         # y1 leaves 0.86 mm of floor past the south nut boss (r 5 at Y 68.14),
         # so the boss stays off the floor's edge.
-        x0=84.0, x1=177.0, y0=6.0, y1=74.0,
+        x0=84.0, x1=177.0, y0=fold + 6.0, y1=fold + 74.0,
         # East of rear_x0 the floor reaches back to rear_y0, against the rear
         # lip, and carries the cable saddle. West of it, the machine's screw
         # heads (X 143..150, Y 0..4, Z up to 9) keep the floor at y0.
-        rear_x0=152.0, rear_y0=0.5,
+        rear_x0=152.0, rear_y0=fold + 0.5,
         floor_top=floor_top,
         pad_x0=cell.x1 - 20.0,            # raised pad under the fixed end
         # M3 x 10 from under the plate, through a scale_washer whose collar
@@ -1103,7 +1110,7 @@ def scale_layout():
         # Cable saddle east of the PCB box (east face X 163.4, lid skirt
         # 164.8): the bus cable comes off it straight south along the box's
         # east face to the J1 notch, instead of into the box's north wall.
-        saddle_x0=166.0, saddle_x1=174.0, saddle_y0=0.5, saddle_y1=6.5,
+        saddle_x0=166.0, saddle_x1=174.0, saddle_y0=fold + 0.5, saddle_y1=fold + 6.5,
         saddle_top=14.0, saddle_notch_depth=1.0,
         # Cable tie window through the saddle along X, under the groove.
         saddle_tie_width=3.0, saddle_tie_height=1.5, saddle_tie_bottom=10.0,
@@ -1115,7 +1122,7 @@ def scale_layout():
     # machine side), rest ledge along +Y.
     pcb_width, pcb_length = measured("scale_pcb")
     box_wall, wire_room, pcb_play = 1.6, 10.0, 0.3
-    inner_x0, inner_y0 = 116.5, 11.0
+    inner_x0, inner_y0 = 116.5, fold + 11.0
     inner_x1 = inner_x0 + pcb_length + 2 * wire_room + 2 * pcb_play
     inner_y1 = inner_y0 + pcb_width + 2 * pcb_play
     pcb_x0, pcb_y0 = inner_x0 + wire_room + pcb_play, inner_y0 + pcb_play
@@ -1138,7 +1145,7 @@ def scale_layout():
     # one is 1 mm nearer the box than the corridor's middle. (x, y): west
     # edge and centre line of each tower; a tower is 4 mm deep in Y.
     lid_y1 = inner_y1 + box_wall + box.lid_play + box.lid_skirt
-    base.tie_towers = ((107.5, lid_y1 + 0.5 + 2.0), (146.0, 39.0))
+    base.tie_towers = ((107.5, lid_y1 + 0.5 + 2.0), (146.0, fold + 39.0))
 
     seat = SimpleNamespace(base=24.0, height=3.0, flank_degrees=30.0, socket_clearance=0.5)
 
@@ -1181,7 +1188,20 @@ def scale_layout():
                                    cutout_width=grille_inner.width + 2.0 * cutout_gap,
                                    cutout_length=grille_inner.length + 2.0 * cutout_gap,
                                    purge_diameter=16.0, purge_y=-8.0,
-                                   pull_hole=20.0, apron_bottom=20.0, play=0.3)
+                                   pull_hole=20.0, play=0.3,
+                                   # The front clip takes the base plate's front lip
+                                   # between two walls: the inner one just behind
+                                   # the lip's top, the outer one in front of its
+                                   # foot. Between them, a fill clip_lip_clearance
+                                   # over the lip: the tray carries the grille, the
+                                   # lip only holds it in Y.
+                                   # The inner wall stops clip_inner_bottom above the
+                                   # plate's floor: it never rests on it and stays
+                                   # out of the first 10 mm of water. The lip is
+                                   # folded toward the machine, so its top still
+                                   # lies between the walls.
+                                   clip_wall=2.0, clip_bottom=0.0, clip_inner_bottom=10.0,
+                                   clip_lip_clearance=2.0)
     grille_inner_underside = grille_inner.top - grille_inner.thickness
 
     tower = SimpleNamespace(
@@ -1194,10 +1214,29 @@ def scale_layout():
     )
 
     tray_wall = 2.5
+    # The machine's bumper holes, each side of the centre line.
+    mouth_half = measured("scale_bouche_largeur") / 2.0
+    bumper_hole_offset = mouth_half - measured("scale_taquet_bord_bouche")
+    grille_outer.clip_y0 = measured("scale_tole_rebord_sommet_y") - grille_outer.clip_wall
+    grille_outer.clip_y1 = measured("scale_tole_rebord_base_y") + grille_outer.clip_wall
+    grille_outer.clip_fill_bottom = measured("scale_tole_rebord_avant") + grille_outer.clip_lip_clearance
+    # The tray is drawn pushed home, its pegs against the bumpers.
+    y_rear = measured("scale_taquet_saillie") - measured("scale_bouche_profondeur")
     tray = SimpleNamespace(
         wall=tray_wall, floor=2.5,
-        x0=centre_x - 87.0, x1=centre_x + 87.0,
-        y_rear=-23.0, y_front=139.5,
+        # Inside the mouth the tray stands 1 mm off each cheek. The full-width
+        # walls locate it; the mouth never does.
+        x0=centre_x - mouth_half + 1.0, x1=centre_x + mouth_half - 1.0,
+        # Faces that guide the outer grille in, above the rails. They stand
+        # inside the walls of the part in the mouth, which leaves the rails and
+        # the grille where they are whatever the mouth's width.
+        guide_x0=centre_x - 84.5, guide_x1=centre_x + 84.5,
+        # The front wall stops 1 mm short of the grille's clip; the cheeks
+        # each side of the clip come forward to its front face, closing the
+        # skirts round the plate walls' front ends.
+        y_rear=y_rear, y_front=grille_outer.clip_y0 - 1.0,
+        cheek_y1=grille_outer.clip_y1,
+        skirt_closure_y0=measured("scale_tole_paroi_longueur"),
         # One flat floor over the whole tray: it prints floor on the bed, and
         # its underside clears the highest part of the scale under it.
         underside=20.0,
@@ -1210,14 +1249,25 @@ def scale_layout():
         # face in the plate's top corners, by 1 mm.
         side_play=0.5,
         wide_y0=measured("scale_vis_facade_saillie") + 1.0,
-        # The shoulders cover the side walls' tops, flush with their outer face.
-        shoulder_underside=measured("scale_tole_paroi_hauteur"), shoulder_thickness=2.0,
-        shoulder_x0=-measured("scale_tole_epaisseur"),
+        # Above the screws, the notch between the full-width part and the
+        # mouth is closed by a platform flush with the rim, carried by a 45°
+        # underside rising from wide_y0 toward the machine. corner_y0 leaves
+        # 1 mm to the machine face: closer, the underside would come down
+        # onto the screws.
+        corner_y0=1.0, corner_platform=1.6,
+        # The shoulders bridge the plate's side walls and a skirt comes down
+        # outside each wall to the floor's underside, hiding it: the flange
+        # prints as a bridge between two walls instead of an overhang. The
+        # skirt is open at the machine's end so the tray slides over the walls,
+        # closed at the user's end by the cheeks.
+        shoulder_underside=measured("scale_tole_paroi_hauteur"), shoulder_thickness=1.5,
+        skirt_x1=-measured("scale_tole_epaisseur") - 1.0,
+        shoulder_x0=-measured("scale_tole_epaisseur") - 1.0 - 2.0,
         # Two pegs stand out of the sloping rear wall, along -Y. The west one
         # meets the machine's rubber bumper; the east one carries the TPU cap
         # that replaces the bumper removed for the cable.
-        bumper_west=(centre_x - measured("scale_taquet_x"), measured("scale_taquet_z")),
-        bumper=(centre_x + measured("scale_taquet_x") + 14.0, measured("scale_taquet_z")),
+        bumper_west=(centre_x - bumper_hole_offset, measured("scale_taquet_z")),
+        bumper=(centre_x + bumper_hole_offset + 14.0, measured("scale_taquet_z")),
         bumper_boss_diameter=10.0, bumper_boss_length=6.5, bumper_cap=1.5,
     )
 
@@ -1226,7 +1276,7 @@ def scale_layout():
 
     return SimpleNamespace(
         plate_width=plate_width, centre_x=centre_x, axis=axis, holes=holes,
-        plate_depth=measured("scale_tole_profondeur"),
+        plate_depth=measured("scale_tole_profondeur"), fold=fold,
         plate_thickness=measured("scale_tole_epaisseur"),
         hole_diameter=measured("scale_tole_trou_diametre"),
         cell=cell, base=base, box=box, seat=seat, adapter=adapter, dowel=dowel, tower=tower,

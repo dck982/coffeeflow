@@ -22,7 +22,7 @@ A 2 mm folded metal plate with a perforated floor (a centre hole and two rings o
 - **Shoulders:** they run along the left, right and front edges, but not at the mouth end. The side shoulders rest on top of the side walls, holding the tray's underside 15.5 mm above the plate.
 - **Insertion:** the tray goes in at an angle, rear end first into the mouth, over the front lip. It then drops, and its front wall sits right behind the front lip, which locks it in place.
 - **Stop:** the tray's rear end is stopped and held by plastic bumpers in the mouth (item 15 on the version 1 exploded diagram).
-- **Centring:** the rear end (23 mm long) fits into the mouth, beneath the purge hole of the three-way solenoid valve, which is centred on the machine width. The 178 mm mouth leaves the 174 mm tray body 2 mm of play per side. The shoulder returns come within about 1 mm of each side wall's outer face (2 mm in total), so they limit side play slightly more tightly.
+- **Centring:** the rear end (23 mm long) fits into the mouth, beneath the purge hole of the three-way solenoid valve, which is centred on the machine width. The 179 mm mouth leaves the 177 mm part of the tray inside it 1 mm of play per side; the full-width walls (0.5 per side) locate the tray, never the mouth. The shoulder returns come within about 1 mm of each side wall's outer face (2 mm in total), so they limit side play slightly more tightly.
 - **Grille:** a metal grille with arrow marks and a round hole at the mouth end. It has half-circle lift cut-outs on its sides. It stands on the tray floor on its bent-down sides, and its top sits 0.5 mm above the shoulders.
 
 On Profitec's version 1 exploded diagram, the grille is item 16, the tray item 17, the base plate item 18 and the plastic bumpers that stop the tray in the mouth item 15.
@@ -101,10 +101,10 @@ The mouth is where the release valve's water enters the tray. It stays the same 
 | Tray extension into the mouth (no shoulders on this part) | 23 mm, from Y = −23 to Y = 0 |
 | Tray stop | plastic bumpers at the back of the mouth (item 15 on the version 1 exploded diagram), press-fit in 4 mm holes and extending 8 mm. The 9 mm left behind the tray's rear end (32 − 23) leaves a 1 mm gap to the bumpers |
 | Mouth drain grille | a slotted grille across the floor of the mouth, just behind the base plate's rear lip. It stops the mouth from acting as a tray when no tray is fitted: the water drains through it and ends up under the machine |
-| Bumper positions | two 4 mm holes in the mouth's back wall, 42 mm in from each side (±47 mm from the centre line), 32 mm above the base plate floor. At that height the bumpers meet the tray's rear wall about halfway up its 15.5–47 mm span. On the owner's machine, only the left bumper is fitted: the right one has been removed so its hole can take the scale cable |
+| Bumper positions | two 4 mm holes in the mouth's back wall, 33 mm in from each side of the mouth, i.e. 47 mm from the chassis' inner face (±56.5 mm from the centre line), 32 mm above the base plate floor. At that height the bumpers meet the tray's rear wall about halfway up its 15.5–47 mm span. On the owner's machine, only the left bumper is fitted: the right one has been removed so its hole can take the scale cable |
 | Tray fore-aft play | about 1 mm, between the bumpers (Y = −24) and the front lip's inner face (Y = 140) |
 | Tray body over the plate | Y = 0 to 140 mm (163 mm outer length − 23 mm), ending right at the front lip's inner face |
-| Mouth width | 178 mm measured; the 174 mm tray body leaves 2 mm of clearance per side |
+| Mouth width | 179 mm measured (2026-11-18): across the mouth, 210 mm in all = 1.5 mm of sheet and a 14 mm return of the machine face on each side, plus the mouth; the 177 mm part of the tray inside it leaves 1 mm of clearance per side |
 | Purge hole | about 9.7 mm diameter, fed by a 5 × 9 mm silicone tube on a 90° barb to G1/8 fitting. Centred in X; in Y, at the front edge of the mouth's top, against the machine face, so roughly Y = −9.7 to 0. The 23 mm tray extension catches it with about 13 mm to spare. The water falls about 34.5 mm, from the mouth's top (51 mm) to the tray's inside floor (16.5 mm) |
 | Mouth height | top at 51 mm above the plate floor; 39 mm opening above the 12 mm rear lip (12–51 mm) |
 | Tray body in the mouth | 15.5–47 mm above the plate (underside to top of the body wall): 3.5 mm clearance above the rear lip, 4 mm below the mouth's top |
@@ -280,11 +280,11 @@ Coordinates for this section, in mm: X from the base plate's left inner wall fac
 | Side walls | Z = 0 to 47, 2 mm thick, 197 mm across the outside; a tray hangs from them |
 | Front lip | Z = 0 to 17, at Y = 140–142. It locks the tray: the tray's front wall must reach below Z = 17 behind it, and the tray is tilted over it to fit or remove |
 | Rear lip | Z = 0 to 12, at Y = −2 to 0. Screws only |
-| Mouth | X = 7.5 to 185.5 (178 wide, centred), Y = −32 to 0, opening Z = 12 to 51 |
+| Mouth | X = 7 to 186 (179 wide, centred), Y = −32 to 0, opening Z = 12 to 51 |
 | Purge hole | about Ø9.7 in the mouth's top (Z = 51), centred in X, at Y ≈ −9.7 to 0 |
 | Mouth drain grille | the mouth's floor is slotted, so water drains under the machine when no tray is fitted |
-| Left bumper | in the mouth's back wall (Y = −32) at X = 49.5, Z = 32, 8 mm proud: the tray's rear end can reach Y = −24 at most |
-| Cable hole | the right bumper hole, Ø4, at X = 143.5, Z = 32 in the mouth's back wall |
+| Left bumper | in the mouth's back wall (Y = −32) at X = 40, Z = 32, 8 mm proud: the tray's rear end can reach Y = −24 at most |
+| Cable hole | the right bumper hole, Ø4, at X = 153, Z = 32 in the mouth's back wall |
 | Group head footprint | the base plate's hole rosace: 78 mm across (ring radius 35 + hole radius 4), centred at (97, 54). The group head is centred on the tray in X but not in Y |
 | Inner grille footprint | slightly larger than the rosace, centred at (97, 54). For example, a 100 mm square spans X = 47 to 147 and Y = 4 to 104, and a 90 mm square spans X = 52 to 142 and Y = 9 to 99 |
 | Reference capacity | version 1 holds about 0.69 L when filled to 5 mm below the brim |

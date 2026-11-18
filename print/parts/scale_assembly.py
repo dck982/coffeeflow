@@ -10,20 +10,35 @@ def _block(x0, x1, y0, y1, z0, z1):
     return Pos(x0, y0, z0) * Box(x1 - x0, y1 - y0, z1 - z0, align=AMIN)
 
 
+def _front_lip(layout):
+    """The front lip, folded past square toward the machine: its outer face
+    runs from the foot (Y lip_foot) to the top's outer edge."""
+    sheet = layout.plate_thickness
+    foot = measured("scale_tole_rebord_base_y")
+    top_inner = measured("scale_tole_rebord_sommet_y")
+    height = measured("scale_tole_rebord_avant")
+    section = Polygon((foot - sheet, 0.0), (foot, 0.0), (top_inner + sheet, height),
+                      (top_inner, height), align=None)
+    return extrude(Plane.YZ * section, layout.plate_width, dir=(1, 0, 0))
+
+
 def _base_plate(layout):
     """The machine's folded base plate: perforated floor, two side walls,
     front and rear lips."""
     sheet = layout.plate_thickness
     width, depth = layout.plate_width, layout.plate_depth
-    floor = _block(-sheet, width + sheet, -sheet, depth + sheet, -sheet, 0.0)
+    lip_foot = measured("scale_tole_rebord_base_y")
+    fold = layout.fold
+    floor = _block(-sheet, width + sheet, fold - sheet, lip_foot, -sheet, 0.0)
     for x, y in layout.holes:
         floor -= Pos(x, y, -sheet) * Cylinder(layout.hole_diameter / 2.0, sheet, align=CMIN)
     wall_height = measured("scale_tole_paroi_hauteur")
+    wall_length = measured("scale_tole_paroi_longueur")
     walls = (
-        _block(-sheet, 0.0, 0.0, depth, 0.0, wall_height)
-        + _block(width, width + sheet, 0.0, depth, 0.0, wall_height)
-        + _block(0.0, width, depth, depth + sheet, 0.0, measured("scale_tole_rebord_avant"))
-        + _block(0.0, width, -sheet, 0.0, 0.0, measured("scale_tole_rebord_arriere"))
+        _block(-sheet, 0.0, fold, wall_length, 0.0, wall_height)
+        + _block(width, width + sheet, fold, wall_length, 0.0, wall_height)
+        + _front_lip(layout)
+        + _block(0.0, width, fold - sheet, fold, 0.0, measured("scale_tole_rebord_arriere"))
     )
     return floor + walls
 
@@ -41,7 +56,7 @@ def _mouth(layout):
         + _block(x0 - _SHEET, x0, back, 0.0, 0.0, ceiling)
         + _block(x1, x1 + _SHEET, back, 0.0, 0.0, ceiling)
     )
-    bumper = Pos(layout.centre_x - measured("scale_taquet_x"), back, measured("scale_taquet_z")) * (
+    bumper = Pos(layout.tray.bumper_west[0], back, measured("scale_taquet_z")) * (
         Rot(-90, 0, 0) * Cylinder(4.0, measured("scale_taquet_saillie"), align=CMIN)
     )
     return shell + bumper

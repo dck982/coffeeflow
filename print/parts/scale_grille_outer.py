@@ -2,10 +2,6 @@ from nurb import *
 
 from system import AMIN, CMIN, scale_flip, scale_frame, scale_layout
 
-APRON_THICKNESS = 2.5
-# Air between the tray's front wall and the apron's inner face.
-APRON_GAP = 0.5
-
 CUTOUT_CORNER_CHAMFER = 5.0
 # The pull hole sits this far in from the plate's right edge and from the
 # tray front wall's inner face.
@@ -23,15 +19,15 @@ def _block(x0, x1, y0, y1, z0, z1):
 
 
 def _outline(layout):
-    """Plate extent in the machine frame: (x0, x1, y0, apron inner face).
+    """Plate extent in the machine frame: (x0, x1, y0, clip's inner face).
 
     The rear edge stands `play` in front of the tray's sloping rear wall,
     measured where the plate's underside meets the slope's inner face; that
     face rises 45° toward the rear and reaches the rim at the tray's rear end."""
     tray, grille = layout.tray, layout.grille_outer
     slope_y = tray.y_rear + (tray.rim_top - tray.rail_top)
-    return (tray.x0 + tray.wall + grille.play, tray.x1 - tray.wall - grille.play,
-            slope_y + grille.play, tray.y_front + APRON_GAP)
+    return (tray.guide_x0 + grille.play, tray.guide_x1 - grille.play,
+            slope_y + grille.play, grille.clip_y0)
 
 
 def _pull_hole_box(layout):
@@ -42,13 +38,17 @@ def _pull_hole_box(layout):
     return x1 - size, x1, y1 - size, y1
 
 
-def _plate_with_apron(layout):
+def _plate_with_clip(layout):
+    """The plate on the rails and, along its front, the clip: two walls down
+    each side of the base plate's front lip, filled between them above it."""
     grille = layout.grille_outer
-    x0, x1, y0, apron_y = _outline(layout)
+    x0, x1, y0, clip_y0 = _outline(layout)
     underside = grille.top - grille.thickness
-    plate = _block(x0, x1, y0, apron_y + APRON_THICKNESS, underside, grille.top)
-    apron = _block(x0, x1, apron_y, apron_y + APRON_THICKNESS, grille.apron_bottom, grille.top)
-    return plate + apron
+    plate = _block(x0, x1, y0, grille.clip_y1, underside, grille.top)
+    inner_wall = _block(x0, x1, clip_y0, clip_y0 + grille.clip_wall, grille.clip_inner_bottom, underside)
+    outer_wall = _block(x0, x1, grille.clip_y1 - grille.clip_wall, grille.clip_y1, grille.clip_bottom, underside)
+    fill = _block(x0, x1, clip_y0, grille.clip_y1, grille.clip_fill_bottom, underside)
+    return plate + inner_wall + outer_wall + fill
 
 
 def _openings(layout):
@@ -107,35 +107,63 @@ def _drain_holes(layout, centres):
 
 
 def _polish_edges(body, layout):
-    """Convex straight edges of the outline and apron, but none in the top face
-    (the bed once flipped) nor in the underside that rests on the rails."""
+    """Convex straight edges of the outline and of the clip's front face, but
+    none in the top face (the bed once flipped) except its front edge, which
+    carries the tray cheeks' chamfer across, none in the underside that rests
+    on the rails, none in the clip's ends, which nest square between the
+    cheeks, and none inside the clip or behind it."""
     grille = layout.grille_outer
-    x0, x1, y0, apron_y = _outline(layout)
+    x0, x1, y0, clip_y0 = _outline(layout)
     underside = grille.top - grille.thickness
     concave = concave_edges(body)
 
     def keep(edge):
         box = edge.bounding_box()
         flat_at = lambda z: abs(box.min.Z - z) < 1e-3 and abs(box.max.Z - z) < 1e-3
-        on_outline = (abs(box.min.X - x0) < 1e-3 or abs(box.max.X - x1) < 1e-3
-                      or abs(box.min.Y - y0) < 1e-3 or box.min.Y > apron_y - 1e-3)
-        return (edge.geom_type == GeomType.LINE and on_outline
-                and not flat_at(grille.top) and not flat_at(underside)
+        flat_x = lambda x: abs(box.min.X - x) < 1e-3 and abs(box.max.X - x) < 1e-3
+        in_clip = box.max.Y > clip_y0 + 1e-3
+        on_front = box.min.Y > grille.clip_y1 - 1e-3
+        on_outline = on_front or (not in_clip and (
+            abs(box.min.X - x0) < 1e-3 or abs(box.max.X - x1) < 1e-3 or abs(box.min.Y - y0) < 1e-3))
+        in_clip_end = on_front and (flat_x(x0) or flat_x(x1))
+        front_top = flat_at(grille.top) and on_front
+        return (edge.geom_type == GeomType.LINE and on_outline and not in_clip_end
+                and (front_top or not flat_at(grille.top)) and not flat_at(underside)
                 and not any(edge.is_same(other) for other in concave))
 
     return [edge for edge in body.edges() if keep(edge)]
 
 
-@part
-def scale_grille_outer(edge_chamfer=1.0, draft=False):
-    """
-    Outer grille: a plate on the tray's rails with a cut-out for the cup grille and a front apron.
+def _clip_lead_in_edges(body, layout):
+    """The two edges along X at the mouth of the clip's slot, where the lip
+    comes in: the inner wall's and the outer wall's tips, slot side."""
+    grille = layout.grille_outer
+    mouths = ((grille.clip_y0 + grille.clip_wall, grille.clip_inner_bottom),
+              (grille.clip_y1 - grille.clip_wall, grille.clip_bottom))
 
-    edge_chamfer: size of the chamfer on the outline and apron edges
+    def at(edge, y, z):
+        box = edge.bounding_box()
+        return (abs(box.min.Y - y) < 1e-3 and abs(box.max.Y - y) < 1e-3
+                and abs(box.min.Z - z) < 1e-3 and abs(box.max.Z - z) < 1e-3)
+
+    return [edge for edge in body.edges() if any(at(edge, y, z) for y, z in mouths)]
+
+
+@part
+def scale_grille_outer(edge_chamfer=1.0, clip_lead_in=0.8, draft=False):
+    """
+    Outer grille: a plate on the tray's rails with a cut-out for the cup grille and a front clip.
+
+    edge_chamfer: size of the chamfer on the outline and the clip's front edges
+    clip_lead_in: chamfer at the mouth of the clip's slot, which guides the lip in
     """
     layout = scale_layout()
+    if clip_lead_in + edge_chamfer >= layout.grille_outer.clip_wall:
+        reject(f"lead-in {clip_lead_in} and edge chamfer {edge_chamfer} eat the whole "
+               f"{layout.grille_outer.clip_wall} mm tip of the clip's outer wall", param="clip_lead_in")
     centres = _drain_hole_centres(layout)
-    body = _plate_with_apron(layout) - _openings(layout) - _drain_holes(layout, centres)
+    body = _plate_with_clip(layout) - _openings(layout) - _drain_holes(layout, centres)
+    body = chamfer(_clip_lead_in_edges(body, layout), clip_lead_in)
     if not draft:
         body = polish(body, _polish_edges(body, layout), edge_chamfer)
     return scale_flip(scale_frame(body))

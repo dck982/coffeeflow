@@ -8,6 +8,8 @@ Checks: clean
 
 ## What it is
 
+> Y figures on this card are from the base plate's rear fold, as measured. The model's frame runs from the machine face, 1 mm further back (`scale_tole_repli_y`): add 1 to compare with the tray's figures.
+
 Base of the drip tray scale, one piece printed upright with its floor on the bed. It stands on the base plate's floor and holds, in one part: the pad that clamps the load cell's fixed end, the bridge that stops the cell moving up, the open-top PCB box and the cable saddle. Machine frame (X from the plate's left inner wall, Y from the machine face, Z up from the plate floor); every mating number comes from `scale_layout()`.
 
 Material: Bambu PETG Basic.
@@ -32,7 +34,7 @@ sliver = 5
 - **Floor outline.** X 84..177, Y 6..74. East of X 152 (`rear_x0`) the floor reaches back to Y 0.5 (`rear_y0`), against the plate's rear lip, and carries the saddle: the owner locates the base against the lip with it. West of 152 it stays at Y 6, clear of the machine's screw heads (X 143..150, Y 0..4, Z up to 9).
 - **Cable tie arches.** Two `cable_tie_tower` (from `system.py`, shared with `screen_base`), 4 mm deep in Y, 6 mm tall above the floor, in the corridor between the lid (Y 33.85) and the cell (Y 47.65), at `base.tie_towers`. West: X 107.5..114.5, Y 34.35..38.35, 0.5 mm off the lid's skirt line (derived from the lid's outline, so it follows `lid_play`). East: X 146..153, Y 37..41. Both kept toward the box so the tie's bend cannot press on the cell. They hold the cell's wires on their way from the fixed end to J2; the west one ends at the box's west face (X 114.9), so the wires run straight along the box and turn into the notch just past it.
 - **Polish.** 1 mm chamfers on the floor's vertical corners and top perimeter (not the bed face, not the concave corner of the rear step), on the PCB box's four vertical corners, on the saddle's two rear corners and on the round top rim of each nut boss (not their straight edges, which end against the box wall or the floor's chamfer and left slivers). Not touched: box wall tops (the lid slides over their outside), the pad, the bridge and every hole. The 5 slivers are the corner triangles where three 1 mm chamfers meet on the floor's five convex corners (0.87 mm2 each): accepted baseline `sliver = 5`.
-- **Screw heads of the machine** (X 143..150, Y 0..4, Z up to 9) are clear: the floor's rear step starts at X 152. The floor runs to X = 177 to carry them. The cable comes down from the bumper hole (X 143.5, Z 32) at a slant behind the tray, about 27 mm above those heads at X = 150.
+- **Screw heads of the machine** (X 143..150, Y 0..4, Z up to 9) are clear: the floor's rear step starts at X 152. The floor runs to X = 177 to carry them. The cable comes down from the bumper hole (X 153, Z 32), east of those heads, at a slant behind the tray to the saddle.
 - **A raised saddle was rejected:** to clear the box the groove would sit at Z = 21 and the 3.7 mm cable would reach 24.7 under a tray whose underside is at Z = 25.
 
 ## Don't
@@ -66,3 +68,4 @@ sliver = 5
 - 2026-11-17 - After the first prints: floor 1 mm longer to the south (Y 73 -> 74) so the south nut boss stops cutting the edge chamfer; the saddle's tongue becomes a rear step of the floor east of X 152, reaching the rear lip; west tie arch moved north to 0.5 mm off the lid (Y 40 -> 36.35), east one 1 mm north (Y 40 -> 39), so the ties stay off the cell.
 - 2026-11-17 - Bridge beam 3 -> 2.4 mm (top 19.3 -> 18.7), level with the adapter's flat top, so the tray's plateau can come down to Z 20.
 - 2026-11-18 - Upward stop gap 0.6 -> 0.1 (beam top 18.7 -> 18.2): the magnets hold over 2 kg, so the beam is the only upward stop; 0.6 sat mid-layer at 0.2 mm layers and printed as 0.5 or 0.7, which let the cell go well past its rating before contact. On trial: coupon with a sheet of paper.
+- 2026-11-18 - The plate's figures are now placed from its rear fold, 1 mm in front of the machine face: the base moves 1 mm forward in the frame, its shape unchanged.

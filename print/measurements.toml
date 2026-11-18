@@ -1479,6 +1479,11 @@ value = 12.0
 unit = "mm"
 how = "docs/tray-with-scale.md : hauteur du rebord arrière."
 
+[scale_tole_repli_y]
+value = 1.0
+unit = "mm"
+how = "user 2026-11-18 : la face intérieure du repli arrière de la tôle, contre la façade, est à 1 mm de la façade. Le centre du trou central, relevé à 54 depuis ce repli, est à 55 depuis la façade."
+
 [scale_tole_trou_diametre]
 value = 8.0
 unit = "mm"
@@ -1487,12 +1492,12 @@ how = "docs/tray-with-scale.md : diamètre des 19 trous du fond."
 [scale_tole_trou_centre]
 value = [97.0, 54.0]
 unit = "mm"
-how = "docs/tray-with-scale.md : trou central, sous l'axe de la tête de groupe. Confirmé le 2026-11-16 par scale_coupon : bande entre les parois (jeu 0,25 par côté), ses trous à X = 97 et 132 tombent sur le trou central et le trou d'anneau à 0°."
+how = "Mesuré depuis le repli arrière de la tôle (scale_tole_repli_y), pas depuis la façade. docs/tray-with-scale.md : trou central, sous l'axe de la tête de groupe. Confirmé le 2026-11-16 par scale_coupon : bande entre les parois (jeu 0,25 par côté), ses trous à X = 97 et 132 tombent sur le trou central et le trou d'anneau à 0°."
 
 [scale_bouche_largeur]
-value = 178.0
+value = 179.0
 unit = "mm"
-how = "docs/tray-with-scale.md : largeur de la bouche, centrée sur la tôle."
+how = "user 2026-11-18 : relevé en X au niveau de la bouche, 210 au total (vérifié deux fois) = 1,5 de tôle + 14 de retour de façade de chaque côté + 179 de bouche, centrée sur la tôle. Remplace 178 (docs/tray-with-scale.md)."
 
 [scale_bouche_profondeur]
 value = 32.0
@@ -1504,10 +1509,10 @@ value = 51.0
 unit = "mm"
 how = "docs/tray-with-scale.md : dessus de la bouche au-dessus du fond de la tôle."
 
-[scale_taquet_x]
-value = 47.0
+[scale_taquet_bord_bouche]
+value = 33.0
 unit = "mm"
-how = "docs/tray-with-scale.md : les deux trous de taquet (Ø4) du fond de la bouche sont à ±47 de l'axe, à Z = scale_taquet_z. Celui de droite reçoit le câble."
+how = "user 2026-11-18 : les deux trous de taquet (Ø4) du fond de la bouche sont à 47 du bord intérieur du châssis, donc à 33 de chaque bord de la bouche (retour de façade de 14), à Z = scale_taquet_z. Celui de droite reçoit le câble. Remplace ±47 de l'axe (docs/tray-with-scale.md), qui plaçait les taquets 9,5 trop à l'intérieur."
 
 [scale_taquet_z]
 value = 32.0
@@ -1519,6 +1524,21 @@ value = 8.0
 unit = "mm"
 how = "docs/tray-with-scale.md : le taquet d'origine dépasse de 8 mm du fond de la bouche."
 
+[scale_tole_paroi_longueur]
+value = 144.0
+unit = "mm"
+how = "user 2026-11-18 : les parois latérales de la tôle s'arrêtent à 144 de la façade de la machine (le modèle en déduisait 142 : 140 de fond + 2 de rebord)."
+
+[scale_tole_rebord_sommet_y]
+value = 139.0
+unit = "mm"
+how = "user 2026-11-18 : le rebord avant est plié vers l'intérieur de la machine ; à son sommet il va de Y 139 (face intérieure) à 141, 2 mm d'épaisseur. Sommet mesuré à Z 16,5 (32 sous le dessus des ailes) ou 17 : on garde scale_tole_rebord_avant."
+
+[scale_tole_rebord_base_y]
+value = 144.0
+unit = "mm"
+how = "user 2026-11-18 : face extérieure du rebord avant à sa base, la cote la plus avancée de la tôle, la même que la longueur des parois latérales."
+
 [scale_vis_facade_saillie]
 value = 6.0
 unit = "mm"
@@ -1528,6 +1548,11 @@ how = "user 2026-11-17 (photo) : deux vis dans la façade de la machine, une à 
 value = 29.0
 unit = "mm"
 how = "user 2026-11-17 : axe des vis de façade 18 mm sous le haut des faces latérales (47), donc Z = 29."
+
+[scale_vis_facade_plaque_haut]
+value = 40.5
+unit = "mm"
+how = "user 2026-11-18 : la plaque des vis de façade s'arrête 8 à 9 mm sous le bord du tray (48,5) ; on garde 8, le cas le plus haut. Point le plus haut de la vis, tête comprise."
 
 [scale_cellule_longueur]
 value = 75.0

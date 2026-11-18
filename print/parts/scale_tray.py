@@ -18,6 +18,11 @@ MOUTH_CEILING_CLEARANCE = 2.0
 # Least air between the floor's underside and the base plate's front lip,
 # which the tray slides over on its way in.
 FRONT_LIP_CLEARANCE = 1.0
+# Least air between the corner plugs' underside and the top of the screws in
+# the machine face. The guard takes that top (the screw's plate) over the
+# whole notch, though the plate only stands in its first 1.5 mm, where the
+# underside is about 5 mm higher: a small figure is enough.
+SCREW_CLEARANCE = 0.3
 
 # Printed floor on the bed, the tray grows upward.
 PRINT_UP = Vector(0.0, 0.0, 1.0)
@@ -87,15 +92,21 @@ def _envelope(tray, plate_width):
     return narrow + wide
 
 
+def _rail_corbel_foot(tray):
+    """(X, Z) where the west rail's 45° corbel meets the side wall's inner face."""
+    inner_x0 = tray.x0 + tray.wall
+    ledge_end = tray.guide_x0 + tray.rail_width
+    return inner_x0, tray.rail_top - RAIL_THICKNESS - (ledge_end - inner_x0)
+
+
 def _wide_cavity_profile(tray, plate_width):
     """(X, Z) outline of the full-width part's inside: its side walls rise
-    from the floor, then a 45° shoulder leans 9 mm inward and meets the
-    rail's corbel in one line, so the outer grille keeps the narrow tray's
-    width. Above the shoulder the part is solid up to the rim."""
+    from the floor, then a 45° shoulder leans inward and meets the rail's
+    corbel in one line, so the outer grille keeps its width. Above the
+    shoulder the part is solid up to the rim."""
     wide_x0, wide_x1 = _wide_x(tray, plate_width)
     inner_x0 = wide_x0 + tray.wall
-    rail_x0 = tray.x0 + tray.wall
-    shoulder_top = tray.rail_top - RAIL_THICKNESS - tray.rail_width
+    rail_x0, shoulder_top = _rail_corbel_foot(tray)
     shoulder_foot = shoulder_top - (rail_x0 - inner_x0)
     below = tray.underside - 1.0
     return ((inner_x0, below), (inner_x0, shoulder_foot), (rail_x0, shoulder_top),
@@ -114,28 +125,65 @@ def _cavity(tray, plate_width):
 
 
 def _front_wall_cut(tray):
-    """Lowers the front wall to the rails, between the side walls."""
-    return _block(tray.x0 + tray.wall, tray.x1 - tray.wall, tray.y_front - tray.wall, tray.y_front,
+    """Lowers the front wall to the rails, between the grille's guide faces."""
+    return _block(tray.guide_x0, tray.guide_x1, tray.y_front - tray.wall, tray.y_front,
                   tray.rail_top, tray.rim_top)
 
 
 def _rails(tray, centre_x, envelope):
     """Ledges for the outer grille along the side walls, on a 45° corbel,
-    from the front wall back to where the rear slope cuts them."""
-    inner_x0 = tray.x0 + tray.wall
+    from the front wall back to where the rear slope cuts them. Above each
+    ledge the guide face stands up to the rim; between it and the side wall
+    the rail is solid."""
+    inner_x0, corbel_foot = _rail_corbel_foot(tray)
+    ledge_end = tray.guide_x0 + tray.rail_width
     under = tray.rail_top - RAIL_THICKNESS
-    side = _profile_along_y(((inner_x0, tray.rail_top), (inner_x0 + tray.rail_width, tray.rail_top),
-                             (inner_x0 + tray.rail_width, under), (inner_x0, under - tray.rail_width)),
+    side = _profile_along_y(((inner_x0, tray.rim_top), (tray.guide_x0, tray.rim_top),
+                             (tray.guide_x0, tray.rail_top), (ledge_end, tray.rail_top),
+                             (ledge_end, under), (inner_x0, corbel_foot)),
                             tray.y_rear, tray.y_front - tray.wall)
     return _mirrored_pair(side, centre_x) & envelope
 
 
 def _shoulders(tray, centre_x):
-    """Flanges resting on the base plate's side walls, from the full-width
-    part's outer faces to the walls' outer faces."""
-    flange = _block(tray.shoulder_x0, tray.side_play, tray.wide_y0, tray.y_front,
+    """Flanges resting on the base plate's side walls, carried back over the
+    corner plugs, and the skirts that come down outside the walls to the
+    floor's underside: each flange bridges its side wall and its skirt."""
+    flange = _block(tray.shoulder_x0, tray.side_play, tray.corner_y0, tray.cheek_y1,
                     tray.shoulder_underside, tray.shoulder_underside + tray.shoulder_thickness)
-    return _mirrored_pair(flange, centre_x)
+    skirt = _block(tray.shoulder_x0, tray.skirt_x1, tray.corner_y0, tray.cheek_y1,
+                   tray.underside, tray.shoulder_underside)
+    return _mirrored_pair(flange + skirt, centre_x)
+
+
+def _corner_plug_lowest_z(tray):
+    """Z of the plug's underside where it leaves the full-width part, its lowest point."""
+    return tray.rim_top - tray.corner_platform - (tray.wide_y0 - tray.corner_y0)
+
+
+def _corner_plugs(tray, centre_x):
+    """Close the notch between the full-width part and the mouth above the
+    machine face's screws: a platform flush with the rim back to corner_y0,
+    on a 45° underside rising from the full-width part toward the machine.
+    It runs into the narrow part's side wall to fuse with it."""
+    section = Polygon((tray.corner_y0, tray.rim_top - tray.corner_platform),
+                      (tray.corner_y0, tray.rim_top), (tray.wide_y0, tray.rim_top),
+                      (tray.wide_y0, _corner_plug_lowest_z(tray)), align=None)
+    plug = _section_prism(section, tray.side_play, tray.x0 + tray.wall)
+    return _mirrored_pair(plug, centre_x)
+
+
+def _cheeks(tray, centre_x):
+    """Each side of the outer grille's clip, the tray comes forward from its
+    front wall to the clip's front face, from the skirt's outer face to the
+    grille's guide face: the clip nests between the two cheeks. The plate
+    wall runs on inside each cheek in the skirt's channel, which the cheek
+    closes round the wall's front end."""
+    cheek = _block(tray.shoulder_x0, tray.guide_x0, tray.y_front, tray.cheek_y1,
+                   tray.underside, tray.rim_top)
+    channel = _block(tray.skirt_x1, tray.side_play, tray.y_front - 1.0, tray.skirt_closure_y0,
+                     tray.underside - 1.0, tray.shoulder_underside)
+    return _mirrored_pair(cheek - channel, centre_x)
 
 
 def _kerb_radius(tray):
@@ -177,6 +225,7 @@ def build_tray(layout):
     cavity = _cavity(tray, layout.plate_width)
     body = envelope - cavity - _front_wall_cut(tray)
     body += _rails(tray, layout.centre_x, envelope) + _shoulders(tray, layout.centre_x)
+    body += _corner_plugs(tray, layout.centre_x) + _cheeks(tray, layout.centre_x)
     kerb, window = _window_and_kerb(tray)
     body = _add_pegs(body + kerb, tray, cavity)
     return body - window
@@ -198,6 +247,11 @@ def _refuse_misfit(layout):
     if tray.wide_y0 < measured("scale_vis_facade_saillie"):
         reject(f"the full-width part starts at Y {tray.wide_y0}, on the machine face's screw heads "
                f"(out to Y {measured('scale_vis_facade_saillie')})")
+    screw_top = measured("scale_vis_facade_plaque_haut") + SCREW_CLEARANCE
+    if _corner_plug_lowest_z(tray) < screw_top:
+        reject(f"the corner plugs' underside comes down to Z {_corner_plug_lowest_z(tray)}, "
+               f"under the machine face's screws (top {measured('scale_vis_facade_plaque_haut')}) "
+               f"plus {SCREW_CLEARANCE}: thin the platform or bring corner_y0 closer to wide_y0")
     if tray.floor != tray.wall:
         reject(f"floor {tray.floor} and wall {tray.wall} differ: the tub is one section offset "
                "by a single thickness, so set them equal")
@@ -275,8 +329,12 @@ def _mating(edge, tray, plate_width, kerb_box):
         return True
     if any(_flat_in(box.min.X, box.max.X, x) for x in (tray.side_play, plate_width - tray.side_play)):
         return True
-    guides_x = (tray.x0 + tray.wall, tray.x1 - tray.wall)
-    if _flat_in(box.min.Z, box.max.Z, tray.rim_top) and any(_flat_in(box.min.X, box.max.X, x) for x in guides_x):
+    guides_x = (tray.guide_x0, tray.guide_x1)
+    on_guide = any(_flat_in(box.min.X, box.max.X, x) for x in guides_x)
+    if on_guide and _flat_in(box.min.Z, box.max.Z, tray.rim_top):
+        return True
+    # The cheeks' inner faces, square against the clip's ends.
+    if on_guide and box.min.Y >= tray.y_front - 1e-3:
         return True
     return (box.min.Z >= tray.underside - 1e-3 and box.max.Z <= tray.kerb_top + 1e-3
             and box.min.X >= kerb_box.min.X - 1e-3 and box.max.X <= kerb_box.max.X + 1e-3

@@ -1463,8 +1463,8 @@ au-dessus de la consigne** (+4,57 °C à 8 h 08).
 
 **Contexte.** Écran et sensors **0.5.8**, réglages inchangés depuis la
 veille : consigne à 92 °C, remplissage à 100 %, Cozy Chocolate, single
-espresso, porte-filtre sans fond, dose du profil 7,5 g (**pesée non
-communiquée** : le ratio est calculé sur 7,5 g), cible 20 g, anticipation de
+espresso, porte-filtre sans fond, **7,5 g pesés** (dose du profil),
+cible 20 g, anticipation de
 1,0 g. **Infusion guidée.** Salon (Netatmo) : 54 %, point de rosée
 **12,9 °C** ; extérieur : 100 %, point de rosée 11,2 °C. Boîtier de l'écran
 à 33,5 °C et 42,6 %. **Dernière infusion sur le moulin actuel** : la
@@ -1524,7 +1524,7 @@ l'infusion, **maximum de 93,90 °C** à 24,57 s, chauffe éteinte dès 31,20 s ;
 | Point | Attendu | Mesure |
 | --- | --- | --- |
 | Balance | 0,0 g au début de la capture | 0,0 g, infusion guidée : atteint |
-| Dose | pesée ; ratio = final / dose pesée | **pesée non communiquée** ; ratio 2,84 sur 7,5 g |
+| Dose | pesée ; ratio = final / dose pesée | 7,5 g ; ratio **2,84** |
 | Remplissage | fin sur la pression vers 0,9 bar, ≈ 5,5 ml/s | 0,89 bar, 5,47 ml/s : atteint ; 6,68 s, 36,5 ml |
 | Hydraulique | 4,7 à 7,6 bar·s/g ; pic sous 9,4 bar ; plateau vers 8,7 à 8,8 bar | 6,29 bar·s/g, pic 8,95 bar : atteint ; plateau **8,83 ± 0,08 bar**, juste au-dessus |
 | Arrêt | fermeture entre 0,4 et 0,7 s après la consigne à 0 ; chaudière fermée vers 6,7 bar | fermeture entre 0,60 et 0,73 s, après une lecture à 7,68 bar : en limite haute ; **chaudière fermée à 6,34 bar**, sous l'attendu |
@@ -1537,8 +1537,8 @@ l'infusion, **maximum de 93,90 °C** à 24,57 s, chauffe éteinte dès 31,20 s ;
 - *Galette, mesuré.* 6,29 bar·s/g contre 5,50 la veille à 14 h 30 :
   +14 %, dans la variabilité de ce moulin à cran fixe (4,7 à 7,6 bar·s/g).
   Le remplissage admet 36,5 ml (47,4 ml la veille) et la goutte arrive
-  0,33 s après le début de l'infusion. Sans dose pesée, la part de la dose
-  dans l'écart n'est pas connue.
+  0,33 s après le début de l'infusion. La dose, plus légère que la veille
+  (7,5 g contre 7,6 g), n'explique pas une galette plus résistante.
 - *Arrêt, mesuré.* Fermeture entre 0,60 et 0,73 s, comme la veille entre
   0,48 et 0,61 s. La chaudière fermée lit 6,34 bar (6,74 bar la veille) :
   la vanne s'est fermée sous 7,68 bar, à une valeur non capturée. 2,1 g de
@@ -1561,7 +1561,7 @@ moulin doit atteindre :
 
 | Mesure | 17/11 8 h 08 | 17/11 14 h 30 | 18/11 8 h 16 | Référence |
 | --- | ---: | ---: | ---: | --- |
-| Dose | 7,4 g | 7,6 g | non communiquée | 7,5 g pesés |
+| Dose | 7,4 g | 7,6 g | 7,5 g | 7,4 à 7,6 g pesés |
 | Résistance au plateau | 5,84 bar·s/g | 5,50 bar·s/g | 6,29 bar·s/g | **5,5 à 6,3 bar·s/g** |
 | Débit en tasse depuis 8 bar | 1,49 g/s | 1,61 g/s | 1,43 g/s | 1,4 à 1,6 g/s |
 | 8 bar après le début de l'infusion | 5,6 s | 5,44 s | 5,93 s | 5,4 à 5,9 s |

@@ -1699,10 +1699,19 @@ en marche. **Tasse : 95,43 °C, +3,43 °C au-dessus de la consigne.**
   régime sont celles de la référence ; la différence porte sur le
   mouillage et le moulin, pas sur la résistance.
 
-**Proposition** (en attente de David) : **garder le chiffre 30**. La
-résistance est à 2 % de la référence, le goût est bon, et une seule
-infusion ne dit pas encore la dispersion du Philos. La prochaine, au même
-chiffre, la mesure.
+**Décision** (David). **Chiffre 30 et réglages inchangés.** La résistance
+est à 2 ou 3 % de la référence, le goût est bon, et une seule infusion ne
+dit pas encore la dispersion du Philos. La prochaine, au même chiffre, la
+mesure.
+
+**Piste gardée en tête : allonger la pré-infusion.** À 50 %, il manquait
+≈ 9 ml (≈ 5 s) pour que la goutte arrive pendant la pré-infusion : elle
+finit sur l'échéance de 4 s au lieu de la goutte. Une échéance portée à 9
+ou 10 s ferait de nouveau finir la phase sur la goutte, vers 1,5 bar.
+Monter la puissance (70 % pendant 4 s) mouillerait la galette sous plus de
+pression, plus près de ce que fait déjà la montée. Sans channelling ni
+défaut au goût, rien ne presse : à essayer seul, après que la dispersion
+du Philos à chiffre fixe est connue, et si la goutte tardive se confirme.
 
 | Point | Attendu (prochaine infusion, 0.5.8, Philos 30) |
 | --- | --- |

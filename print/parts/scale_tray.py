@@ -171,11 +171,11 @@ def _corner_plugs(tray, centre_x):
 
 
 def _cheeks(tray, centre_x):
-    """Each side of the outer grille's clip, the tray comes forward from its
-    front wall to the clip's front face, from the skirt's outer face to the
-    grille's guide face: the clip nests between the two cheeks. The plate
-    wall runs on inside each cheek in the skirt's channel, which the cheek
-    closes round the wall's front end."""
+    """Each side of the outer grille's front wall, the tray comes forward
+    from its own front wall to the grille's front face, from the skirt's
+    outer face to the grille's guide face: the grille's front wall nests
+    between the two cheeks. The plate wall runs on inside each cheek in the
+    skirt's channel, which the cheek closes round the wall's front end."""
     cheek = _block(tray.shoulder_x0, tray.guide_x0, tray.y_front, tray.cheek_y1,
                    tray.underside, tray.rim_top)
     channel = _block(tray.skirt_x1, tray.side_play, tray.y_front - 1.0, tray.skirt_closure_y0,
@@ -347,7 +347,7 @@ def _mating(edge, tray, plate_width, kerb_box):
     on_guide = any(_flat_in(box.min.X, box.max.X, x) for x in guides_x)
     if on_guide and _flat_in(box.min.Z, box.max.Z, tray.rim_top):
         return True
-    # The cheeks' inner faces, square against the clip's ends.
+    # The cheeks' inner faces, square against the grille's front wall's ends.
     if on_guide and box.min.Y >= tray.y_front - 1e-3:
         return True
     return (box.min.Z >= tray.underside - 1e-3 and box.max.Z <= tray.kerb_top + 1e-3

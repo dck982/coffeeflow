@@ -1200,19 +1200,11 @@ def scale_layout():
                                    cutout_length=grille_inner.length + 2.0 * cutout_gap,
                                    purge_diameter=16.0, purge_y=-8.0,
                                    play=0.3,
-                                   # The front clip takes the base plate's front lip
-                                   # between two walls: the inner one just behind
-                                   # the lip's top, the outer one in front of its
-                                   # foot. Between them, a fill clip_lip_clearance
-                                   # over the lip: the tray carries the grille, the
-                                   # lip only holds it in Y.
-                                   # The inner wall stops clip_inner_bottom above the
-                                   # plate's floor: it never rests on it and stays
-                                   # out of the first 10 mm of water. The lip is
-                                   # folded toward the machine, so its top still
-                                   # lies between the walls.
-                                   clip_wall=2.0, clip_bottom=0.0, clip_inner_bottom=10.0,
-                                   clip_lip_clearance=2.0)
+                                   # Along its front the grille comes down in one
+                                   # wall in front of the base plate's front lip,
+                                   # to the tray's underside, against the tray's
+                                   # front wall: it hides the tray's front.
+                                   front_wall_thickness=2.0)
     grille_inner_underside = grille_inner.top - grille_inner.thickness
 
     tower = SimpleNamespace(
@@ -1228,9 +1220,8 @@ def scale_layout():
     # The machine's bumper holes, each side of the centre line.
     mouth_half = measured("scale_bouche_largeur") / 2.0
     bumper_hole_offset = mouth_half - measured("scale_taquet_bord_bouche")
-    grille_outer.clip_y0 = measured("scale_tole_rebord_sommet_y") - grille_outer.clip_wall
-    grille_outer.clip_y1 = measured("scale_tole_rebord_base_y") + grille_outer.clip_wall
-    grille_outer.clip_fill_bottom = measured("scale_tole_rebord_avant") + grille_outer.clip_lip_clearance
+    grille_outer.front_wall_y0 = measured("scale_tole_rebord_base_y")
+    grille_outer.front_wall_y1 = grille_outer.front_wall_y0 + grille_outer.front_wall_thickness
     # The tray is drawn pushed home, its rear wall against the west bumper.
     y_rear = measured("scale_taquet_saillie") - measured("scale_bouche_profondeur")
     tray = SimpleNamespace(
@@ -1242,11 +1233,12 @@ def scale_layout():
         # inside the walls of the part in the mouth, which leaves the rails and
         # the grille where they are whatever the mouth's width.
         guide_x0=centre_x - 84.5, guide_x1=centre_x + 84.5,
-        # The front wall stops 1 mm short of the grille's clip; the cheeks
-        # each side of the clip come forward to its front face, closing the
-        # skirts round the plate walls' front ends.
-        y_rear=y_rear, y_front=grille_outer.clip_y0 - 1.0,
-        cheek_y1=grille_outer.clip_y1,
+        # The front wall comes out over the base plate's front lip to its
+        # foot, against the grille's front wall; the cheeks each side of the
+        # grille's wall come forward to its front face, closing the skirts
+        # round the plate walls' front ends.
+        y_rear=y_rear, y_front=grille_outer.front_wall_y0,
+        cheek_y1=grille_outer.front_wall_y1,
         skirt_closure_y0=measured("scale_tole_paroi_longueur"),
         # One flat floor over the whole tray: it prints floor on the bed, and
         # its underside clears the highest part of the scale under it.
@@ -1295,6 +1287,8 @@ def scale_layout():
         ramp_heading=45.0, ramp_crest_offset=8.0,
         ramp_crest_top=grille_outer.top - grille_outer.thickness - 2.0, ramp_reach=20.0,
     )
+
+    grille_outer.front_wall_bottom = tray.underside
 
     chimney = SimpleNamespace(top=45.0, wall=1.6,
                               bottom=tray.underside + tray.floor)

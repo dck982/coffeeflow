@@ -1286,7 +1286,7 @@ def scale_layout():
         bumper_west=(centre_x - bumper_hole_offset, measured("scale_taquet_z")),
         bumper_x=centre_x + bumper_hole_offset + 14.0,
         bumper_tower_width=10.0, bumper_tower_top=measured("scale_taquet_z") + 5.0,
-        bumper_tower_length=6.5, bumper_cap=1.5,
+        bumper_tower_length=5.5, bumper_cap=2.5,
         # Under the purge outlet (centred in X), one 45° face falling toward
         # `ramp_heading` degrees south of west: the burst runs off alongside
         # the chimney, with the longest run before a side wall, which it

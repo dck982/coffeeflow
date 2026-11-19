@@ -211,6 +211,8 @@ retirer 3,5 °C aux premières pour les comparer. Les infusions avant le
 | 05/11 14 h 31, même cran, 6,8 bar·s/g, 87,9 s après la consigne | 5,71 s, 17,4 ml, 0,90 bar, 3,05 ml/s | 2,86 s, 4,3 ml, goutte | 21,7 ml | 4,3 s | 11,2 s, 1,35 g/s, 1,45 ml/s | 20,4 g | 90,41 °C |
 | 06/11 7 h 39, même cran, matin sans purge, 7,6 bar·s/g, amer | **10,02 s**, 29,6 ml, **0,68 bar**, 2,95 ml/s | 4,07 s, 5,5 ml, échéance | **38,3 ml** | 3,4 s | 14,3 s, 1,18 g/s, 1,44 ml/s | 20,0 g | 90,55 °C |
 | 06/11 13 h 19, même cran, **4,7 bar·s/g**, rinçage à 8,31 bar | 7,65 s, 22,0 ml, 0,84 bar, 2,88 ml/s | 2,94 s, 3,8 ml, goutte | 26,1 ml | 4,9 s | **6,9 s, 1,87 g/s**, 1,73 ml/s | 20,9 g | 90,19 °C |
+| **10/11 13 h 42**, **un pas plus serré**, 6,5 bar·s/g, très satisfaisant | 7,65 s, 22,6 ml, 0,87 bar, 2,95 ml/s | 1,92 s, 2,9 ml, goutte | 27,0 ml | 4,1 s | 11,3 s, 1,34 g/s, 1,43 ml/s | 20,7 g | 90,60 °C |
+| 11/11 8 h 25, même cran, **machine froide**, rinçage à 9,12 bar, 6,7 bar·s/g, −4,89 °C pompe en marche | 7,47 s, 22,0 ml, 0,89 bar, 2,95 ml/s | 0,46 s, 0,9 ml, goutte | 23,5 ml | 5,0 s | 9,2 s, 1,39 g/s, 1,48 ml/s | 20,2 g | **88,08 °C** |
 
 ## Pistes pour le goût
 
@@ -288,7 +290,8 @@ jours**. Les plus anciennes sont résumées ici, par étape. Leur détail
 18 octobre, `git show 02dc5fc:docs/journal-infusions.md` pour celle du
 20 octobre, `git show 7c17133:docs/journal-infusions.md` pour celles du
 23 octobre au 3 novembre, `git show 8dc00d4:docs/journal-infusions.md`
-pour celles du 4 au 6 novembre. Les chiffres de chaque infusion restent dans la
+pour celles du 4 au 6 novembre, `git show 5cf7747:docs/journal-infusions.md`
+pour celles du 10 au 11 novembre. Les chiffres de chaque infusion restent dans la
 table de synthèse ; ceux des turbo shots, dans [turboshot.md](turboshot.md).
 
 ### Du 5 au 6 octobre — fin de remplissage et pré-infusion
@@ -510,224 +513,32 @@ retour au single espresso, turbo mis en pause.
 | Chauffe | porte-filtre posé peu après la consigne : baisse pompe en marche sous la plage |
 | Amertume | sur les matins sans purge (1/11, 2/11, 5/11, 6/11), absente le matin purgé ; plus suivie depuis le 11/11 |
 
+### Du 10 au 11 novembre — cran resserré, départ à froid
+
+ViCafé, 7,5 g, cible 20 g, anticipation de 1,0 g, consigne de 90 °C,
+pompe vibratoire ; écran 0.4.27 puis 0.4.28, qui affiche la résistance au
+plateau (6,7 bar·s/g à l'écran comme au script).
+
+- Le 10, **un pas plus serré** que le 6/11, les infusions vers 1,6 g/s
+  étant trop rapides au goût : 6,5 bar·s/g, 1,34 g/s depuis 8 bar,
+  **« très satisfaisant »**. Rinçage à 0,70 bar.
+- Le 11 au matin, même cran, **machine partie froide** (chauffe coupée
+  la veille pour une mise à jour, NTC à 11,3 °C à l'ouverture du guide) :
+  6,7 bar·s/g, mais **−4,89 °C pompe en marche** et tasse à 88,1 °C. Le
+  départ à froid pèse plus que le temps passé après la consigne ;
+  hypothèse : groupe et porte-filtre pas encore en équilibre. Goût « tout
+  à fait bon » ; David en tire que le meilleur café serait assez froid,
+  non séparé du reste par une seule infusion. Rinçage à **9,12 bar**,
+  porte-filtre propre : cause toujours non établie.
+- Sans purge du moulin et trémie presque vide, l'amertume des matins sans
+  purge ne revient pas : **purge et niveau de la trémie ne sont plus
+  suivis** (David). L'humidité ne suit toujours pas la résistance. Essai
+  de 89 °C envisagé ; estimé, il mettrait la tasse vers 89,3 à 89,5 °C
+  sur une machine chaude, 88 °C ou une précharge plus courte
+  rapprocheraient des 88,1 °C du 11.
+
 
 ## Entrées
-
-### 10 novembre, 13 h 42 — `261110-134225`
-
-**Contexte.** Single espresso, ViCafé, porte-filtre sans fond, profil
-inchangé : **7,5 g**, cible 20 g, anticipation d'arrêt de 1,0 g, consigne
-de 90 °C. **Cran : un pas plus serré que le 6/11** : les infusions
-suivantes, non capturées, coulaient vers 1,6 g/s, trop vite au goût de
-David. Une infusion ce matin, bonne et non capturée : la mouture retenue
-dans le canal date de ce matin. Non notés : niveau de la trémie, Netatmo. Écran 0.4.27, sensors 0.4.24 ; boîtier de
-l'écran à 33,2 °C et 38,9 % (point de rosée 17,4 °C). Observation de
-David : **résultat très satisfaisant**.
-
-**Routine** : guide ouvert à 75,2 °C ; rinçage de 5,0 s, 17,7 ml, 32,5 g,
-**pression maximale 0,70 bar** (8,31 bar le 6/11 à 13 h 19). Retour à la
-consigne en 123,9 s, minimum 82,6 °C. **710 s sur le groupe** ;
-préparation de 106,6 s. Tasse de 125,4 g.
-
-**Hydraulique.**
-
-| Phase | Début | Durée | Volume | Pression |
-| --- | ---: | ---: | ---: | --- |
-| Précharge | 0,00 s | 8,04 s | — | 0,27 → 0,36 bar |
-| Remplissage | 8,04 s | 7,65 s, pression | 22,6 ml (2,95 ml/s) | 0,36 → 0,87 bar |
-| Pré-infusion | 15,69 s | **1,92 s, poids** | 2,9 ml | 0,88 → 1,09 bar |
-| Infusion | 17,61 s | 15,47 s | 27,5 ml | 9,06 bar max |
-
-- **Première goutte (0,3 g) à 18,29 s, à 1,20 bar**, **27,0 ml**, 0,7 s
-  après le début de l'infusion.
-- 8 bar à 21,73 s (4,1 s après le début de l'infusion), 4,0 g en tasse.
-  Pas de pic transitoire ; la pression monte lentement de 8,5 à
-  **9,06 bar** juste avant l'arrêt, pompe stable à 67–70 %.
-- Depuis 8 bar : **11,3 s**, **1,34 g/s** en tasse, 1,43 ml/s en amont.
-  **19,2 g à l'arrêt de la pompe**, **20,7 g final**, **1,5 g de
-  gouttes**. Goutte → arrêt de la pompe : **14,8 s**.
-- Plateau (de 8 bar + 2 s à l'arrêt) : **8,82 ± 0,09 bar**, pompe à
-  67–70 %, 1,36 g/s, soit **6,5 bar·s/g** à 7,5 g.
-- Arrivée en tasse, depuis le début de l'infusion :
-
-  | Infusion | 1 g | 5 g | 10 g | 18 g |
-  | --- | ---: | ---: | ---: | ---: |
-  | 10/11 13 h 42 | 2,1 s | 4,8 s | 8,7 s | 14,7 s |
-  | 06/11 13 h 19 | 1,8 s | 4,6 s | 6,9 s | 11,2 s |
-  | 06/11 7 h 39 | 2,6 s | 6,0 s | 10,6 s | 17,0 s |
-  | 05/11 14 h 31 | 1,8 s | 4,8 s | 8,5 s | 14,5 s |
-
-**Thermique.** NTC de 90,07 °C au départ, **+1,46 °C** pendant le
-remplissage (22,6 ml), −0,22 °C pendant la pré-infusion ; 91,48 °C au
-début de l'infusion, 89,00 °C à l'arrêt. Baisse pompe en marche
-**−1,07 °C** (89,0 à 91,7 °C). **Tasse : 90,60 °C, +0,60 °C.**
-
-**Attendus vérifiés** (entrée du 6/11 à 13 h 19, prévue pour un matin
-avec purge ; celle-ci est une infusion de l'après-midi, un pas plus
-serré).
-
-| Point | Attendu | Mesure |
-| --- | --- | --- |
-| Dose | pesée avant complément ; masse purgée ; niveau de la trémie | 7,5 g ; ratio **2,76** ; canal renouvelé par l'infusion du matin ; trémie non notée |
-| Hydraulique | 4,7 à 7,6 bar·s/g (≈ 7 à 14 s depuis 8 bar, ≈ 1,2 à 1,9 g/s) ; plateau sous 9,2 bar | **6,5 bar·s/g**, 11,3 s, 1,34 g/s : atteint ; plateau 8,82 bar, maximum 9,06 bar : atteint |
-| Rinçage | 0,1 à 0,7 bar | 0,70 bar : atteint, en limite haute |
-| Remplissage | 2,9 à 3,3 ml/s à 70 % ; 17 à 30 ml ; noter la fin | 2,95 ml/s ; 22,6 ml ; fin sur la pression : atteint |
-| Rendement | arrêt de la pompe vers 19,0 à 19,3 g, 20,0 à 21,0 g final | 19,2 g ; 20,7 g : atteint |
-| Chauffe | NTC +0,1 à +2,3 °C au remplissage ; −1,7 à +1,9 °C pompe en marche | +1,46 °C ; −1,07 °C : atteint |
-| Tasse | 89,0 à 92,5 °C ; amertume notée | 90,60 °C : atteint ; « très satisfaisant », amertume non notée |
-
-**Lecture.**
-
-- *Résistance, mesuré.* 6,5 bar·s/g au cran resserré d'un pas, dans la
-  plage de 4,7 à 7,6 bar·s/g relevée au cran précédent : une seule
-  infusion à ce cran ne dit pas encore de combien il déplace la plage,
-  la dispersion du moulin à cran fixe (+62 %) dépassant l'effet d'un
-  pas.
-- *Rinçage, mesuré.* 0,70 bar contre 8,31 bar le 6/11 : l'anomalie du
-  6/11 ne se reproduit pas, sa cause reste non établie.
-- *Pré-infusion, mesuré.* Close sur le poids en 1,92 s (2,94 s le 6/11),
-  la goutte arrivant à 27,0 ml, dans la fourchette des entrées
-  précédentes (21,7 à 38,3 ml).
-- *Plateau, observé.* À pompe constante, la pression monte de 8,5 à
-  9,06 bar pendant que le débit en tasse reste vers 1,3 à 1,4 g/s : la
-  galette se resserre légèrement en fin d'infusion.
-- *Goût, observé.* Très satisfaisant à 6,5 bar·s/g et 1,34 g/s depuis
-  8 bar, plus lent que les infusions vers 1,6 g/s jugées trop rapides.
-
-**Décision.** Aucune ; cran resserré conservé, profil inchangé.
-
-### 11 novembre, 8 h 25 — `261111-082554`
-
-**Contexte.** Single espresso, ViCafé, porte-filtre sans fond, profil
-inchangé : **7,5 g**, cible 20 g, anticipation d'arrêt de 1,0 g, consigne
-de 90 °C, cran resserré du 10/11. **Première infusion du matin, machine
-froide** : la chauffe, coupée la veille pour une mise à jour du firmware,
-n'a été remise que ce matin (NTC à 11,3 °C à l'ouverture du guide).
-**Canal du moulin non purgé**, **trémie presque vide** ; porte-filtre
-propre, rinçage sans problème selon David. Écran 0.4.28,
-qui affiche la résistance au plateau : **6,7 bar·s/g à l'écran**, comme
-le script. Salon (Netatmo) : 52 %, point de rosée **12,5 °C** (11,0 °C le
-6/11 après-midi) ; extérieur : 100 %, point de rosée 11,4 °C ; boîtier
-de l'écran à 30,2 °C et 46,7 % (point de rosée 17,6 °C). Observation de
-David : **goût tout à fait bon** ; avec la tasse plus froide, il en tire
-que le meilleur café est un café assez froid.
-
-**Routine** : guide ouvert à 11,3 °C ; rinçage de 5,0 s, 17,7 ml, 35,3 g,
-**pression maximale 9,12 bar**. Retour à la consigne en 270,2 s, minimum
-82,2 °C ; **porte-filtre en place 147,3 s après la consigne** ;
-préparation de 117,3 s. Tasse de 115,1 g.
-
-**Hydraulique.**
-
-| Phase | Début | Durée | Volume | Pression |
-| --- | ---: | ---: | ---: | --- |
-| Précharge | 0,00 s | 8,01 s | — | 0,37 → 0,46 bar |
-| Remplissage | 8,01 s | 7,47 s, pression | 22,0 ml (2,95 ml/s) | 0,46 → 0,89 bar |
-| Pré-infusion | 15,47 s | **0,46 s, poids** | 0,9 ml | 0,89 → 0,93 bar |
-| Infusion | 15,93 s | 14,23 s | 28,4 ml | 8,94 bar max |
-
-- **Première goutte (0,3 g) à 16,30 s, à 0,95 bar**, **23,5 ml**, 0,4 s
-  après le début de l'infusion.
-- 8 bar à 20,96 s (5,0 s après le début de l'infusion), 6,2 g en tasse.
-  Pas de pic transitoire : maximum de 8,94 bar à 29,42 s.
-- Depuis 8 bar : **9,2 s**, **1,39 g/s** en tasse, 1,48 ml/s en amont.
-  **19,0 g à l'arrêt de la pompe**, **20,2 g final**, **1,2 g de
-  gouttes**. Pompe en marche 22,0 s. Goutte → arrêt de la pompe :
-  **13,9 s**.
-- Plateau (de 8 bar + 2 s à l'arrêt) : **8,83 ± 0,07 bar**, pompe à
-  67–70 %, 1,32 g/s, soit **6,7 bar·s/g** à 7,5 g.
-- Arrivée en tasse, depuis le début de l'infusion :
-
-  | Infusion | 1 g | 5 g | 10 g | 18 g |
-  | --- | ---: | ---: | ---: | ---: |
-  | 11/11 8 h 25 | 1,5 s | 4,4 s | 7,8 s | 13,6 s |
-  | 10/11 13 h 42 | 2,1 s | 4,8 s | 8,7 s | 14,7 s |
-  | 06/11 13 h 19 | 1,8 s | 4,6 s | 6,9 s | 11,2 s |
-  | 06/11 7 h 39 | 2,6 s | 6,0 s | 10,6 s | 17,0 s |
-
-**Thermique.** NTC de 90,18 °C au départ, **+1,30 °C** pendant le
-remplissage (22,0 ml), +0,01 °C pendant la pré-infusion ; 91,60 °C au
-début de l'infusion, **85,29 °C à l'arrêt**. Baisse pompe en marche
-**−4,89 °C** (85,3 à 91,6 °C). **Tasse : 88,08 °C, −1,92 °C.**
-
-**Attendus vérifiés** (entrée du 6/11 à 13 h 19, prévue pour un matin
-avec purge ; celle-ci est un matin sans purge, un pas plus serré, machine
-partie froide).
-
-| Point | Attendu | Mesure |
-| --- | --- | --- |
-| Dose | pesée avant complément ; masse purgée ; niveau de la trémie | 7,5 g ; ratio **2,69** ; pas de purge ; trémie presque vide |
-| Hydraulique | 4,7 à 7,6 bar·s/g (≈ 7 à 14 s depuis 8 bar, ≈ 1,2 à 1,9 g/s) ; plateau sous 9,2 bar | **6,7 bar·s/g**, 9,2 s, 1,39 g/s : atteint ; plateau 8,83 bar, maximum 8,94 bar : atteint |
-| Rinçage | 0,1 à 0,7 bar ; au-dessus, noter l'état du porte-filtre | **9,12 bar, très au-dessus** ; 35,3 g pour 17,7 ml ; porte-filtre propre |
-| Remplissage | 2,9 à 3,3 ml/s à 70 % ; 17 à 30 ml ; noter la fin | 2,95 ml/s ; 22,0 ml ; fin sur la pression : atteint |
-| Rendement | arrêt de la pompe vers 19,0 à 19,3 g, 20,0 à 21,0 g final | 19,0 g ; 20,2 g : atteint |
-| Chauffe | NTC +0,1 à +2,3 °C au remplissage ; −1,7 à +1,9 °C pompe en marche | +1,30 °C : atteint ; **−4,89 °C, très en dessous** |
-| Tasse | 89,0 à 92,5 °C ; amertume notée | **88,08 °C, 0,9 °C sous la plage** ; « tout à fait bon », amertume non signalée |
-
-**Lecture.**
-
-- *Résistance, mesuré.* 6,7 bar·s/g, contre 6,5 hier après-midi au même
-  cran (+3 %) : les deux infusions au cran resserré sont proches, mais
-  deux valeurs ne font pas une plage devant la dispersion du moulin
-  (+62 % au cran précédent).
-- *Résistance à l'écran, mesuré.* La tuile de l'écran 0.4.28 affiche
-  6,7 bar·s/g, la valeur du script (6,70) : la mesure est lisible à la
-  machine sans capture.
-- *Chauffe, mesuré.* Départ à froid, consigne atteinte 270 s après le
-  rinçage, porte-filtre en place 147 s après la consigne : baisse pompe
-  en marche de **−4,89 °C**, la plus forte de la série, et tasse à
-  88,1 °C. Le 5/11 à 14 h 31, 87,9 s après la consigne mais après un
-  minimum de 80,0 °C seulement, donnaient −2,25 °C : le départ à froid
-  pèse plus que le temps après la consigne.
-- *Chauffe, cause donnée par David.* La chauffe était coupée depuis la
-  veille : chaudière, groupe et porte-filtre partaient de la température
-  ambiante. Hypothèse : le groupe et le porte-filtre, pas encore en
-  équilibre, prennent à l'eau plus de chaleur que la loi de chauffe,
-  réglée sur une machine chaude, n'en apporte. Le remplissage (+1,30 °C)
-  est normal : l'écart naît pompe en marche.
-- *Rinçage, mesuré.* 9,12 bar, après 8,31 bar le 6/11 à 13 h 19 et
-  0,70 bar hier, avec un porte-filtre propre et un rinçage sans problème
-  à l'œil de David : le porte-filtre n'explique pas la pression lue, sa
-  cause reste non établie. Les 35,3 g pour 17,7 ml ne la signent pas :
-  hier, 32,5 g pour 17,7 ml à 0,70 bar.
-- *Pré-infusion, mesuré.* Close sur le poids en 0,46 s, la goutte arrivant
-  à 23,5 ml, dans la fourchette des entrées précédentes (21,7 à 38,3 ml).
-- *Goût, observé.* « Tout à fait bon » sur une première infusion du
-  matin sans purge, à 6,7 bar·s/g et une tasse plus froide de 2 °C :
-  l'amertume des matins sans purge (1/11, 2/11, 5/11, 6/11) ne revient
-  pas. Avec la trémie presque vide, David juge que la purge et la trémie
-  ne comptent pas autant ; le journal ne les suit plus.
-- *Tasse froide, hypothèse de David.* Le meilleur café serait un café
-  assez froid. Les tasses « excellentes » du 10 au 12 octobre étaient à
-  88,0 à 88,8 °C en NTC tasse, comme ce matin (88,1 °C) ; depuis le
-  29 octobre, à 90 °C de consigne, elles sont à 89,9 à 92,5 °C. Une seule
-  infusion froide, et la galette de ce matin était aussi dans la plage
-  habituelle : rien ne sépare encore la température du reste.
-- *Humidité, observé.* Point de rosée du salon à 12,5 °C, le plus haut
-  noté (10,7 et 11,0 °C le 6/11), pour une résistance au milieu de la
-  plage : l'humidité ne suit toujours pas la résistance.
-
-**Décision** (David). Réglages inchangés pour l'instant : cran resserré,
-7,5 g, cible 20 g, anticipation de 1,0 g, 90 °C. Purge du moulin et niveau
-de la trémie ne sont plus suivis. **Essai de 89 °C de consigne envisagé**,
-plus tard.
-
-*Estimé.* Le 13 octobre, +2 °C de consigne ne donnaient que +0,96 °C en
-NTC tasse, et le 24 octobre −1 °C donnait −0,71 °C : 89 °C devrait mettre
-la tasse vers 89,3 à 89,5 °C sur une machine chaude, pas aux 88,1 °C de
-ce matin. Pour retrouver cette tasse, il faudrait plutôt 88 °C, ou une
-précharge plus courte (≈ 0,7 °C de moins en tasse par seconde retirée,
-simulé sur un turbo shot le 27 octobre).
-
-| Point | Attendu (prochaine infusion, machine chaude, mêmes réglages) |
-| --- | --- |
-| Dose | pesée ; ratio = final / dose pesée |
-| Hydraulique | 4,7 à 7,6 bar·s/g (≈ 7 à 14 s depuis 8 bar, ≈ 1,2 à 1,9 g/s) ; plateau sous 9,2 bar |
-| Rinçage | 0,1 à 0,7 bar |
-| Remplissage | 2,9 à 3,3 ml/s à 70 % ; 17 à 30 ml ; noter la fin |
-| Rendement | arrêt de la pompe vers 19,0 à 19,3 g, 20,0 à 21,0 g final |
-| Chauffe | NTC +0,1 à +2,3 °C au remplissage ; −1,7 à +1,9 °C pompe en marche |
-| Tasse | 89,0 à 92,5 °C ; goût noté au regard de la température |
 
 ### 15 novembre, 21 h 41 — `261115-214106`
 
@@ -1863,3 +1674,131 @@ dériver un peu.
 | Rendement | 19,0 à 19,3 g à l'arrêt, 20,5 à 21,6 g final |
 | Chauffe | tasse entre +1,3 et +4,6 °C |
 | Tasse | goût comparé aux deux premières au Philos |
+
+### 19 novembre, 14 h 54 — `261119-145421`
+
+**Contexte.** **Troisième infusion au Mazzer Philos, chiffre 30, tassage
+soigné**, réglages inchangés : écran et sensors 0.5.8, consigne à 92 °C,
+remplissage à 100 %, Cozy Chocolate, single espresso, porte-filtre sans
+fond, **7,5 g pesés**, cible 20 g, anticipation de 1,0 g. **Pas de session
+guidée dans la capture** : l'attente après le rinçage a dépassé
+30 minutes sans appui. Le guide s'abandonne alors pour inactivité, au
+moment même où l'économiseur d'écran s'affiche (30 minutes lui aussi). Ni
+rinçage ni temps sur le groupe relevés. Pas
+de TDS. Humidité du salon non relevée ; pour David, elle est la même que
+le matin (50 %, rosée 11,6 °C). Boîtier de l'écran à 36,4 °C et 34,0 %.
+La balance lit 0,0 g au début de la capture.
+
+**Observé par David.** **Débit encore un peu bas.** **Goût un peu trop
+« corsé », l'amertume ressort un peu.** Filet et channelling non
+commentés.
+
+**Hydraulique.**
+
+| Phase | Début | Durée | Volume | Pression |
+| --- | ---: | ---: | ---: | --- |
+| Précharge | 0,15 s | 7,90 s | — | 0,25 → 0,34 bar |
+| Remplissage | 8,05 s | **7,49 s, sur la pression** | **42,2 ml (5,63 ml/s)** | 0,34 → 0,89 bar |
+| Pré-infusion | 15,54 s | **4,02 s, échéance** | 7,6 ml (1,90 ml/s) | 0,89 → 1,39 bar |
+| Infusion | 19,55 s | 21,52 s | 30,9 ml | **8,99 bar max** |
+
+- **Première goutte (0,3 g) à 22,93 s, à 6,15 bar**, 59,4 ml, **3,37 s
+  après le début de l'infusion** : la pré-infusion finit sur son échéance
+  pour la troisième fois au Philos (+3,17 s et +3,69 s avant).
+- 8 bar à 23,58 s (4,02 s après le début de l'infusion), **0,7 g en
+  tasse**. Pic à 8,99 bar à 40,85 s.
+- Depuis 8 bar : 17,50 s, **1,05 g/s** en tasse, 1,10 ml/s en amont.
+  **19,0 g à l'arrêt de la pompe**, **20,5 g final**, 1,5 g de gouttes.
+  Pompe en marche 32,90 s ; **18,15 s de la première goutte à l'arrêt**
+  (19,58 s le matin, 14,15 s le 18/11).
+- **Plateau (25,59 à 40,93 s) : 8,86 ± 0,07 bar**, pompe à 64–70 %,
+  1,06 g/s, soit **8,34 bar·s/g** à 7,5 g. Pompe à 2 543 tr/min,
+  4,24 ml/s refoulés, 1,13 ml/s au Digmesa : fuite interne de 3,11 ml/s.
+- **Après l'arrêt** (consigne à 0 à 41,07 s, 8,94 bar) : 8,12 bar à
+  0,36 s, **7,73 bar à 0,48 et 0,55 s**, 7,25 bar à 0,66 s, puis
+  **6,57 bar à 0,85 s**, chaudière fermée, qui remonte à 6,93 bar en fin
+  de capture (10,0 s). Le tachymètre lit 484 tr/min à 0,48 et 0,55 s, 0 à
+  0,66 s.
+- Arrivée en tasse, depuis le début de l'infusion :
+
+  | Infusion | 1 g | 5 g | 10 g | 18 g |
+  | --- | ---: | ---: | ---: | ---: |
+  | 19/11 14 h 54, Philos 30, tassage soigné | 4,4 s | 9,4 s | 14,3 s | 20,8 s |
+  | 19/11 9 h 42, Philos 30 | 4,3 s | 9,7 s | 14,8 s | 22,4 s |
+  | 18/11 14 h 42, Philos 30 | 4,1 s | 7,6 s | 11,4 s | 16,9 s |
+
+**Thermique.** NTC à 92,03 °C au départ, **+1,03 °C pendant le
+remplissage**, +0,14 °C pendant la pré-infusion (−1,30 °C le matin) ;
+93,64 °C au début de l'infusion, 92,50 à 96,81 °C pompe en marche, aucune
+baisse ; 94,57 °C à l'arrêt. **Tasse : 95,75 °C, +3,75 °C au-dessus de la
+consigne.**
+
+**Attendus vérifiés** (entrée de 9 h 42).
+
+| Point | Attendu | Mesure |
+| --- | --- | --- |
+| Moulin | chiffre 30 ; grains et dose sortie du moulin pesés | chiffre 30 ; **une seule pesée communiquée, 7,5 g** |
+| Balance | infusion guidée, 0,0 g au début de la capture | 0,0 g : atteint ; **guide abandonné après 30 min sans appui**, pas de session dans la capture |
+| Dose | pesée et communiquée ; ratio = final / dose pesée | 7,5 g ; ratio 2,73 |
+| Mesures | TDS et humidité du salon relevés | **non relevés** ; humidité tenue pour celle du matin |
+| Remplissage | fin sur la pression vers 0,9 bar, ≈ 5,5 à 5,7 ml/s | 0,89 bar, 5,63 ml/s : atteint ; 7,49 s, 42,2 ml |
+| Hydraulique | entre 6,42 et 9,19 bar·s/g ; vers 6,4 si le tassage soigné ramène la galette du 18/11 ; au-dessus de 6,6, chiffre 31 ensuite ; pic sous 9,4 bar | **8,34 bar·s/g : le tassage soigné ne ramène pas la galette du 18/11**, 26 % au-dessus de la référence ; pic 8,99 bar : atteint |
+| Mouillage | première goutte au regard des +3,17 et +3,69 s ; channelling et centrage notés | +3,37 s, 6,15 bar, 59,4 ml ; filet non commenté |
+| Arrêt | fermeture entre 0,4 et 0,75 s ; chaudière fermée entre 6,1 et 6,8 bar | entre 0,55 et 0,66 s, 6,57 bar : atteint |
+| Rendement | 19,0 à 19,3 g à l'arrêt, 20,5 à 21,6 g final | 19,0 g, 20,5 g : atteint, aux bornes basses |
+| Chauffe | tasse entre +1,3 et +4,6 °C | +3,75 °C : atteint |
+| Tasse | goût comparé aux deux premières au Philos | **un peu trop corsé, amertume** (clair et sans amertume le 18/11) |
+
+**Le Philos à chiffre 30, trois infusions.**
+
+| Mesure | 18/11 14 h 42 | 19/11 9 h 42 | 19/11 14 h 54, tassage soigné |
+| --- | ---: | ---: | ---: |
+| Résistance au plateau | 6,42 bar·s/g | 9,19 bar·s/g | **8,34 bar·s/g** |
+| Débit en tasse depuis 8 bar | 1,36 g/s | 0,97 g/s | 1,05 g/s |
+| Première goutte après le début de l'infusion | +3,17 s, 4,27 bar | +3,69 s, 8,08 bar | +3,37 s, 6,15 bar |
+| 18 g après le début de l'infusion | 16,9 s | 22,4 s | 20,8 s |
+| Première goutte → arrêt de la pompe | 14,15 s | 19,58 s | 18,15 s |
+| Pompe en marche | 30,43 s | 33,91 s | 32,90 s |
+| Final | 21,1 g | 20,9 g | 20,5 g |
+| Tasse | +3,43 °C | +2,03 °C | +3,75 °C |
+| Extraction | non mesurée | 21,9 % | non mesurée |
+| Goût | clair, sans amertume | non commenté | corsé, un peu amer |
+
+**Lecture.**
+
+- *Résistance, mesuré.* 8,34 bar·s/g, 9 % sous le matin et 30 % au-dessus
+  du 18/11. Deux infusions sur trois au chiffre 30 sont entre 8,3 et
+  9,2 bar·s/g ; le tassage soigné ne ramène pas la galette rapide du 18/11.
+  C'est elle qui fait exception, ou le moulin a dérivé depuis (rodage) :
+  trois points ne départagent pas ces deux lectures. Dans les deux cas, le
+  chiffre 30 donne aujourd'hui une galette au-dessus de la référence.
+- *Goût, observé et rapproché.* L'amertume va avec la résistance, comme
+  au journal : 7,6 et 7,7 bar·s/g amers les 5 et 6/11 à l'ancien moulin,
+  6,42 clair et sans amertume le 18/11. La chauffe ne l'explique pas :
+  +3,75 °C ici, +3,43 °C le 18/11 sans amertume. Sans TDS, l'extraction
+  n'est pas mesurée.
+- *Mouillage, mesuré.* Troisième échéance de pré-infusion sur trois au
+  Philos, goutte entre +3,2 et +3,7 s. La piste d'une pré-infusion plus
+  longue reste valable, mais le réglage de la mouture passe avant.
+- *Arrêt, mesuré.* Fermeture dans la plage, chaudière fermée à 6,57 bar.
+
+**Décision** (David). **Chiffre 32 à la prochaine infusion**, réglages
+inchangés. Seul réglage changé : deux chiffres d'un coup, le 31 est
+sauté. Avec 8,3 à 9,2 bar·s/g au 30, revenir dans la référence de 5,5 à
+6,6 bar·s/g demande 20 à 40 % de résistance en moins. L'effet d'un
+chiffre du Philos n'est pas encore mesuré. Il vaudra la moitié de l'écart
+entre le 32 et la moyenne de 8,8 bar·s/g des deux infusions du 19/11.
+
+| Point | Attendu (prochaine infusion, 0.5.8, Philos 32) |
+| --- | --- |
+| Moulin | chiffre 32 ; grains et dose sortie du moulin pesés |
+| Balance | 0,0 g au début de la capture ; session guidée ou non, à noter |
+| Dose | pesée et communiquée ; ratio = final / dose pesée |
+| Mesures | TDS et humidité du salon relevés ; le TDS dit ce que la mouture plus grosse fait à l'extraction (21,9 % à 9,19 bar·s/g) |
+| Remplissage | fin sur la pression vers 0,9 bar, ≈ 5,5 à 5,7 ml/s |
+| Hydraulique | sous 8,34 bar·s/g ; dans la référence de 5,5 à 6,6 bar·s/g si deux chiffres valent 20 à 40 % ; sous 5,5, le 31 est le point intermédiaire ; au-dessus de 6,6, un chiffre de plus ; débit depuis 8 bar vers 1,3 à 1,6 g/s, 18 g vers 14 à 17 s ; pic sous 9,4 bar |
+| Mouillage | première goutte plus tôt que +3,2 s ; noter si la pré-infusion finit sur la goutte ; channelling et centrage du filet notés |
+| Arrêt | fermeture entre 0,4 et 0,75 s ; chaudière fermée entre 6,1 et 6,8 bar |
+| Rendement | 19,0 à 19,3 g à l'arrêt, 20,5 à 21,6 g final |
+| Chauffe | tasse entre +1,3 et +4,6 °C |
+| Tasse | amertume comparée à celle de 14 h 54 ; clarté comparée au 18/11 |

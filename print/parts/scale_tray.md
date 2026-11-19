@@ -54,6 +54,10 @@ Every mating dimension comes from `scale_layout().tray`; the base plate and mout
 
 Floor on the bed, as modelled: 203 x 176.5 x 28.5 mm on the P2S's 256 mm bed. First layer 31 108 mm² (the ramp stands on the floor's top, not on the bed), the whole floor and the tower: print with a brim (`warp_risk`). The window is a vertical round hole, the kerb a plain ring, the purge ramp a solid wedge on the floor, the bumper tower a column from the bed. No supports.
 
+Export with `uv run --with nurb python export_scale_tray.py` (from `print/`), not `nurb export`: that one slices for the A1 mini, whose bed the tray does not fit. By default the script writes `build/scale_tray.3mf` for the P2S in PETG Basic with nurb's plain settings (gyroid 10 %, 3 walls, brim): 3h44, 158 g. This is the export to use.
+
+`--watertight` writes `build/scale_tray_watertight.3mf` instead: walls and floor solid (6 loops, 6 bottom and 7 top layers over the 2.5 mm floor), every top surface ironed, 255 °C, part fan 20-40 %. 6h24, 207 g (4h19 without the ironing). Only when the owner asks for it (owner, 2026-11-19).
+
 ## Don't
 
 - Do not put back a front well or a lower zone: the tray prints floor on the bed only while the floor is one plane.

@@ -36,14 +36,14 @@ def _skirt_inner_y(layout):
 
 
 def _roof(layout, top):
-    """A plate flush with the lid's, from the lid's +Y skirt over the cell to
-    the far nut tower, as wide as from the bar to the towers' east faces.
-    It lies on the bed with the lid's plate as printed."""
+    """A plate `lid_roof` thick, its top flush with the lid's, from the lid's
+    +Y skirt over the cell to the far nut tower, as wide as from the bar to
+    the towers' east faces. It lies on the bed with the lid's plate as printed."""
     x = layout.box
     towers = lid_pads(layout)
     x1 = max(tower[1] for tower in towers)
     y1 = max(tower[3] for tower in towers)
-    return block(x.bar_x0, x1, _skirt_inner_y(layout), y1, top - x.lid_plate, top)
+    return block(x.bar_x0, x1, _skirt_inner_y(layout), y1, top - x.lid_roof, top)
 
 
 def _bar(layout, top):

@@ -1145,8 +1145,10 @@ def scale_layout():
         # from the box to the south nut tower: the bar crosses the cell
         # `bar_gap` over it. X 115.5 leaves 0.5 mm to the tower's foot
         # (reaches X 115) and stays west of the resin on the cell's top
-        # (from X 118.2).
-        bar_x0=115.5, bar_x1=118.5, bar_gap=0.3,
+        # (from X 118.2). The lid prints upside down, so bar_gap is odd
+        # tenths: the bar's underside lands on a whole 0.2 mm layer. The roof
+        # is thinner than the plate, lid_roof, its top flush with it.
+        bar_x0=115.5, bar_x1=118.5, bar_gap=0.5, lid_roof=1.2,
     )
     # Two cable tie towers for the cell's wires, in the corridor between the
     # lid (Y 33.85) and the cell (Y 47.65), clear of the nuts at X 98.9..105.5

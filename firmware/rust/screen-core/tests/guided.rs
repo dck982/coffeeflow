@@ -647,15 +647,15 @@ fn lockout_abandons_the_guide_and_releases_a_rinse() {
 }
 
 #[test]
-fn thirty_minutes_without_a_press_abandon_the_guide() {
+fn sixty_minutes_without_a_press_abandon_the_guide() {
     let mut b = Bench::new();
     b.weigh(CUP_BACK, 500);
     b.act(Action::GuidedOpen);
-    b.skip(29 * 60 * 1000);
+    b.skip(59 * 60 * 1000);
     assert!(b.view().active);
     // Un appui repousse l'abandon.
     b.rig.core.note_touch_press();
-    b.skip(29 * 60 * 1000);
+    b.skip(59 * 60 * 1000);
     assert!(b.view().active);
     b.skip(2 * 60 * 1000);
     assert!(!b.view().active);

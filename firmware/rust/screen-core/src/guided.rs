@@ -39,7 +39,7 @@ const STABLE_SPREAD_G: f32 = 0.5;
 /// Délai entre l'arrêt d'un rinçage et la lecture du poids gagné.
 const WEIGHT_READ_DELAY_US: i64 = 2_000_000;
 /// Abandon sans appui.
-const IDLE_ABANDON_US: i64 = 30 * 60 * 1_000_000;
+const IDLE_ABANDON_US: i64 = 60 * 60 * 1_000_000;
 /// Durée d'affichage d'un refus du cœur.
 const REFUSAL_US: i64 = 5_000_000;
 /// Au plus ce pas est compté pour les durées cumulées : un pas de tâche

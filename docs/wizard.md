@@ -155,7 +155,7 @@ autre tasse, hors tolérance, active **démarrer** comme avant.
   demande de replacer la tasse ; ils sont comptés dans le déroulé.
 - **Quitter** abandonne le guide sans confirmation et revient à l'accueil.
   Le déroulé est jeté.
-- **Inactivité** : le guide abandonne après **30 min** sans appui.
+- **Inactivité** : le guide abandonne après **60 min** sans appui.
   Pendant le guide, l'écran passe au repos comme ailleurs ; un appui le
   réveille sur l'écran en cours.
 - **Défaut** (verrou, module interne injoignable, mise à jour) : les plein

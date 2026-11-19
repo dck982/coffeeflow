@@ -1731,9 +1731,8 @@ du Philos à chiffre fixe est connue, et si la goutte tardive se confirme.
 
 **Contexte.** **Deuxième infusion au Mazzer Philos, chiffre 30**, réglages
 inchangés : écran et sensors 0.5.8, consigne à 92 °C, remplissage à
-100 %, Cozy Chocolate, single espresso, porte-filtre sans fond, dose de
-7,5 g (celle du calcul d'extraction ; grains et sortie du moulin non
-notés), cible 20 g, anticipation de 1,0 g. Infusion guidée. **Salon à
+100 %, Cozy Chocolate, single espresso, porte-filtre sans fond, **7,55 g
+de grains pour 7,5 g sortis du moulin** (rétention ≈ 0,05 g), cible 20 g, anticipation de 1,0 g. Infusion guidée. **Salon à
 50 %, point de rosée 11,6 °C** ; extérieur à 100 %, rosée 7,6 °C. Boîtier
 de l'écran à 32,7 °C et 40,7 %.
 
@@ -1795,7 +1794,7 @@ de la consigne.**
 
 | Point | Attendu | Mesure |
 | --- | --- | --- |
-| Moulin | chiffre 30 ; grains et dose sortie du moulin pesés | chiffre 30 ; **grains et sortie non notés** |
+| Moulin | chiffre 30 ; grains et dose sortie du moulin pesés | chiffre 30 ; 7,55 g de grains, 7,5 g sortis : atteint |
 | Balance | infusion guidée, 0,0 g au début de la capture | 0,0 g : atteint |
 | Dose | pesée et communiquée ; ratio = final / dose pesée | 7,5 g ; ratio 2,79 |
 | Mesures | TDS et humidité du salon relevés | 7,85 %, 21,9 % ; salon 50 %, rosée 11,6 °C : atteint |
@@ -1828,9 +1827,9 @@ de la consigne.**
   plage de la référence et la dépasse : la dispersion du Philos à chiffre
   fixe, ou de la préparation, n'est pas petite.
 - *Cause, hypothèse de David : le tassage.* Non mesuré : la capture ne
-  voit pas la préparation. La mouture et la dose sortie du moulin n'ont
-  pas été pesées, ce qui laisse aussi ouverte une dose réelle différente.
-  Le remplissage finit avec 15 ml de moins qu'hier (36,5 contre 51,8 ml),
+  voit pas la préparation. La dose est écartée : 7,5 g sortis du moulin,
+  comme hier à 0,1 g près. **Autre piste de David : le rodage** d'un
+  moulin neuf, qui peut dériver un peu les premiers jours. Le remplissage finit avec 15 ml de moins qu'hier (36,5 contre 51,8 ml),
   mais le 18/11 à 8 h 16, à l'ancien moulin et 6,29 bar·s/g, il finissait
   aussi à 36,5 ml : ce volume ne départage rien.
 - *Mouillage, mesuré.* La goutte reste tardive après l'échéance de la
@@ -1846,8 +1845,10 @@ de la consigne.**
   6,15 bar sur un échantillon avant de se stabiliser vers 6,7 bar, comme
   les jours précédents.
 
-**Décision** (David). **Soigner le tassage** à la prochaine infusion ;
-chiffre 30 et réglages inchangés.
+**Décision** (David). **Chiffre 30 gardé, tassage soigné** à la
+prochaine infusion, réglages inchangés. **Si la résistance reste élevée,
+passage au chiffre 31.** Le moulin est neuf : un rodage peut le faire
+dériver un peu.
 
 | Point | Attendu (prochaine infusion, 0.5.8, Philos 30, tassage soigné) |
 | --- | --- |
@@ -1856,7 +1857,7 @@ chiffre 30 et réglages inchangés.
 | Dose | pesée et communiquée ; ratio = final / dose pesée |
 | Mesures | TDS et humidité du salon relevés |
 | Remplissage | fin sur la pression vers 0,9 bar, ≈ 5,5 à 5,7 ml/s |
-| Hydraulique | entre 6,42 et 9,19 bar·s/g, les deux premières au Philos ; plus près de l'une que de l'autre, elle dit si le tassage soigné ramène la galette d'hier ; pic sous 9,4 bar |
+| Hydraulique | entre 6,42 et 9,19 bar·s/g, les deux premières au Philos ; vers 6,4, le tassage soigné ramène la galette du 18/11 ; si elle reste élevée (au-dessus de la référence de 5,5 à 6,6 bar·s/g), chiffre 31 à l'infusion suivante ; pic sous 9,4 bar |
 | Mouillage | première goutte au regard des +3,17 et +3,69 s ; channelling et centrage du filet notés |
 | Arrêt | fermeture entre 0,4 et 0,75 s ; chaudière fermée entre 6,1 et 6,8 bar |
 | Rendement | 19,0 à 19,3 g à l'arrêt, 20,5 à 21,6 g final |

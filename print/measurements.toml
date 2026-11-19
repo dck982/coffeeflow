@@ -1500,9 +1500,9 @@ unit = "mm"
 how = "user 2026-11-18 : relevé en X au niveau de la bouche, 210 au total (vérifié deux fois) = 1,5 de tôle + 14 de retour de façade de chaque côté + 179 de bouche, centrée sur la tôle. Remplace 178 (docs/tray-with-scale.md)."
 
 [scale_bouche_profondeur]
-value = 32.0
+value = 31.0
 unit = "mm"
-how = "docs/tray-with-scale.md : la bouche va de Y = -32 à Y = 0."
+how = "user 2026-11-19 : fond de la bouche relevé à Y = -31 depuis la face de la machine. Remplace 32 (docs/tray-with-scale.md)."
 
 [scale_bouche_plafond]
 value = 51.0
@@ -1527,7 +1527,7 @@ how = "docs/tray-with-scale.md : hauteur des trous de taquet au-dessus du fond d
 [scale_taquet_saillie]
 value = 8.0
 unit = "mm"
-how = "docs/tray-with-scale.md : le taquet d'origine dépasse de 8 mm du fond de la bouche."
+how = "user 2026-11-19 : le taquet d'origine (cône de caoutchouc assez rigide, sommet plat contre le bac) dépasse de 8,0 du fond de la bouche au contact sans pression, 7,8 en appui normal, 7,0 en appuyant fortement : il s'écrase d'au plus 1 mm. Le bac est dessiné au contact sans pression."
 
 [scale_tole_paroi_longueur]
 value = 144.0

@@ -1227,7 +1227,8 @@ def scale_layout():
     bumper_hole_offset = mouth_half - measured("scale_taquet_bord_bouche")
     grille_outer.front_wall_y0 = measured("scale_tole_rebord_base_y")
     grille_outer.front_wall_y1 = grille_outer.front_wall_y0 + grille_outer.front_wall_thickness
-    # The tray is drawn pushed home, its rear wall against the west bumper.
+    # The tray is drawn pushed home, its rear wall against the west bumper
+    # touched without pressure.
     y_rear = measured("scale_taquet_saillie") - measured("scale_bouche_profondeur")
     tray = SimpleNamespace(
         wall=tray_wall, floor=2.5,
@@ -1254,7 +1255,7 @@ def scale_layout():
         # In front of the machine face the tray takes the plate's full inner
         # width, less side_play per wall; behind wide_y0 it narrows to the
         # mouth. wide_y0 clears the screw heads standing out of the machine
-        # face in the plate's top corners by 2.5 mm, 1.5 more than the flanges
+        # face in the plate's top corners by 2.5 mm, 2 more than the flanges
         # leave to the face: pushed in hard, the bumper gives until the
         # flanges meet the face, and the full-width part never reaches the
         # screws first.
@@ -1263,10 +1264,11 @@ def scale_layout():
         # Above the screws, the notch between the full-width part and the
         # mouth is closed by a platform flush with the rim, carried by a 45°
         # underside rising from wide_y0 toward the machine. corner_y0 leaves
-        # 1 mm to the machine face, the most the tray can travel past home:
-        # the plug's underside that can then come over the screws stays above
-        # them.
-        corner_y0=1.0, corner_platform=1.6,
+        # 0.5 mm to the machine face, the most the tray can travel past home:
+        # the bumper gives 0.2 mm under a normal push and up to 1 mm under a
+        # hard one, which the flanges stop at 0.5. The plug's underside that
+        # can then come over the screws stays above them.
+        corner_y0=0.5, corner_platform=1.6,
         # The shoulders bridge the plate's side walls and a skirt comes down
         # outside each wall to the floor's underside, hiding it: the flange
         # prints as a bridge between two walls instead of an overhang. The

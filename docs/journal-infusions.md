@@ -1934,7 +1934,7 @@ réglages inchangés. La deuxième infusion au 32 donne la dispersion à ce
 chiffre. Au 30, deux infusions préparées de la même façon ont donné 6,42
 et 9,19 bar·s/g.
 
-| Point | Attendu (prochaine infusion, écran 0.5.9, sensors 0.5.8, Philos 32) |
+| Point | Attendu (prochaine infusion, écran et sensors 0.5.10, cible débit « aucune », Philos 32) |
 | --- | --- |
 | Moulin | chiffre 32 ; grains et dose sortie du moulin pesés |
 | Balance | 0,0 g au début de la capture ; session guidée ou non, à noter |

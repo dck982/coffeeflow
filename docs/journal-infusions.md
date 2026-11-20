@@ -1802,3 +1802,148 @@ entre le 32 et la moyenne de 8,8 bar·s/g des deux infusions du 19/11.
 | Rendement | 19,0 à 19,3 g à l'arrêt, 20,5 à 21,6 g final |
 | Chauffe | tasse entre +1,3 et +4,6 °C |
 | Tasse | amertume comparée à celle de 14 h 54 ; clarté comparée au 18/11 |
+
+### 20 novembre, 7 h 47 — `261120-074705`
+
+**Contexte.** **Quatrième infusion au Mazzer Philos, la première au
+chiffre 32**. Le 31 est sauté et rien d'autre ne change. Écran 0.5.9 (abandon du guide
+après 60 minutes sans appui), sensors 0.5.8, consigne à 92 °C,
+remplissage à 100 %, Cozy Chocolate, single espresso, porte-filtre sans
+fond, **7,5 g sortis du moulin** (poids des grains non communiqué), cible 20 g,
+anticipation de 1,0 g. Infusion guidée. **Salon à 48 %, point de rosée
+11,2 °C** ; extérieur à 97 %, rosée 7,4 °C. Boîtier de l'écran à 35,0 °C
+et 36,1 %.
+
+**Observé par David.** **« Le débit semble mieux. »** **Goût
+excellent : la noisette ressort, l'amertume est pratiquement
+inexistante, sans que l'acidité soit trop présente** ; « très
+intéressant ». Filet et channelling non commentés.
+
+**Routine** : guide ouvert à 86,60 °C ; rinçage de 5,0 s, 28,1 ml,
+28,7 g, pression maximale **0,15 bar**. Minimum de 81,58 °C pendant
+l'attente, retour à la consigne 124,7 s après le rinçage, chauffe allumée
+68,2 s ; porte-filtre en place 1 112,6 s après la consigne ; préparation
+de 127,2 s. Tasse de 114,5 g. La balance a été perdue **18,0 s au total
+pendant le guide**, avant **démarrer** ; elle lit 0,0 g au début de la
+capture et rien ne manque dans les poids de l'infusion.
+
+**Hydraulique.**
+
+| Phase | Début | Durée | Volume | Pression |
+| --- | ---: | ---: | ---: | --- |
+| Précharge | 0,00 s | 8,02 s | — | 0,26 → 0,35 bar |
+| Remplissage | 8,02 s | **5,95 s, sur la pression** | **32,9 ml (5,54 ml/s)** | 0,35 → 0,93 bar |
+| Pré-infusion | 13,97 s | **3,92 s, échéance** | 7,2 ml (1,84 ml/s) | 0,93 → 1,32 bar |
+| Infusion | 17,89 s | 16,81 s | 31,3 ml | **8,96 bar max** |
+
+- **Première goutte (0,3 g) à 20,79 s, à 3,63 bar**, 48,2 ml, **2,90 s
+  après le début de l'infusion** : la plus précoce au Philos (+3,17 à
+  +3,69 s avant), mais la pré-infusion finit encore sur son échéance.
+- 8 bar à 22,42 s (4,53 s après le début de l'infusion), **2,0 g en
+  tasse**. Pic à 8,96 bar à 34,12 s.
+- Depuis 8 bar : 12,28 s, **1,38 g/s** en tasse, 1,44 ml/s en amont.
+  **19,0 g à l'arrêt de la pompe**, **21,2 g final**, **2,2 g de
+  gouttes** (1,5 g la veille à 14 h 54). Pompe en marche 26,61 s ;
+  **13,91 s de la première goutte à l'arrêt** (18,15 s la veille).
+- **Plateau (24,43 à 34,49 s) : 8,81 ± 0,08 bar**, pompe à 69–73 %,
+  1,42 g/s, soit **6,20 bar·s/g** à 7,5 g. Pompe à 2 725 tr/min,
+  4,54 ml/s refoulés, 1,44 ml/s au Digmesa : fuite interne de 3,11 ml/s,
+  la même que la veille.
+- **Après l'arrêt** (consigne à 0 à 34,70 s, 8,84 bar) : 8,10 bar à
+  0,40 s, 7,67 bar à 0,52 s, **7,29 bar à 0,59 s**, puis **6,50 bar à
+  0,70 s**, chaudière fermée, qui remonte à 8,36 bar en fin de capture
+  (10,1 s). Le tachymètre lit 374 tr/min à 0,52 et 0,59 s, 0 à 0,70 s.
+- Arrivée en tasse, depuis le début de l'infusion :
+
+  | Infusion | 1 g | 5 g | 10 g | 18 g |
+  | --- | ---: | ---: | ---: | ---: |
+  | 20/11 7 h 47, Philos 32 | 3,7 s | 7,0 s | 10,8 s | 16,2 s |
+  | 19/11 14 h 54, Philos 30, tassage soigné | 4,4 s | 9,4 s | 14,3 s | 20,8 s |
+  | 19/11 9 h 42, Philos 30 | 4,3 s | 9,7 s | 14,8 s | 22,4 s |
+  | 18/11 14 h 42, Philos 30 | 4,1 s | 7,6 s | 11,4 s | 16,9 s |
+
+**Thermique.** NTC à 92,09 °C au départ, **+1,09 °C pendant le
+remplissage**, −0,95 °C pendant la pré-infusion ; 92,60 °C au début de
+l'infusion, 92,47 à 94,58 °C pompe en marche, aucune baisse ; 93,04 °C à
+l'arrêt. **Tasse : 93,95 °C, +1,95 °C au-dessus de la consigne.**
+
+**Concentration.** DiFluid R2 : **TDS de 7,47 %** (indice 1,34626, prisme
+26,0 °C, échantillon 28,7 °C). Extraction = 7,47 % × 21,2 g / 7,5 g =
+**21,1 %**, ratio 2,83.
+
+**Attendus vérifiés** (entrée du 19 novembre, 14 h 54).
+
+| Point | Attendu | Mesure |
+| --- | --- | --- |
+| Moulin | chiffre 32 ; grains et dose sortie du moulin pesés | chiffre 32 ; 7,5 g sortis du moulin ; **grains non communiqués** |
+| Balance | 0,0 g au début de la capture ; session guidée ou non, à noter | 0,0 g : atteint ; session guidée |
+| Dose | pesée et communiquée ; ratio = final / dose pesée | 7,5 g sortis du moulin ; ratio 2,83 |
+| Mesures | TDS et humidité du salon relevés | 7,47 %, 21,1 % ; salon 48 %, rosée 11,2 °C : atteint |
+| Remplissage | fin sur la pression vers 0,9 bar, ≈ 5,5 à 5,7 ml/s | 0,93 bar, 5,54 ml/s : atteint ; 5,95 s, 32,9 ml |
+| Hydraulique | sous 8,34 bar·s/g ; dans la référence de 5,5 à 6,6 bar·s/g si deux chiffres valent 20 à 40 % ; débit depuis 8 bar vers 1,3 à 1,6 g/s, 18 g vers 14 à 17 s ; pic sous 9,4 bar | **6,20 bar·s/g : dans la référence**, 29 % sous la moyenne de 8,77 du 19/11 ; 1,38 g/s, 18 g à 16,2 s, pic 8,96 bar : atteint |
+| Mouillage | première goutte plus tôt que +3,2 s ; noter si la pré-infusion finit sur la goutte ; channelling et centrage notés | +2,90 s, 3,63 bar, 48,2 ml : atteint ; **pré-infusion finie sur l'échéance**, goutte 2,9 s plus tard ; filet non commenté |
+| Arrêt | fermeture entre 0,4 et 0,75 s ; chaudière fermée entre 6,1 et 6,8 bar | entre 0,59 et 0,70 s, 6,50 bar : atteint |
+| Rendement | 19,0 à 19,3 g à l'arrêt, 20,5 à 21,6 g final | 19,0 g, 21,2 g : atteint |
+| Chauffe | tasse entre +1,3 et +4,6 °C | +1,95 °C : atteint |
+| Tasse | amertume comparée à celle de 14 h 54 ; clarté comparée au 18/11 | **amertume pratiquement inexistante** (un peu amer à 14 h 54) ; noisette, acidité contenue ; « excellent » |
+
+**Le Philos aux chiffres 30 et 32.**
+
+| Mesure | 18/11 14 h 42, 30 | 19/11 9 h 42, 30 | 19/11 14 h 54, 30 | 20/11 7 h 47, **32** |
+| --- | ---: | ---: | ---: | ---: |
+| Résistance au plateau | 6,42 bar·s/g | 9,19 bar·s/g | 8,34 bar·s/g | **6,20 bar·s/g** |
+| Débit en tasse depuis 8 bar | 1,36 g/s | 0,97 g/s | 1,05 g/s | 1,38 g/s |
+| Première goutte après le début de l'infusion | +3,17 s, 4,27 bar | +3,69 s, 8,08 bar | +3,37 s, 6,15 bar | +2,90 s, 3,63 bar |
+| 18 g après le début de l'infusion | 16,9 s | 22,4 s | 20,8 s | 16,2 s |
+| Première goutte → arrêt de la pompe | 14,15 s | 19,58 s | 18,15 s | 13,91 s |
+| Pompe en marche | 30,43 s | 33,91 s | 32,90 s | 26,61 s |
+| Final | 21,1 g | 20,9 g | 20,5 g | 21,2 g |
+| Tasse | +3,43 °C | +2,03 °C | +3,75 °C | +1,95 °C |
+| Extraction | non mesurée | 21,9 % | non mesurée | **21,1 %** |
+| Goût | clair, sans amertume | non commenté | corsé, un peu amer | **excellent, noisette, sans amertume** |
+
+**Lecture.**
+
+- *Résistance, mesuré.* 6,20 bar·s/g au chiffre 32, 29 % sous la moyenne
+  de 8,77 bar·s/g des deux infusions du 19/11. La galette revient dans la
+  référence, au niveau du 18/11 (6,42 au chiffre 30). Si l'on attribue
+  l'écart aux deux chiffres, un chiffre vaut ≈ 1,3 bar·s/g, soit environ
+  16 %. Ce n'est qu'un point au 32, face à un écart de 6,42 à 9,19 bar·s/g
+  au 30 : l'effet d'un chiffre n'est pas encore séparé de la dispersion.
+- *Goût, observé et rapproché.* Sans amertume à 6,20 bar·s/g, comme le
+  18/11 à 6,42 ; un peu amer à 8,34. Le lien entre amertume et résistance
+  tient sur les quatre infusions au Philos. La chauffe la plus basse des
+  quatre (+1,95 °C) va dans le même sens, sans être séparable de la
+  mouture.
+- *Extraction, mesuré.* 21,1 % contre 21,9 % au chiffre 30 et
+  9,19 bar·s/g : la mouture plus grosse extrait 0,8 point de moins. Les
+  deux valeurs restent dans les 20,9 à 21,9 % des relevés au R2 depuis le
+  15/11 ; l'amertume du 19/11 ne vient donc pas d'une extraction très au-delà
+  des autres.
+- *Mouillage, mesuré.* Goutte la plus précoce au Philos, à 3,63 bar. La
+  pré-infusion finit pourtant sur son échéance pour la quatrième fois.
+- *Rendement, mesuré.* 2,2 g de gouttes après l'arrêt avec le débit plus
+  rapide (1,5 g la veille) : final à 21,2 g pour une cible de 20 g,
+  toujours dans la plage de 20,5 à 21,6 g.
+- *Arrêt, mesuré.* Fermeture dans la plage, chaudière fermée à 6,50 bar,
+  qui remonte à 8,36 bar comme avant le 19/11 après-midi (6,93 bar
+  ce jour-là).
+
+**Décision** (David). **Chiffre 32 gardé** à la prochaine infusion,
+réglages inchangés. La deuxième infusion au 32 donne la dispersion à ce
+chiffre. Au 30, deux infusions préparées de la même façon ont donné 6,42
+et 9,19 bar·s/g.
+
+| Point | Attendu (prochaine infusion, écran 0.5.9, sensors 0.5.8, Philos 32) |
+| --- | --- |
+| Moulin | chiffre 32 ; grains et dose sortie du moulin pesés |
+| Balance | 0,0 g au début de la capture ; session guidée ou non, à noter |
+| Dose | pesée à la sortie du moulin et communiquée ; ratio = final / dose |
+| Mesures | TDS et humidité du salon relevés ; extraction au regard des 21,1 % du 32 et des 21,9 % du 30 |
+| Remplissage | fin sur la pression vers 0,9 bar, ≈ 5,5 à 5,7 ml/s |
+| Hydraulique | dans la référence de 5,5 à 6,6 bar·s/g si la galette se répète ; l'écart avec 6,20 bar·s/g est la dispersion au chiffre 32, à comparer aux 6,42 à 9,19 du 30 ; débit depuis 8 bar vers 1,3 à 1,5 g/s, 18 g vers 15 à 17 s ; pic sous 9,4 bar |
+| Mouillage | première goutte au regard des +2,90 s ; noter si la pré-infusion finit sur la goutte ; channelling et centrage du filet notés |
+| Arrêt | fermeture entre 0,4 et 0,75 s ; chaudière fermée entre 6,1 et 6,8 bar |
+| Rendement | 19,0 à 19,3 g à l'arrêt, 20,5 à 21,6 g final ; gouttes au regard des 2,2 g |
+| Chauffe | tasse entre +1,3 et +4,6 °C |
+| Tasse | goût comparé à celui du 20/11 7 h 47 (noisette, sans amertume) |

@@ -248,6 +248,7 @@ All parts are printed: Bambu PETG Basic, except the soft parts in Bambu TPU 90A.
 | 8 | `scale_chimney` | TPU 90A | Sleeve pushed over the tray's window kerb. Rises above the highest water level around the tower without touching it. |
 | 9 | `scale_bumper` | TPU 90A | Hat over the tray's east tower, against the back of the mouth, in place of the machine's right bumper, whose hole now takes the cable. |
 | 10 | `scale_coupon` | PETG | Fit gauge printed before the large parts: checks the base plate's inner width, the side wall height and two hole positions. |
+| 10b | `scale_catch_tray` | PETG | L-shaped tub standing loose on the base plate under the tray, west and south of the drain holes, 18 mm tall. It takes the tray's overflow (a tube open at Z 38 against the tray's west wall) and holds 161 cm³; past that its west leg's wall is lowered to 15 across a bottomless tower over the three westmost holes, so its own overflow drains under the machine instead of spreading toward `scale_base` (owner, 2026-11-20). Prints on the P2S. |
 | 11 | `scale_assembly` | — | nurb assembly of all the parts on a model of the base plate and mouth, to check clearances. |
 
 ### How the assembly works

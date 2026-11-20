@@ -2,7 +2,7 @@ import math
 
 from nurb import *
 
-from system import AMIN, CMIN, scale_circle, scale_frame, scale_layout
+from system import AMIN, CMIN, faces_by_edge, scale_circle, scale_frame, scale_layout
 
 # Thickness of the ledges the outer grille lies on.
 RAIL_THICKNESS = 2.5
@@ -29,6 +29,12 @@ JET_MARGIN = 5.0
 # Far enough from the ridge's origin for the splitter's faces to reach the
 # floor and both side walls.
 SPLITTER_REACH = 200.0
+# Overflow: how far the water stands over the tube's top while it carries
+# 10 ml/s over about 40 mm of edge (weir formula, 2.7 mm, rounded up), and
+# the least air left between that level and the cup grille's drip ring,
+# which is weighed.
+OVERFLOW_HEAD = 3.0
+OVERFLOW_RING_CLEARANCE = 1.0
 
 # Printed floor on the bed, the tray grows upward.
 PRINT_UP = Vector(0.0, 0.0, 1.0)
@@ -253,6 +259,37 @@ def _cheeks(tray, centre_x):
     return _mirrored_pair(cheek - channel, centre_x)
 
 
+def _shoulder_x_at(tray, z):
+    """X of the full-width part's west inner face at height z: the side
+    wall up to the shoulder's foot, then the 45° line the shoulder and the
+    rail's corbel share."""
+    corbel_x0, corbel_foot = _rail_corbel_foot(tray)
+    return max(_wide_x(tray, 0.0)[0] + tray.wall, corbel_x0 + z - corbel_foot)
+
+
+def _overflow_bore_x0(tray):
+    """West face of the overflow's bore: clear of the shoulder up to a
+    millimetre over the tube's top, so the bore opens into the tub."""
+    return _shoulder_x_at(tray, tray.overflow_top + 1.0) + 0.5
+
+
+def _overflow_tube(tray):
+    """A rectangular tube against the west wall, open at overflow_top on
+    its three free edges, its bore through the floor. West of the bore the
+    tube is solid and runs up into the shoulder, so no slot is left between
+    its top and the shoulder's face. Returns the tube and its bore."""
+    inner_x0 = _shoulder_x_at(tray, _floor_top(tray))
+    y0 = tray.overflow_y - tray.overflow_length / 2.0
+    y1 = tray.overflow_y + tray.overflow_length / 2.0
+    sunk = _floor_top(tray) - tray.floor / 2.0
+    bore_x0 = _overflow_bore_x0(tray)
+    tube = (_block(inner_x0, tray.overflow_x1, y0, y1, sunk, tray.overflow_top)
+            + _block(inner_x0, bore_x0, y0, y1, sunk, tray.overflow_top + 2.0))
+    bore = _block(bore_x0, tray.overflow_x1 - tray.wall, y0 + tray.wall, y1 - tray.wall,
+                  tray.underside - 1.0, tray.overflow_top + 1.0)
+    return tube, bore
+
+
 def _kerb_radius(tray):
     return tray.window_diameter / 2.0 + tray.kerb_wall
 
@@ -291,7 +328,8 @@ def build_tray(layout):
     body = body - _under_slope(tray) + _rear_slope(tray)
     body += _bumper_braces(tray) + _bumper_tower(tray) + _purge_splitter(tray)
     kerb, window = _window_and_kerb(tray)
-    return body + kerb - window
+    tube, bore = _overflow_tube(tray)
+    return body + kerb + tube - window - bore
 
 
 def _scale_tops(layout):
@@ -348,6 +386,20 @@ def _refuse_misfit(layout):
     _refuse_slope_inside_out(layout)
     _refuse_splitter_off_jet(layout)
     _refuse_sleeve_off_floor(layout)
+    _refuse_overflow_misfit(layout)
+
+
+def _refuse_overflow_misfit(layout):
+    """The overflow must hold the water under the cup grille's drip ring
+    while it runs, and keep a bore."""
+    tray = layout.tray
+    ring = layout.grille_inner.drip_ring_bottom
+    if tray.overflow_top + OVERFLOW_HEAD > ring - OVERFLOW_RING_CLEARANCE:
+        reject(f"overflow top {tray.overflow_top} plus {OVERFLOW_HEAD} mm of head leaves under "
+               f"{OVERFLOW_RING_CLEARANCE} mm to the drip ring (Z {ring}): lower it")
+    if tray.overflow_x1 - tray.wall <= _overflow_bore_x0(tray):
+        reject(f"overflow tube out to X {tray.overflow_x1} leaves no bore east of the shoulder "
+               f"(X {_overflow_bore_x0(tray)}): widen it")
 
 
 def _refuse_slope_inside_out(layout):
@@ -379,15 +431,6 @@ def _refuse_sleeve_off_floor(layout):
     if axis_y - reach < flat_rear or axis_x - reach < inner_x0 or axis_x + reach > inner_x1:
         reject(f"the chimney's sleeve (radius {reach} on the axis) leaves the floor's flat "
                f"(X {inner_x0}..{inner_x1}, Y from {flat_rear})")
-
-
-def _faces_by_edge(solid):
-    """Every edge mapped to the faces that share it."""
-    faces_by_edge = {}
-    for face in solid.faces():
-        for edge in face.edges():
-            faces_by_edge.setdefault(edge, []).append(face)
-    return faces_by_edge
 
 
 def _chamfer_faces_down_in_print(edge, faces):
@@ -446,7 +489,7 @@ def _polish_edges(body, tray, plate_width):
     floor's underside (the bed), and whose chamfer prints. Curved edges are
     all mating (window, kerb)."""
     kerb_box = scale_circle(_kerb_radius(tray)).bounding_box()
-    return [edge for edge, faces in _faces_by_edge(body).items()
+    return [edge for edge, faces in faces_by_edge(body).items()
             if edge.geom_type == GeomType.LINE
             and len(faces) == 2
             and is_convex(edge, faces[0], faces[1])

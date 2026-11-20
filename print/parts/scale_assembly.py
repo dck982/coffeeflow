@@ -118,6 +118,7 @@ def scale_assembly(explode=0.0, show_machine=True):
 
     parts = [
         use("scale_base"),
+        use("scale_catch_tray"),
         lifted(scale_flip(use("scale_lid")), 1),
         lifted(scale_flip(use("scale_adapter")), 1),
         lifted(use("scale_tray"), 2),

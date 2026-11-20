@@ -1309,6 +1309,14 @@ def scale_layout():
         # south-east and passes either side of the chimney.
         purge=(centre_x, measured("scale_purge_y")),
         splitter_heading=45.0,
+        # Overflow: a rectangular tube against the west wall, from the side
+        # wall out past the rail to `overflow_x1`, `overflow_length` along Y
+        # centred on `overflow_y`, open at the top at `overflow_top` and
+        # through the floor. Water above its top runs over three free edges
+        # and falls into the catch tray under the tray, before it can reach
+        # the cup grille's drip ring.
+        overflow_y=95.0, overflow_length=20.0, overflow_x1=20.0,
+        overflow_top=38.0,
     )
 
     grille_outer.front_wall_bottom = tray.underside
@@ -1321,6 +1329,31 @@ def scale_layout():
     chimney = SimpleNamespace(top=45.0, wall=1.6,
                               bottom=tray.underside + tray.floor)
 
+    # Catch tray: an L-shaped tub standing loose on the base plate under the
+    # drip tray, west and south of the plate's holes, catching the drip
+    # tray's overflow. Its own overflow is a tower outside its west leg's
+    # east wall, open underneath over the three westmost holes: the wall is
+    # lowered across the tower's width and the water falls in and drains.
+    hole_radius = measured("scale_tole_trou_diametre") / 2.0
+    tower_holes = sorted(holes)[:3]
+    catch = SimpleNamespace(
+        play=0.5, wall=2.0, floor=1.6,
+        # Under the drip tray's floor (Z 20) with the clearance the tray
+        # needs coming in tilted over what stands under it.
+        rim=18.0,
+        x0=0.5, x1=plate_width - 0.5,
+        y0=fold + 0.5, y1=measured("scale_tole_rebord_sommet_y") - 0.5,
+        # The west leg stops 3 mm short of the westmost hole, the south leg
+        # 2 mm past the southmost (south: +Y, toward the user).
+        leg_x1=min(x for x, _ in holes) - hole_radius - 3.0,
+        leg_y0=max(y for _, y in holes) + hole_radius + 2.0,
+        # The tower's inside clears the three holes by 0.5.
+        tower_x1=max(x for x, _ in tower_holes) + hole_radius + 0.5,
+        tower_y0=min(y for _, y in tower_holes) - hole_radius - 0.5,
+        tower_y1=max(y for _, y in tower_holes) + hole_radius + 0.5,
+        tower_holes=tower_holes,
+    )
+
     return SimpleNamespace(
         plate_width=plate_width, centre_x=centre_x, axis=axis, holes=holes,
         plate_depth=measured("scale_tole_profondeur"), fold=fold,
@@ -1328,7 +1361,17 @@ def scale_layout():
         hole_diameter=measured("scale_tole_trou_diametre"),
         cell=cell, base=base, box=box, seat=seat, adapter=adapter, dowel=dowel, tower=tower,
         tray=tray, chimney=chimney, grille_inner=grille_inner, grille_outer=grille_outer,
+        catch=catch,
     )
+
+
+def faces_by_edge(solid):
+    """Every edge of a solid mapped to the faces that share it."""
+    faces = {}
+    for face in solid.faces():
+        for edge in face.edges():
+            faces.setdefault(edge, []).append(face)
+    return faces
 
 
 def scale_seat(z_base, height, up=True):

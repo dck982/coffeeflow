@@ -768,6 +768,17 @@ def enclosure_card(capture: dict[str, Any]) -> str:
         f"{fmt(absolute_humidity_g_m3(temperature_c, humidity_pct), 1)} g/m³")
 
 
+def profile_target_flow_g_s(capture: dict[str, Any]) -> float:
+    """Cible débit du profil (g/s, 0 : pression seule), NaN si la capture n'en porte pas."""
+    profile = capture.get("profile")
+    brew = profile.get("brew") if isinstance(profile, dict) else None
+    return number(brew.get("target_flow_g_s")) if isinstance(brew, dict) else float("nan")
+
+
+def target_flow_text(value: float) -> str:
+    return "∞ (pression)" if value == 0 else fmt(value, 2, " g/s")
+
+
 def metric_card(label: str, value: str, detail: str) -> str:
     return (f'<div class="metric"><span>{html.escape(label)}</span>'
             f'<strong>{html.escape(value)}</strong><small>{html.escape(detail)}</small></div>')
@@ -926,6 +937,11 @@ def interactive_plot(capture: dict[str, Any], weight_flow_window_s: float,
         {"name": "pression indisponible · liaison", "x": pressure_bridge_x, "y": pressure_bridge_y,
          "type": "scatter", "mode": "lines", "line": {"color": "#d62728", "width": 1.5, "dash": "dash"},
          "yaxis": "y", "hoverinfo": "skip", "legendrank": 2},
+        # Consigne de pression de la régulation (captures récentes seulement).
+        *([{"name": "consigne de pression", "x": times, "y": series("pressure_setpoint_bar"),
+            "type": "scatter", "mode": "lines", "line": {"color": "#d62728", "dash": "dash", "width": 1.5},
+            "yaxis": "y", "hovertemplate": "%{y:.2f} bar<extra></extra>", "legendrank": 3}]
+          if any("pressure_setpoint_bar" in sample for sample in samples) else []),
     ]
     threshold = target_pressure_bar - 1.0
     infusion_indices = [index for index, sample in enumerate(samples)
@@ -1244,6 +1260,7 @@ def journal_measures(capture: dict[str, Any], target_pressure_bar: float = 9.0,
         "ratio": ratio, "profile_dose_g": profile_dose_g(capture),
         "rinse_pressure_max_bar": number(rinses[-1][1].get("pressure_max_bar")) if rinses else nan,
         "ntc_open_c": number(session.get("ntc_open_c")),
+        "target_flow_g_s": profile_target_flow_g_s(capture),
     }
 
 
@@ -1305,6 +1322,8 @@ def journal_rows(measures: dict[str, Any]) -> list[tuple[str, str, str]]:
          sign(thermal["cup_mean_delta_c"])),
         ("Ratio", f"poids final / dose ({fmt(m['dose_g'], 1, ' g')}, {m['dose_source']})", fmt(m["ratio"], 2)),
     ]
+    if math.isfinite(m["target_flow_g_s"]):
+        rows.append(("Profil", "cible débit", target_flow_text(m["target_flow_g_s"])))
     if math.isfinite(m["rinse_pressure_max_bar"]) or math.isfinite(m["ntc_open_c"]):
         rows += [("Session guidée", "pression maximale au rinçage", fmt(m["rinse_pressure_max_bar"], 2, " bar")),
                  ("Session guidée", "NTC à l'ouverture du guide", fmt(m["ntc_open_c"], 2, " °C"))]
@@ -1421,6 +1440,10 @@ def render_report(capture: dict[str, Any], source: Path, weight_flow_window_s: f
         metric_card("Débit de remplissage", f"{fmt(filling_flow_max[0])} ml/s" if filling_flow_max else "—",
                     f"débitmètre, max à t = {filling_flow_max[1]:.2f} s" if filling_flow_max else "mesure absente"),
     ]
+    target_flow = profile_target_flow_g_s(capture)
+    if math.isfinite(target_flow):
+        diagnostic_cards.append(metric_card("Cible débit", target_flow_text(target_flow),
+                                            "profil, après la première goutte"))
     if card := enclosure_card(capture):
         diagnostic_cards.append(card)
     dropped = int(number(capture.get("dropped_samples"))) if math.isfinite(number(capture.get("dropped_samples"))) else 0

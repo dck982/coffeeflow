@@ -27,9 +27,11 @@ const SCENARIOS: &[&str] = &[
     "settings1",
     "settings2",
     "settings3",
+    "settings-flow",
     "diagnostic",
     "keypad-weight",
     "keypad-time",
+    "keypad-flow",
     "preinfusion",
     "heating",
     "valve",
@@ -165,7 +167,16 @@ fn fixture(name: &str) -> Result<(Presenter, Snapshot, Config), String> {
                 _ => 0,
             };
         }
+        "settings-flow" => {
+            c.target_flow_g_s = 1.3;
+            p.page = 3;
+        }
         "diagnostic" => p.page = 4,
+        "keypad-flow" => {
+            c.target_flow_g_s = 1.3;
+            p.page = 3;
+            p.command(13, "5", 1, &s, &c);
+        }
         "keypad-weight" | "keypad-time" => {
             s.scale_present = name == "keypad-weight";
             p.command(5, "", 1, &s, &c);

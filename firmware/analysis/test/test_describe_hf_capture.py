@@ -232,6 +232,27 @@ def test_report_has_no_enclosure_card_without_a_reading():
         assert "Boîtier de l’écran" not in render_report(_guided_capture(**extra), Path("brew.json"))
 
 
+def test_report_shows_the_target_flow_and_plots_the_pressure_setpoint():
+    from pathlib import Path
+    from describe_hf_capture import render_report
+
+    for flow, text in ((0, "∞ (pression)"), (1.3, "1.30 g/s")):
+        capture = _guided_capture(profile={"brew": {"target_flow_g_s": flow}})
+        for sample in capture["samples"]:
+            sample["pressure_setpoint_bar"] = 9.0
+        page = render_report(capture, Path("brew.json"))
+        assert "Cible débit" in page and text in page
+        assert "consigne de pression" in page
+
+
+def test_report_without_target_flow_or_setpoint_is_unchanged():
+    from pathlib import Path
+    from describe_hf_capture import render_report
+
+    page = render_report(_guided_capture(profile={"brew": {}}), Path("brew.json"))
+    assert "Cible débit" not in page and "consigne de pression" not in page
+
+
 def test_puck_resistance_spans_the_settled_plateau_to_the_pump_stop():
     from describe_hf_capture import puck_resistance, scaled_resistance
 

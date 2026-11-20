@@ -1,4 +1,4 @@
-//! Profils d'infusion : blob NVS du schéma 13, `/config` (GET, POST, refus),
+//! Profils d'infusion : blob NVS du schéma 14, `/config` (GET, POST, refus),
 //! choix du profil, invariant « champs plats = profil actif » et en-tête de
 //! la capture HF.
 
@@ -22,7 +22,7 @@ use screen_core::json::{self, Json};
 fn profile_json(name: &str, dose: &str, basket: &str, weight: &str) -> String {
     format!(
         r#"{{"name":"{name}","dose_g":{dose},"basket":"{basket}",
-"brew":{{"target_weight_g":{weight},"stop_lead_g":4.0,"target_time_s":28,"target_pressure_bar":9.0,"pump_pct":100}},
+"brew":{{"target_weight_g":{weight},"stop_lead_g":4.0,"target_flow_g_s":0.0,"target_time_s":28,"target_pressure_bar":9.0,"pump_pct":100}},
 "heating":{{"brew_temperature_c":90.0,"brew_preheat_time_s":2.5}},
 "filling":{{"time_s":10,"pressure_bar":1.0,"pump_pct":100}},
 "preinfusion":{{"time":true,"weight":false,"time_s":4,"pump_pct":35}}}}"#
@@ -30,7 +30,7 @@ fn profile_json(name: &str, dose: &str, basket: &str, weight: &str) -> String {
 }
 
 fn profiles_body(items: &[String]) -> String {
-    format!(r#"{{"version":13,"profiles":[{}]}}"#, items.join(","))
+    format!(r#"{{"version":14,"profiles":[{}]}}"#, items.join(","))
 }
 
 fn post(rig: &mut Rig, body: &str) -> HttpResponse {
@@ -80,7 +80,7 @@ fn blob_round_trips_every_profile() {
     config.purge_max_s = 30;
     let blob = encode_blob(&config);
     assert_eq!(blob.len(), blob_size());
-    assert_eq!(blob_size(), 444);
+    assert_eq!(blob_size(), 460);
     let mut store = MemoryConfigStore {
         a: Some(blob),
         ..MemoryConfigStore::default()
@@ -204,6 +204,15 @@ fn profile_rules_are_validated_with_indexed_field_names() {
         check(&|c| c.profiles_mut()[1].stop_lead_g = 20.5),
         Some("profiles[1].brew.stop_lead_g")
     );
+    assert_eq!(check(&|c| c.profiles_mut()[1].target_flow_g_s = 1.3), None);
+    assert_eq!(
+        check(&|c| c.profiles_mut()[1].target_flow_g_s = 3.05),
+        Some("profiles[1].brew.target_flow_g_s")
+    );
+    assert_eq!(
+        check(&|c| c.profiles_mut()[2].target_flow_g_s = 0.25),
+        Some("profiles[2].brew.target_flow_g_s")
+    );
 }
 
 // --- /config --------------------------------------------------------------------
@@ -262,7 +271,7 @@ fn post_refusals_name_the_faulty_field_and_change_nothing() {
         (profiles_body(&[]), "invalid_value", "profiles".into()),
         (profiles_body(&five), "invalid_value", "profiles".into()),
         (
-            r#"{"version":13,"profiles":{}}"#.into(),
+            r#"{"version":14,"profiles":{}}"#.into(),
             "invalid_value",
             "profiles".into(),
         ),
@@ -310,17 +319,17 @@ fn post_refusals_name_the_faulty_field_and_change_nothing() {
             "profiles[2].brew.pump_pct".into(),
         ),
         (
-            r#"{"version":13,"profiles":[{"name":"a"}]}"#.into(),
+            r#"{"version":14,"profiles":[{"name":"a"}]}"#.into(),
             "invalid_value",
             "profiles[0].dose_g".into(),
         ),
         (
-            r#"{"version":13,"active_profile":"inconnu"}"#.into(),
+            r#"{"version":14,"active_profile":"inconnu"}"#.into(),
             "invalid_value",
             "active_profile".into(),
         ),
         (
-            r#"{"version":13,"active_profile":3}"#.into(),
+            r#"{"version":14,"active_profile":3}"#.into(),
             "invalid_value",
             "active_profile".into(),
         ),
@@ -397,7 +406,7 @@ fn active_profile_by_name_then_sections_apply_to_it() {
     // profil choisi.
     let response = post(
         &mut rig,
-        r#"{"version":13,"brew":{"target_weight_g":33.5},"active_profile":"turbo shot"}"#,
+        r#"{"version":14,"brew":{"target_weight_g":33.5},"active_profile":"turbo shot"}"#,
     );
     assert_eq!(response.status, "200 OK", "{}", response.body);
     let c = rig.core.config().clone();
@@ -407,7 +416,7 @@ fn active_profile_by_name_then_sections_apply_to_it() {
     assert_eq!(c.profiles()[0].target_weight_g, 36.0);
     // Liste et choix dans le même document : le nom vise la nouvelle liste.
     let body = format!(
-        r#"{{"version":13,"active_profile":"b","profiles":[{},{}]}}"#,
+        r#"{{"version":14,"active_profile":"b","profiles":[{},{}]}}"#,
         profile_json("a", "8.0", "x", "36.0"),
         profile_json("b", "8.0", "x", "40.0")
     );
@@ -424,7 +433,7 @@ fn head_sections_edit_the_active_profile_and_the_machine() {
     let mut rig = rig_with(&three_profiles(2));
     let response = post(
         &mut rig,
-        r#"{"version":13,"brew":{"target_time_s":33},"heating":{"enabled":false,"brew_temperature_c":88.5},"purge":{"max_s":15}}"#,
+        r#"{"version":14,"brew":{"target_time_s":33},"heating":{"enabled":false,"brew_temperature_c":88.5},"purge":{"max_s":15}}"#,
     );
     assert_eq!(response.status, "200 OK", "{}", response.body);
     let c = rig.core.config().clone();
@@ -646,6 +655,16 @@ fn hf_capture_v3_header_carries_firmware_and_the_starting_profile() {
         firmware.get("sensors").and_then(Json::as_str),
         Some("0.4.0")
     );
+    // Chaque échantillon porte la consigne de pression.
+    let Some(Json::Array(samples)) = root.get("samples") else {
+        panic!("samples");
+    };
+    assert!(!samples.is_empty());
+    assert!(samples.iter().all(|s| {
+        s.get("pressure_setpoint_bar")
+            .and_then(Json::as_f64)
+            .is_some()
+    }));
     // Le profil est celui du départ : la forme d'un élément de `profiles`.
     let profile = root.get("profile").expect("profile");
     assert_eq!(profile.get("name").and_then(Json::as_str), Some("lungo é°"));

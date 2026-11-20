@@ -72,6 +72,12 @@ use crate::thermal::{self, Controller, Flow};
 
 /// Lissage du débitmètre Digmesa : nombre d'impulsions de la fenêtre.
 const FLOW_WINDOW_PULSES: u32 = 10;
+/// Fenêtre du débit donné à la régulation au débit : 3 impulsions, ≈ 1,2 ml,
+/// une nouvelle valeur toutes les ≈ 0,3 s à 1,4 ml/s. Les impulsions sont
+/// datées à la milliseconde par la sensors : la fenêtre courte n'arrondit pas
+/// le débit, elle le rend seulement plus sensible aux irrégularités de la
+/// turbine.
+const CONTROL_FLOW_PULSES: u32 = 3;
 /// Au début d'un écoulement, le débit se lit dès 3 impulsions (≈ 0,25 s à
 /// 3,5 ml/s), sur une fenêtre plus courte.
 const FLOW_MIN_PULSES: u32 = 3;
@@ -538,6 +544,7 @@ fn config_field_arg(field: Option<&str>) -> u16 {
         ("heating.brew_preheat_time_s", 31),
         ("active_profile", 32),
         ("brew.stop_lead_g", 33),
+        ("brew.target_flow_g_s", 34),
     ];
     let Some(field) = field else {
         return 0;
@@ -990,6 +997,7 @@ impl<S: ConfigStore> Core<S> {
             pump_pct_reported: s.pump_pct,
             pump_rpm: s.pump_rpm,
             pump_displaced_ml: s.pump_displaced_ml - self.hf.pump_displaced_ml_reference,
+            pressure_setpoint_bar: self.machine.pressure_setpoint_bar(),
             mode: if self.hf.cooldown {
                 SampleMode::Cooldown
             } else {
@@ -1194,13 +1202,43 @@ impl<S: ConfigStore> Core<S> {
         // une brève erreur I2C, jamais au-delà de 300 ms.
         let pressure_fresh =
             self.t.pressure_last_valid_us != 0 && now - self.t.pressure_last_valid_us <= 300 * 1000;
+        let control_flow = self.control_flow_ml_s(now);
         machine::Input {
             weight_g: self.snapshot.weight_g,
             scale_present: self.scale_present_raw(now),
             pressure_bar: self.snapshot.pressure_bar,
             pressure_valid: pressure_fresh,
             pressure_sample_ms: (self.t.pressure_last_valid_us / 1000) as u64,
+            flow_ml_s: control_flow.unwrap_or(0.0),
+            flow_valid: control_flow.is_some(),
+            volume_ml: self.snapshot.volume_ml,
         }
+    }
+
+    /// Débit des [`CONTROL_FLOW_PULSES`] dernières impulsions de l'écoulement
+    /// en cours, borné par le temps écoulé depuis la dernière : sans nouvelle
+    /// impulsion, moins d'une impulsion est passée depuis. `None` avant que
+    /// l'écoulement en compte assez.
+    fn control_flow_ml_s(&self, now: i64) -> Option<f32> {
+        let latest = *self.flow_history.last()?;
+        let anchor = self
+            .flow_history
+            .iter()
+            .rev()
+            .find(|s| latest.pulses.wrapping_sub(s.pulses) >= CONTROL_FLOW_PULSES)?;
+        let delta_ms = latest.edge_ms.wrapping_sub(anchor.edge_ms);
+        if delta_ms == 0 {
+            return None;
+        }
+        let ml_per_pulse = 1000.0 / calibration::FLOW_PULSES_PER_LITER;
+        let pulses = latest.pulses.wrapping_sub(anchor.pulses) as f32;
+        let rate = pulses * ml_per_pulse * 1000.0 / f32::from(delta_ms);
+        let since_edge_s = (now - self.t.last_flow_edge_received_us) as f32 / 1_000_000.0;
+        Some(if since_edge_s > 0.0 {
+            rate.min(ml_per_pulse / since_edge_s)
+        } else {
+            rate
+        })
     }
 
     fn tick_thermal(&mut self) {

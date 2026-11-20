@@ -115,6 +115,9 @@ pub struct Sample {
     pub pump_rpm: u16,
     /// Volume refoulé depuis le début de la capture, glissement non retiré.
     pub pump_displaced_ml: f32,
+    /// Consigne de pression effective de la régulation d'infusion, en bar ;
+    /// 0 hors infusion.
+    pub pressure_setpoint_bar: f32,
     pub mode: SampleMode,
     pub flags: u8,
 }
@@ -143,6 +146,7 @@ impl Default for Sample {
             pump_pct_reported: 0,
             pump_rpm: 0,
             pump_displaced_ml: 0.0,
+            pressure_setpoint_bar: 0.0,
             mode: SampleMode::Purge,
             flags: 0,
         }
@@ -396,7 +400,7 @@ pub fn export_sample(sample: &Sample, view: View, first: bool) -> String {
 \"xdb401_temperature_raw\":{},\"boiler_ntc_a0_raw\":{},\"boiler_ntc_a1_raw\":{},\
 \"boiler_temperature_age_ms\":{boiler_age},\"boiler_temperature_valid\":{boiler_valid},\
 \"flow_pulse_count\":{},\"flow_last_edge_age_ms\":{},\
-\"pump_pct_commanded\":{},\"pump_pct_reported\":{},\"pump_rpm\":{},\"pump_displaced_ml\":{},\"heating_power_pct\":{},\
+\"pump_pct_commanded\":{},\"pump_pct_reported\":{},\"pump_rpm\":{},\"pump_displaced_ml\":{},\"heating_power_pct\":{},\"pressure_setpoint_bar\":{},\
 \"heater_on\":{heater_on},\"mode\":\"{mode}\",\"flags\":{}}}",
             sample.t_ms,
             sample.pressure_raw,
@@ -410,6 +414,7 @@ pub fn export_sample(sample: &Sample, view: View, first: bool) -> String {
             sample.pump_rpm,
             g6(sample.pump_displaced_ml),
             g6(sample.heating_power_pct),
+            g6(sample.pressure_setpoint_bar),
             sample.flags
         ),
         View::Calibrated => format!(
@@ -417,7 +422,7 @@ pub fn export_sample(sample: &Sample, view: View, first: bool) -> String {
 \"boiler_temperature_c\":{boiler_temperature},\"boiler_temperature_age_ms\":{boiler_age},\
 \"boiler_temperature_valid\":{boiler_valid},\"scace_temperature_c\":{scace_temperature},\
 \"volume_ml\":{},\"flow_ml_s\":{},\"weight_g\":{},\
-\"pump_pct_commanded\":{},\"pump_pct_reported\":{},\"pump_rpm\":{},\"pump_displaced_ml\":{},\"heating_power_pct\":{},\
+\"pump_pct_commanded\":{},\"pump_pct_reported\":{},\"pump_rpm\":{},\"pump_displaced_ml\":{},\"heating_power_pct\":{},\"pressure_setpoint_bar\":{},\
 \"heater_on\":{heater_on},\"mode\":\"{mode}\",\"flags\":{}}}",
             sample.t_ms,
             g6(sample.pressure_bar),
@@ -430,6 +435,7 @@ pub fn export_sample(sample: &Sample, view: View, first: bool) -> String {
             sample.pump_rpm,
             g6(sample.pump_displaced_ml),
             g6(sample.heating_power_pct),
+            g6(sample.pressure_setpoint_bar),
             sample.flags
         ),
         View::Both => format!(
@@ -440,7 +446,7 @@ pub fn export_sample(sample: &Sample, view: View, first: bool) -> String {
 \"pressure_bar\":{},\"xdb401_temperature_c\":{},\
 \"boiler_temperature_c\":{boiler_temperature},\"scace_temperature_c\":{scace_temperature},\"volume_ml\":{},\
 \"flow_ml_s\":{},\"weight_g\":{},\"pump_pct_commanded\":{},\
-\"pump_pct_reported\":{},\"pump_rpm\":{},\"pump_displaced_ml\":{},\"heating_power_pct\":{},\"heater_on\":{heater_on},\
+\"pump_pct_reported\":{},\"pump_rpm\":{},\"pump_displaced_ml\":{},\"heating_power_pct\":{},\"pressure_setpoint_bar\":{},\"heater_on\":{heater_on},\
 \"mode\":\"{mode}\",\"flags\":{}}}",
             sample.t_ms,
             sample.pressure_raw,
@@ -459,6 +465,7 @@ pub fn export_sample(sample: &Sample, view: View, first: bool) -> String {
             sample.pump_rpm,
             g6(sample.pump_displaced_ml),
             g6(sample.heating_power_pct),
+            g6(sample.pressure_setpoint_bar),
             sample.flags
         ),
     }

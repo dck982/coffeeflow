@@ -517,9 +517,9 @@ Règles qui rendent ça utilisable plutôt que dangereux :
 
 ```json
 {
-  "version": 13,
+  "version": 14,
   "active_profile": "single espresso",
-  "brew": { "target_weight_g": 22.0, "stop_lead_g": 0.5, "target_time_s": 27, "target_pressure_bar": 9.0, "pump_pct": 100 },
+  "brew": { "target_weight_g": 22.0, "stop_lead_g": 0.5, "target_flow_g_s": 0.0, "target_time_s": 27, "target_pressure_bar": 9.0, "pump_pct": 100 },
   "heating": { "enabled": true, "brew_temperature_c": 91.0, "brew_preheat_time_s": 8.0 },
   "filling": { "time_s": 10, "pressure_bar": 0.8, "pump_pct": 70 },
   "preinfusion": { "time": true, "weight": true, "time_s": 4, "pump_pct": 50 },
@@ -529,7 +529,7 @@ Règles qui rendent ça utilisable plutôt que dangereux :
   "profiles": [
     {
       "name": "single espresso", "dose_g": 8.0, "basket": "LM1 41 mm",
-      "brew": { "target_weight_g": 22.0, "stop_lead_g": 0.5, "target_time_s": 27, "target_pressure_bar": 9.0, "pump_pct": 100 },
+      "brew": { "target_weight_g": 22.0, "stop_lead_g": 0.5, "target_flow_g_s": 0.0, "target_time_s": 27, "target_pressure_bar": 9.0, "pump_pct": 100 },
       "heating": { "brew_temperature_c": 91.0, "brew_preheat_time_s": 8.0 },
       "filling": { "time_s": 10, "pressure_bar": 0.8, "pump_pct": 70 },
       "preinfusion": { "time": true, "weight": true, "time_s": 4, "pump_pct": 50 }
@@ -578,6 +578,21 @@ reste, après `ui.standby_after_s` (300 à 3600 s, par pas de 300, défaut
 1800) ; un appui le réveille, sans agir sur l'écran qu'il cachait. La
 migration garde le reste de la configuration et les profils tels quels. Une
 sauvegarde du schéma 12 est refusée par `POST /config` (`version`).
+
+**Cible débit (schéma 14).** `brew.target_flow_g_s` est le débit visé en tasse
+après la première goutte, en g/s. `0` (défaut, y compris pour chaque profil
+existant et chaque nouveau profil) désactive la régulation au débit : la
+pression reste à `brew.target_pressure_bar`, comme avant. Sinon 0,5 à 3,0 g/s,
+par pas de 0,05 ; 0,25, 1,33 ou 3,05 sont refusés (`brew.target_flow_g_s`, ou
+`profiles[i].brew.target_flow_g_s`). Le champ est obligatoire dans chaque
+élément de `profiles`. La migration depuis le schéma 13 met `0` partout et
+garde le reste ; une sauvegarde du schéma 13 est refusée par `POST /config`
+(`version`). Sur l'écran, la tuile « cible débit » affiche « aucune » à 0.
+
+La capture HF porte la cible dans `profile.brew.target_flow_g_s` et, dans chaque
+échantillon, `pressure_setpoint_bar` : la consigne de pression effective de la
+régulation d'infusion, 0 hors infusion. Le schéma reste v3 : les champs
+s'ajoutent, et les outils d'analyse acceptent les captures sans eux.
 
 `GET` renvoie l'objet ci-dessus : un `curl > config.json` sauvegarde tous les
 profils. Le `POST` reste partiel et tout ou rien. Il s'applique dans cet ordre,

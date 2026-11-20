@@ -1,9 +1,9 @@
-//! Configuration : défauts, validation, blob NVS du schéma 13, migrations des
-//! schémas 1 à 12, écriture alternée des deux emplacements.
+//! Configuration : défauts, validation, blob NVS du schéma 14, migrations des
+//! schémas 1 à 13, écriture alternée des deux emplacements.
 //!
 //! `vectors/config_blobs.txt` vient du vrai compilateur C sur les structures
 //! de `config.cpp` (voir `vectors/gen_config_blobs.sh`) ; ses blobs sont ceux
-//! des anciens schémas, que le schéma 13 migre.
+//! des anciens schémas, que le schéma 14 migre.
 
 #![allow(clippy::field_reassign_with_default)]
 
@@ -51,7 +51,7 @@ fn store_with(version: &str) -> MemoryConfigStore {
 #[test]
 fn defaults_match_the_cpp_defaults() {
     let c = Config::default();
-    assert_eq!(c.version, 13);
+    assert_eq!(c.version, 14);
     assert_eq!(c.revision, 0);
     assert_eq!((c.profile_count, c.active_profile), (1, 0));
     let profile = c.active();
@@ -73,6 +73,7 @@ fn defaults_match_the_cpp_defaults() {
     assert_eq!(c.preinfusion_mode, PreinfusionMode::TIME);
     assert_eq!((c.preinfusion_time_s, c.preinfusion_pump_pct), (4, 35));
     assert_eq!(c.stop_lead_g, 1.0);
+    assert_eq!(c.target_flow_g_s, 0.0);
     assert_eq!(
         (c.brew_pump_pct, c.purge_pump_pct, c.purge_max_s),
         (100, 100, 20)
@@ -154,6 +155,17 @@ fn validation_bounds_and_steps() {
     assert_eq!(ok(&|c| c.stop_lead_g = 3.25), Some("brew.stop_lead_g"));
     assert_eq!(ok(&|c| c.stop_lead_g = 0.0), None);
     assert_eq!(ok(&|c| c.stop_lead_g = 20.0), None);
+    // Débit visé : 0 (désactivé) ou de 0,5 à 3,0 par pas de 0,05.
+    for flow in [0.0, 0.5, 1.3, 3.0] {
+        assert_eq!(ok(&|c| c.target_flow_g_s = flow), None, "{flow}");
+    }
+    for flow in [0.25, 3.05, 1.33, 0.45, -0.5, f32::NAN] {
+        assert_eq!(
+            ok(&|c| c.target_flow_g_s = flow),
+            Some("brew.target_flow_g_s"),
+            "{flow}"
+        );
+    }
     assert_eq!(ok(&|c| c.brew_pump_pct = 5), Some("brew.pump_pct"));
     assert_eq!(ok(&|c| c.brew_pump_pct = 12), Some("brew.pump_pct"));
     assert_eq!(ok(&|c| c.brew_pump_pct = 10), None);
@@ -196,7 +208,7 @@ fn v10_blobs_from_the_c_compiler_migrate_to_a_single_profile() {
         assert_eq!(c.active().dose_g, 8.0);
         assert_eq!(c.active().basket(), "LM1 41 mm");
         assert_eq!(c.active().target_weight_g, config.target_weight_g);
-        // La configuration migrée est écrite au schéma 13, et relue telle quelle.
+        // La configuration migrée est écrite au schéma 14, et relue telle quelle.
         assert_eq!(store.writes, 1);
         let (again, report) = ConfigManager::init(&mut store);
         assert!(report.found && !report.migrated);
@@ -314,10 +326,72 @@ fn v11_profiles_keep_their_lead_unless_the_rampdown_stopped_at_the_target() {
     assert_eq!(*again.get(), c);
 }
 
+/// Blob NVS du schéma 13 pour `c` : le courant sans la cible de débit, dernier
+/// champ de chaque enregistrement de profil (quatre octets en moins chacun).
+fn v13_blob(c: &Config) -> Vec<u8> {
+    let current = encode_blob(c);
+    let record = (current.len() - 28) / 4;
+    let mut out = current[..24].to_vec();
+    for i in 0..4 {
+        let at = 24 + i * record;
+        out.extend_from_slice(&current[at..at + record - 4]);
+    }
+    out.extend_from_slice(&[0; 4]);
+    put_u16(&mut out, 4, 13);
+    let end = out.len() - 4;
+    let mut hash: u32 = 2_166_136_261;
+    for &b in &out[..end] {
+        hash = (hash ^ u32::from(b)).wrapping_mul(16_777_619);
+    }
+    out[end..].copy_from_slice(&hash.to_le_bytes());
+    out
+}
+
+#[test]
+fn v13_profiles_get_no_target_flow() {
+    let mut c = Config::default();
+    c.revision = 5;
+    c.target_weight_g = 38.0;
+    c.stop_lead_g = 2.0;
+    let c = single(c);
+    let mut store = MemoryConfigStore {
+        a: Some(v13_blob(&c)),
+        ..MemoryConfigStore::default()
+    };
+    let (manager, report) = ConfigManager::init(&mut store);
+    assert!(report.found && report.migrated && !report.normalized);
+    let migrated = manager.get().clone();
+    assert_eq!(migrated.version, CONFIG_SCHEMA_VERSION);
+    assert_eq!(migrated.target_flow_g_s, 0.0);
+    assert!(migrated.profiles().iter().all(|p| p.target_flow_g_s == 0.0));
+    assert_eq!(migrated, c);
+    // Réécrite au schéma courant, puis relue sans migration.
+    assert_eq!(store.writes, 1);
+    let (again, report) = ConfigManager::init(&mut store);
+    assert!(report.found && !report.migrated);
+    assert_eq!(*again.get(), c);
+}
+
+#[test]
+fn target_flow_survives_a_blob_round_trip() {
+    let mut c = Config::default();
+    c.revision = 2;
+    c.target_flow_g_s = 1.3;
+    let c = single(c);
+    let mut store = MemoryConfigStore {
+        a: Some(encode_blob(&c)),
+        ..MemoryConfigStore::default()
+    };
+    let (manager, report) = ConfigManager::init(&mut store);
+    assert!(report.found && !report.migrated);
+    assert_eq!(manager.get().target_flow_g_s, 1.3);
+    assert_eq!(manager.get().active().target_flow_g_s, 1.3);
+}
+
 /// Blob NVS du schéma 12 pour `c` : ses enregistrements de profil sont ceux
-/// du schéma courant ; sa machine porte encore `dim_after_s` (octet 16).
+/// du schéma 13 ; sa machine porte encore `dim_after_s` (octet 16).
 fn v12_blob(c: &Config, dim_after_s: u16) -> Vec<u8> {
-    let mut out = encode_blob(c);
+    let mut out = v13_blob(c);
     out[4..24].fill(0);
     put_u16(&mut out, 4, 12);
     put_u32(&mut out, 8, c.revision);
@@ -651,7 +725,7 @@ fn reset_restores_defaults_with_a_new_revision() {
 
 #[test]
 fn schema_constant() {
-    assert_eq!(CONFIG_SCHEMA_VERSION, 13);
+    assert_eq!(CONFIG_SCHEMA_VERSION, 14);
     let mut store = MemoryConfigStore::default();
     assert!(store.read_slot(Slot::A).is_none());
     assert_eq!(Slot::A.key(), "a");

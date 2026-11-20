@@ -1,21 +1,22 @@
 # Régulation en débit
 
 Ce document garde l'analyse du 31 octobre 2026 sur un mode « flow control »,
-alternative à la régulation en pression actuelle. **Rien n'est codé** :
-David attend la pompe à engrenage ([pompe-engrenage.md](pompe-engrenage.md))
-pour n'avoir qu'une implémentation à écrire et à régler. Les infusions
-citées sont dans [journal-infusions.md](journal-infusions.md).
+alternative à la régulation en pression, et décrit sa mise en œuvre du
+20 novembre 2026 (écran 0.5.10), une fois la pompe à engrenage en service
+([pompe-engrenage.md](pompe-engrenage.md)). Les infusions citées sont dans
+[journal-infusions.md](journal-infusions.md).
 
 ## Décisions
 
 | Sujet | Décision |
 | --- | --- |
-| Quand | Implémentation avec la pompe à engrenage, pas avant |
-| Pompe vibratoire, si un jour | Option **b** : débitmètre en boucle rapide, balance en correction lente de la consigne |
-| Pompe à engrenage | Le débit suit la vitesse : consigne directe, corrigée du glissement (voir plus bas) |
-| Pression | `brew.target_pressure_bar` devient un **plafond** en mode débit |
+| Architecture | **Cascade** : la boucle de débit déplace la consigne du PI de pression existant, entre 1 bar et `brew.target_pressure_bar`, qui devient le plafond |
+| Départ | **À la première goutte** (0,3 g en tasse) ; avant, consigne à la cible pression, montée inchangée, Digmesa ignoré |
+| Mesure | **Filtre complémentaire** : débit balance sur 2 s, plus ce que le Digmesa a vu changer depuis (voir plus bas) |
+| Désactivation | `brew.target_flow_g_s` à 0 : la consigne reste à la cible pression, comportement d'avant 0.5.10 |
+| Sans balance | Pas de première goutte : régulation à la pression seule |
 | Arrêt | Inchangé : poids cible moins `brew.stop_lead_g` |
-| Ramp-down | Supprimé (0.4.25) ; il ne commandait rien, seule l'anticipation d'arrêt est restée |
+| Réglage | Tuile « cible débit » en page 1, à côté de la cible pression ; 0 s'affiche « aucune » |
 
 ## Pourquoi : la galette varie plus que la mouture
 
@@ -63,6 +64,87 @@ Le débit rattrape un écart de galette ou une mouture un peu grosse ; il ne
 remplace pas le réglage du moulin. Une consigne de débit qui fait tomber la
 pression sous ≈ 5 bar dit que la mouture est trop grosse.
 
+## Mise en œuvre (0.5.10)
+
+### Pourquoi en cascade
+
+Le PI de pression est réglé et éprouvé ; la boucle de débit ne fait que
+déplacer sa consigne. Le plafond est une simple borne de cette consigne : il
+n'y a pas deux boucles qui se disputent la pompe, ni d'intégrale qui
+s'emballe dans celle qui n'est pas retenue. À 0, la consigne ne bouge pas.
+
+La consigne tend vers **résistance × débit visé**, la résistance étant lue
+comme pression mesurée / débit en tasse estimé, avec un temps de réponse de
+2 s. Sous 0,3 g/s estimés, la résistance se lit mal : la consigne remonte vers
+le plafond.
+
+### Pourquoi pas le Digmesa seul
+
+Après la première goutte, la galette absorbe encore. Débit amont (ml/s) et en
+tasse (g/s), par tranches de 2 s depuis la goutte :
+
+| Capture | 0–2 s | 2–4 s | 4–6 s | 6–8 s |
+| --- | --- | --- | --- | --- |
+| 20/11 7 h 47 | 3,03 / 1,11 | 1,34 / 1,28 | 1,54 / 1,37 | 1,31 / 1,42 |
+| 18/11 8 h 16 | 2,73 / 0,78 | 4,70 / 1,11 | 3,09 / 1,43 | 1,48 / 1,42 |
+| 17/11 8 h 08 | 3,10 / 0,51 | 4,17 / 1,35 | 2,19 / 1,47 | 1,56 / 1,50 |
+| 16/11 11 h 29 | 4,02 / 1,11 | 1,86 / 1,18 | 2,16 / 1,07 | 1,90 / 1,21 |
+
+La correction de compliance (0,45 ml/bar × pente de pression) ne couvre
+qu'une partie de l'écart : il persiste à 8,5 bar. Le Digmesa seul fait croire
+à une galette très perméable ; en simulation, la consigne tombait à 2,2 à
+2,5 bar sur les galettes du 17 et du 18/11 pour 1,2 g/s visés.
+
+### Filtre complémentaire
+
+```
+débit tasse = débit balance (fenêtre)
+            + débit Digmesa courant − débit Digmesa moyen (même fenêtre)
+```
+
+- **Fenêtre** : 2 s, de 8 points pris toutes les 250 ms dès l'entrée en
+  infusion ; au moins 1 s pour une estimation. Les débits lents se lisent sur
+  des cumuls (poids, volume, pression) : le bruit des gouttes et la résolution
+  de 0,1 g s'y diluent.
+- **Débit Digmesa courant** : sur les 3 dernières impulsions (≈ 1,2 ml,
+  une valeur toutes les ≈ 0,3 s à 1,4 ml/s), datées à la milliseconde par la
+  sensors, et borné par le temps écoulé depuis la dernière : une impulsion qui
+  tarde fait baisser la lecture sans l'attendre.
+- **Compliance** retirée des deux débits Digmesa : 0,45 ml/bar × variation de
+  pression.
+
+La balance donne la valeur juste, eau absorbée comprise ; le Digmesa apporte
+la réactivité entre deux fenêtres.
+
+### Simulation
+
+`firmware/analysis/simulate_flow_control.py` rejoue la résistance des
+infusions faites à la pompe à engrenage, à partir de `261115-214106` (pompe
+remontée le 14/11 ; les captures antérieures sont à la pompe vibratoire), en
+boucle fermée avec un portage de la machine. Le modèle de pompe est optimiste
+à basse pression : les durées de la goutte à 19 g y sont trop courtes de 0,6 à
+4,4 s.
+
+Moyennes sur les 10 captures, temps de réponse de 2 s, 3 impulsions :
+
+| Cible | Écart au débit visé | σ débit | Pression moyenne | σ pompe | Consigne minimale | Plafond atteint |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1,0 g/s | 0,09 g/s | 0,13 g/s | 7,5 bar | 3,6 % | 6,2 bar | 0 % du plateau |
+| 1,2 g/s | 0,12 g/s | 0,12 g/s | 8,1 bar | 2,2 % | 7,0 bar | 11 % |
+| 1,4 g/s | 0,18 g/s | 0,11 g/s | 8,5 bar | 1,5 % | 7,5 bar | 38 % |
+
+- **Le filtre complémentaire supprime l'effondrement** : à 1,2 g/s, la
+  consigne minimale passe de 2,2–2,5 à 4,2–4,9 bar sur les galettes ouvertes
+  du 17 et du 18/11, l'écart-type de pression de 1,1–1,3 à 0,4–0,75 bar.
+- **Biais restant** : sur galette ouverte, le débit finit 5 à 10 % au-dessus
+  de la cible. La balance, lue sur 2 s, a ≈ 1 s de retard sur la galette ;
+  le Digmesa n'en corrige que la partie rapide.
+- **Temps de réponse** : 1 s fait battre la pompe (σ 5,8 %) pour peu de gain ;
+  3 à 4 s n'améliorent plus l'écart. **2 s retenues.** La fenêtre de 2 à
+  5 impulsions change peu ; **3 retenues**.
+- À 1,4 g/s, les galettes lentes (15/11, 16/11 à 15 h, les deux du 19/11)
+  restent au plafond : c'est le cas prévu, la capture le montre.
+
 ## Mesures disponibles
 
 Relevé sur le plateau du 31/10 10 h 16 :
@@ -71,56 +153,3 @@ Relevé sur le plateau du 31/10 10 h 16 :
 | --- | --- | --- |
 | Débitmètre amont (3450 imp/L, ≈ 0,29 ml par impulsion, débit calculé d'un front à l'autre) | 1,63 ml/s, écart-type 0,03 ml/s ; ≈ 4 impulsions/s à 1,2 ml/s | Pendant la montée, il lit 3,5 ml/s quand la tasse reçoit ≈ 1,5 g/s : l'eau remplit la chambre au-dessus de la galette et la galette. Au plateau, tasse / amont = 1,00 à 1,04 |
 | Balance | ± 6 % sur une fenêtre de 2 s | Muette avant la goutte ; retard des gouttes et des jets ; balance perdue possible |
-
-## Pompe vibratoire : option b
-
-Le débit d'une pompe vibratoire dépend fortement de la contre-pression ; il
-faut une boucle fermée, réglée sur de vraies infusions.
-
-- **Boucle rapide** sur le débitmètre amont (ml/s), à la période du PI de
-  pression actuel (200 ms), commande de la pompe en %.
-- **Correction lente** de la consigne de cette boucle par la balance : sur
-  une fenêtre de 2 s, l'écart entre le débit en tasse (g/s) et la consigne
-  ajuste la consigne amont, bornée à ± 20 %. Elle n'agit qu'après la
-  première goutte et une fois la pression stabilisée.
-- Avant la goutte, ou balance perdue : boucle amont seule, consigne
-  amont = consigne en tasse (rapport 1,00 g/ml).
-
-## Pompe à engrenage : consigne directe
-
-La pompe donne 0,1 ml par tour ; la vitesse fixe le débit. Ce n'est pas
-tout à fait gratuit : le **glissement** vaut 0,7 à 1 ml/s à 9 bar, de
-l'ordre du débit visé. Il dépend surtout de la pression.
-
-- Vitesse = (consigne + glissement(pression)) / 0,1 ml, avec la table de
-  glissement relevée à réception (celle de la fiche est dans
-  pompe-engrenage.md).
-- Correction lente par la balance comme ci-dessus, pour absorber l'erreur
-  de la table.
-- Le débitmètre amont reste un contrôle ; il n'est plus nécessaire à la
-  boucle.
-
-## Règles communes
-
-- **Plafond de pression.** La commande appliquée est le minimum de la
-  commande en débit et de celle du PI de pression réglé sur
-  `brew.target_pressure_bar`. Une galette trop fine plafonne à cette
-  pression et coule moins vite que la consigne ; la capture le montre.
-- **Pas de plancher de pression.** Une galette trop perméable coule à la
-  consigne sous basse pression ; c'est un signal de mouture, pas une
-  erreur.
-- **Phases.** Remplissage et pré-infusion inchangés. La régulation en débit
-  commence avec l'infusion ; la consigne monte de la pré-infusion à la
-  valeur visée en ≈ 2 s pour éviter un coup de bélier.
-- **Arrêt** au poids cible moins `brew.stop_lead_g`, comme en pression.
-
-## Réglages prévus
-
-| Clé | Rôle |
-| --- | --- |
-| `brew.control` | `pressure` (actuel) ou `flow` |
-| `brew.target_flow_g_s` | consigne en tasse, g/s ; 0,8 à 2,5, pas de 0,05 |
-| `brew.target_pressure_bar` | consigne en mode `pressure`, plafond en mode `flow` |
-
-Ces clés entreront dans un nouveau schéma de configuration, avec la
-pompe à engrenage.

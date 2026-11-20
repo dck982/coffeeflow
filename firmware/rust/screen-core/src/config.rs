@@ -1,5 +1,5 @@
 //! Configuration utilisateur persistante : valeurs par défaut, validation,
-//! bornes, profils d'infusion, blob NVS (schéma 13) et migrations des
+//! bornes, profils d'infusion, blob NVS (schéma 14) et migrations des
 //! schémas 1 à 12.
 //!
 //! Les calibrations machine ne passent ni par NVS ni par `/config` : elles
@@ -15,7 +15,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 use core::ops::BitOr;
 
-pub const CONFIG_SCHEMA_VERSION: u16 = 13;
+pub const CONFIG_SCHEMA_VERSION: u16 = 14;
 pub const MINIMUM_BREW_TEMPERATURE_C: f32 = 50.0;
 /// 5 °C sous la coupure de sécurité de la chaudière.
 pub const MAXIMUM_BREW_TEMPERATURE_C: f32 = 95.0;
@@ -76,6 +76,8 @@ pub mod bounds {
     pub const PREINFUSION_PUMP_PCT_MAX: u8 = 100;
     /// Avance de l'arrêt de la pompe sur le poids cible, en grammes.
     pub const STOP_LEAD_G: (f32, f32, f32) = (0.0, 20.0, 0.5);
+    /// Débit visé en tasse : 0 (pas de régulation) ou (min, max, pas), en g/s.
+    pub const TARGET_FLOW_G_S: (f32, f32, f32) = (0.5, 3.0, 0.05);
     pub const BREW_PUMP_PCT: (u8, u8, u8) = (super::MINIMUM_BREW_PUMP_PCT, 100, 5);
     /// Pas de 1 % : les essais au banc cherchent le palier entre deux marches.
     pub const PURGE_PUMP_PCT: (u8, u8, u8) = (20, 100, 1);
@@ -120,6 +122,9 @@ pub struct Profile {
     /// Grammes avant le poids cible où la pompe s'arrête : le café qui
     /// continue de couler après l'arrêt finit la tasse.
     pub stop_lead_g: f32,
+    /// Débit visé en tasse après la première goutte, en g/s. 0 : pas de
+    /// régulation au débit, la pression reste à `target_pressure_bar`.
+    pub target_flow_g_s: f32,
 }
 
 impl Profile {
@@ -143,6 +148,7 @@ impl Profile {
         preinfusion_time_s: 0,
         preinfusion_pump_pct: 0,
         stop_lead_g: 0.0,
+        target_flow_g_s: 0.0,
     };
 
     /// Profil dont les réglages sont ceux des champs plats de `c`.
@@ -189,6 +195,7 @@ impl Profile {
         self.preinfusion_time_s = c.preinfusion_time_s;
         self.preinfusion_pump_pct = c.preinfusion_pump_pct;
         self.stop_lead_g = c.stop_lead_g;
+        self.target_flow_g_s = c.target_flow_g_s;
     }
 
     /// Copie les réglages de ce profil dans les champs plats de `c`.
@@ -206,6 +213,7 @@ impl Profile {
         c.preinfusion_time_s = self.preinfusion_time_s;
         c.preinfusion_pump_pct = self.preinfusion_pump_pct;
         c.stop_lead_g = self.stop_lead_g;
+        c.target_flow_g_s = self.target_flow_g_s;
     }
 }
 
@@ -235,7 +243,7 @@ const DEFAULT_PROFILE_NAME: &str = "single espresso";
 const DEFAULT_PROFILE_DOSE_G: f32 = 8.0;
 const DEFAULT_PROFILE_BASKET: &str = "LM1 41 mm";
 
-/// Configuration effective (schéma 13) : la machine et le profil actif. Les
+/// Configuration effective (schéma 14) : la machine et le profil actif. Les
 /// champs plats « profil » (cible, température, remplissage, pré-infusion,
 /// rampe) sont toujours égaux à `profiles[active_profile]` ; toute écriture
 /// acceptée rétablit cet invariant.
@@ -262,6 +270,9 @@ pub struct Config {
     /// Grammes avant le poids cible où la pompe s'arrête : le café qui
     /// continue de couler après l'arrêt finit la tasse.
     pub stop_lead_g: f32,
+    /// Débit visé en tasse après la première goutte, en g/s. 0 : pas de
+    /// régulation au débit, la pression reste à `target_pressure_bar`.
+    pub target_flow_g_s: f32,
     pub brew_pump_pct: u8,
     pub purge_pump_pct: u8,
     pub purge_max_s: u16,
@@ -297,6 +308,7 @@ impl Default for Config {
             preinfusion_time_s: 4,
             preinfusion_pump_pct: 35,
             stop_lead_g: 1.0,
+            target_flow_g_s: 0.0,
             brew_pump_pct: 100,
             purge_pump_pct: 100,
             purge_max_s: 20,
@@ -472,6 +484,9 @@ fn validate_settings(c: &Profile) -> Option<&'static str> {
     if !valid_step(c.stop_lead_g, b::STOP_LEAD_G) {
         return Some("brew.stop_lead_g");
     }
+    if c.target_flow_g_s != 0.0 && !valid_step(c.target_flow_g_s, b::TARGET_FLOW_G_S) {
+        return Some("brew.target_flow_g_s");
+    }
     if !valid_pct(c.brew_pump_pct, b::BREW_PUMP_PCT) {
         return Some("brew.pump_pct");
     }
@@ -531,6 +546,7 @@ profile_field_names!(
     "preinfusion.time_s",
     "preinfusion.pump_pct",
     "brew.stop_lead_g",
+    "brew.target_flow_g_s",
 );
 
 /// Nom d'un champ du profil `index` dans un refus (`profiles[2].name`).
@@ -648,10 +664,10 @@ use Ty::{Bool, F32, U8, U16, U32};
 /// type C.
 type Field = (&'static str, Ty);
 
-// Le schéma 13 ne garde dans la structure que la machine et le choix du
+// Les schémas 13 et 14 ne gardent dans la structure que la machine et le choix du
 // profil ; les réglages d'infusion sont dans les enregistrements de profil
 // qui suivent (voir `PROFILE_FIELDS`).
-const V13: &[Field] = &[
+const V14: &[Field] = &[
     ("version", U16),
     ("revision", U32),
     ("heating_enabled", Bool),
@@ -663,11 +679,36 @@ const V13: &[Field] = &[
     ("profile_count", U8),
 ];
 
-/// Un enregistrement de profil des schémas 12 et 13 : le nom puis le panier
+/// Un enregistrement de profil du schéma 14 : le nom puis le panier
 /// (`PROFILE_TEXT_BYTES` octets chacun, complétés par des zéros), puis ces
 /// champs. Quatre enregistrements suivent la structure de la machine ; ceux
 /// au-delà de `profile_count` sont à zéro.
 const PROFILE_FIELDS: &[Field] = &[
+    ("name_len", U8),
+    ("basket_len", U8),
+    ("brew_pump_pct", U8),
+    ("filling_pump_pct", U8),
+    ("preinfusion_mode", U8),
+    ("preinfusion_pump_pct", U8),
+    ("target_time_s", U16),
+    ("filling_time_s", U16),
+    ("preinfusion_time_s", U16),
+    ("dose_g", F32),
+    ("target_weight_g", F32),
+    ("target_pressure_bar", F32),
+    ("brew_temperature_c", F32),
+    ("brew_preheat_time_s", F32),
+    ("filling_pressure_bar", F32),
+    ("stop_lead_g", F32),
+    ("target_flow_g_s", F32),
+];
+
+// Le schéma 13 : la même structure de machine, des enregistrements de
+// profil sans la cible de débit (également ceux du schéma 12).
+const V13: &[Field] = V14;
+
+/// Un enregistrement de profil des schémas 12 et 13.
+const PROFILE_FIELDS_V13: &[Field] = &[
     ("name_len", U8),
     ("basket_len", U8),
     ("brew_pump_pct", U8),
@@ -995,7 +1036,7 @@ impl Layout {
 
     /// Disposition du schéma courant.
     fn current() -> Self {
-        Self::with_profiles(V13, PROFILE_FIELDS)
+        Self::with_profiles(V14, PROFILE_FIELDS)
     }
 
     fn of(fields: &[Field]) -> Self {
@@ -1122,6 +1163,7 @@ fn profile_value(p: &Profile, name: &str) -> f64 {
         "preinfusion_time_s" => f64::from(p.preinfusion_time_s),
         "preinfusion_pump_pct" => f64::from(p.preinfusion_pump_pct),
         "stop_lead_g" => f64::from(p.stop_lead_g),
+        "target_flow_g_s" => f64::from(p.target_flow_g_s),
         "brew_pump_pct" => f64::from(p.brew_pump_pct),
         _ => 0.0,
     }
@@ -1213,14 +1255,14 @@ fn decode_profile(record: &[u8], profile_fields: &[Field]) -> Option<Profile> {
     Some(profile)
 }
 
-/// Blob NVS du schéma 13 : magie, structure de la machine (avec le
+/// Blob NVS du schéma 14 : magie, structure de la machine (avec le
 /// remplissage du compilateur C, à zéro), quatre enregistrements de profil,
 /// somme de contrôle FNV-1a de tout ce qui précède.
 pub fn encode_blob(config: &Config) -> Vec<u8> {
     let layout = Layout::current();
     let mut out = vec![0u8; layout.blob_size()];
     out[0..4].copy_from_slice(&MAGIC.to_le_bytes());
-    for ((name, ty), offset) in V13.iter().zip(&layout.offsets) {
+    for ((name, ty), offset) in V14.iter().zip(&layout.offsets) {
         write_value(&mut out, 4 + offset, *ty, config_value(config, name));
     }
     let record_size = profile_record_size(PROFILE_FIELDS);
@@ -1235,7 +1277,7 @@ pub fn encode_blob(config: &Config) -> Vec<u8> {
     out
 }
 
-/// Taille du blob du schéma 13, en octets.
+/// Taille du blob du schéma 14, en octets.
 pub fn blob_size() -> usize {
     Layout::current().blob_size()
 }
@@ -1265,6 +1307,7 @@ fn set_profile_field(p: &mut Profile, name: &str, v: f64) {
         "preinfusion_time_s" => p.preinfusion_time_s = v as u16,
         "preinfusion_pump_pct" => p.preinfusion_pump_pct = v as u8,
         "stop_lead_g" => p.stop_lead_g = v as f32,
+        "target_flow_g_s" => p.target_flow_g_s = v as f32,
         "brew_pump_pct" => p.brew_pump_pct = v as u8,
         _ => {}
     }
@@ -1542,10 +1585,10 @@ impl ConfigStore for MemoryConfigStore {
 }
 
 fn read_current(store: &mut dyn ConfigStore, slot: Slot) -> Option<Config> {
-    read_profiled(store, slot, CONFIG_SCHEMA_VERSION, V13, PROFILE_FIELDS)
+    read_profiled(store, slot, CONFIG_SCHEMA_VERSION, V14, PROFILE_FIELDS)
 }
 
-/// Lit un blob à profils (schéma 11, 12 ou courant). Un schéma plus ancien
+/// Lit un blob à profils (schéma 11, 12, 13 ou courant). Un schéma plus ancien
 /// que le courant est converti : `decode_profile` reprend l'avance de
 /// l'ancienne rampe, les champs retirés sont ignorés, et la version devient
 /// la courante.
@@ -1643,9 +1686,12 @@ impl ConfigManager {
 
         let mut require_heating_confirmation = false;
         if !report.found {
-            // Les schémas 11 et 12 ont déjà des profils : chacun est converti.
-            const PROFILED: &[(u16, &[Field], &[Field])] =
-                &[(12, V12, PROFILE_FIELDS), (11, V11, PROFILE_FIELDS_V11)];
+            // Les schémas 11 à 13 ont déjà des profils : chacun est converti.
+            const PROFILED: &[(u16, &[Field], &[Field])] = &[
+                (13, V13, PROFILE_FIELDS_V13),
+                (12, V12, PROFILE_FIELDS_V13),
+                (11, V11, PROFILE_FIELDS_V11),
+            ];
             for &(version, fields, profile_fields) in PROFILED {
                 let a = read_profiled(store, Slot::A, version, fields, profile_fields);
                 let b = read_profiled(store, Slot::B, version, fields, profile_fields);

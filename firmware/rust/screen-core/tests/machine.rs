@@ -18,6 +18,7 @@ fn config() -> Config {
         preinfusion_time_s: 4,
         preinfusion_pump_pct: 35,
         stop_lead_g: 4.0,
+        target_flow_g_s: 0.0,
         brew_pump_pct: 100,
         purge_pump_pct: 100,
         purge_max_s: 20,
@@ -31,6 +32,7 @@ fn input(weight_g: f32, scale_present: bool, pressure_bar: f32) -> Input {
         pressure_bar,
         pressure_valid: false,
         pressure_sample_ms: 0,
+        ..Input::default()
     }
 }
 
@@ -447,4 +449,156 @@ fn stop_and_dismiss() {
     assert!(machine.dismiss());
     assert_eq!(machine.state(), State::Idle);
     assert!(!machine.dismiss());
+}
+
+/// Infusion directe (sans pré-infusion), balance présente, débit visé
+/// `target_flow_g_s`, arrivée en infusion à 2000 ms, déjà sous 8,8 bar : une
+/// montée sans volume Digmesa correspondant fausserait la compliance.
+fn brewing_with_flow_target(target_flow_g_s: f32) -> (Machine, Input) {
+    let mut machine = Machine::new();
+    let mut c = config();
+    c.preinfusion_mode = PreinfusionMode::NONE;
+    c.target_flow_g_s = target_flow_g_s;
+    let mut i = valid(0.0, true, 8.8);
+    assert!(machine.start(1000, &c, &i));
+    tick_sampled(&mut machine, 2000, &mut i);
+    assert_eq!(machine.state(), State::Brew);
+    (machine, i)
+}
+
+/// Plateau stable : pression, débit amont et poids qui suit le débit.
+fn hold_plateau(machine: &mut Machine, i: &mut Input, from_ms: u64, to_ms: u64, flow_ml_s: f32) {
+    let mut now = from_ms;
+    while now <= to_ms {
+        i.flow_ml_s = flow_ml_s;
+        i.flow_valid = true;
+        i.volume_ml += flow_ml_s * 0.1;
+        i.weight_g += flow_ml_s * 0.1;
+        tick_sampled(machine, now, i);
+        now += 100;
+    }
+}
+
+#[test]
+fn flow_target_zero_keeps_the_pressure_target() {
+    let (mut machine, mut i) = brewing_with_flow_target(0.0);
+    i.pressure_bar = 8.8;
+    i.weight_g = 1.0;
+    hold_plateau(&mut machine, &mut i, 2100, 12_000, 2.0);
+    assert!(!machine.flow_control_active());
+    assert_eq!(machine.pressure_setpoint_bar(), 9.0);
+}
+
+#[test]
+fn flow_control_waits_for_the_first_drop() {
+    let (mut machine, mut i) = brewing_with_flow_target(1.2);
+    i.pressure_bar = 5.0;
+    // Le Digmesa compte le remplissage du groupe : 4 ml/s sans goutte.
+    let mut now = 2100;
+    while now <= 4000 {
+        i.flow_ml_s = 4.0;
+        i.flow_valid = true;
+        tick_sampled(&mut machine, now, &mut i);
+        now += 100;
+    }
+    assert!(!machine.flow_control_active());
+    assert_eq!(machine.pressure_setpoint_bar(), 9.0);
+    i.weight_g = 0.3;
+    tick_sampled(&mut machine, 4100, &mut i);
+    assert!(machine.flow_control_active());
+}
+
+#[test]
+fn flow_control_lowers_the_pressure_of_a_permeable_puck() {
+    let (mut machine, mut i) = brewing_with_flow_target(1.2);
+    i.pressure_bar = 8.8;
+    i.weight_g = 0.3;
+    // 1,8 ml/s sous 8,8 bar : 4,9 bar·s/g, 1,2 g/s demandent ≈ 5,9 bar.
+    hold_plateau(&mut machine, &mut i, 2100, 14_000, 1.8);
+    let setpoint = machine.pressure_setpoint_bar();
+    assert!(
+        (setpoint - 8.8 / 1.8 * 1.2).abs() < 0.1,
+        "consigne {setpoint}"
+    );
+}
+
+#[test]
+fn flow_control_never_exceeds_the_pressure_target() {
+    let (mut machine, mut i) = brewing_with_flow_target(1.6);
+    i.pressure_bar = 8.9;
+    i.weight_g = 0.3;
+    // Galette serrée : 1,0 g/s sous 8,9 bar, il faudrait 14 bar.
+    let mut now = 2100;
+    while now <= 12_000 {
+        hold_plateau(&mut machine, &mut i, now, now, 1.0);
+        assert!(machine.pressure_setpoint_bar() <= 9.0);
+        now += 100;
+    }
+    assert!(machine.pressure_setpoint_bar() > 8.99);
+}
+
+#[test]
+fn flow_control_subtracts_the_circuit_compliance() {
+    let (mut machine, mut i) = brewing_with_flow_target(1.2);
+    i.weight_g = 0.3;
+    // Montée de 5 bar/s : 2,25 ml/s compriment le circuit, 1,2 ml/s
+    // traversent la galette, juste le débit visé.
+    let mut now = 2100;
+    i.pressure_bar = 4.0;
+    while now <= 2800 {
+        i.flow_ml_s = 3.45;
+        i.flow_valid = true;
+        tick_sampled(&mut machine, now, &mut i);
+        i.pressure_bar += 0.5;
+        now += 100;
+    }
+    let setpoint = machine.pressure_setpoint_bar();
+    assert!(setpoint > 8.0, "consigne {setpoint}");
+}
+
+#[test]
+fn flow_control_needs_the_scale() {
+    let mut machine = Machine::new();
+    let mut c = config();
+    c.preinfusion_mode = PreinfusionMode::NONE;
+    c.target_flow_g_s = 1.2;
+    let mut i = valid(0.0, false, 1.0);
+    assert!(machine.start(1000, &c, &i));
+    tick_sampled(&mut machine, 2000, &mut i);
+    i.pressure_bar = 8.8;
+    hold_plateau(&mut machine, &mut i, 2100, 12_000, 1.8);
+    assert!(!machine.flow_control_active());
+    assert_eq!(machine.pressure_setpoint_bar(), 9.0);
+}
+
+#[test]
+fn lower_setpoint_lowers_the_pump_command() {
+    let plateau_command = |target_flow_g_s: f32| {
+        let (mut machine, mut i) = brewing_with_flow_target(target_flow_g_s);
+        i.pressure_bar = 8.8;
+        i.weight_g = 0.3;
+        hold_plateau(&mut machine, &mut i, 2100, 8000, 1.8);
+        tick_sampled(&mut machine, 8100, &mut i)
+    };
+    assert!(plateau_command(1.2) < plateau_command(0.0));
+}
+
+#[test]
+fn flow_control_follows_the_scale_while_the_puck_absorbs() {
+    let (mut machine, mut i) = brewing_with_flow_target(1.2);
+    i.pressure_bar = 8.8;
+    i.weight_g = 0.3;
+    // La galette absorbe : 3 ml/s entrent, 1,2 g/s seulement en tasse, le
+    // débit visé. La consigne ne doit pas s'effondrer.
+    let mut now = 2100;
+    while now <= 8000 {
+        i.flow_ml_s = 3.0;
+        i.flow_valid = true;
+        i.volume_ml += 0.3;
+        i.weight_g += 0.12;
+        tick_sampled(&mut machine, now, &mut i);
+        now += 100;
+    }
+    let setpoint = machine.pressure_setpoint_bar();
+    assert!(setpoint > 8.6, "consigne {setpoint}");
 }

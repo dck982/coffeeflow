@@ -245,12 +245,12 @@ const CHOICE_PROFILE: usize = 200;
 
 // L'ordre est celui des six tuiles par page, pas celui du document HTTP.
 const EDITS: [[usize; 6]; 4] = [
-    [0, 2, 10, 4, 9, 13],
+    [0, 2, 10, 9, 4, 14],
     [6, 100, 7, 8, 999, 999],
-    [1, 3, 5, 999, 999, 999],
+    [1, 3, 5, 13, 999, 999],
     [102, 103, 104, 105, 11, 12],
 ];
-const NAMES: [&str; 14] = [
+const NAMES: [&str; 15] = [
     "cible temps",
     "pompe remplissage",
     "cible poids",
@@ -265,12 +265,30 @@ const NAMES: [&str; 14] = [
     "pompe purge",
     "purge max",
     "précharge chauffe",
+    "cible débit",
 ];
-const UNITS: [&str; 14] = [
-    "s", "%", "g", "%", "bar", "%", "bar", "s", "s", "°C", "g", "%", "s", "s",
+const UNITS: [&str; 15] = [
+    "s", "%", "g", "%", "bar", "%", "bar", "s", "s", "°C", "g", "%", "s", "s", "g/s",
 ];
 fn decimal(e: usize) -> bool {
-    matches!(e, 2 | 4 | 6 | 9 | 10 | 13)
+    matches!(e, 2 | 4 | 6 | 9 | 10 | 13 | 14)
+}
+/// Décimales affichées : deux pour le débit (pas de 0,05), une pour les
+/// autres réglages décimaux.
+fn digits(e: usize) -> usize {
+    match e {
+        14 => 2,
+        _ if decimal(e) => 1,
+        _ => 0,
+    }
+}
+/// Valeur d'une tuile : « aucune » pour un débit nul (pas de régulation au
+/// débit). Inter n'a pas le glyphe « ∞ ».
+fn tile_value(c: &Config, e: usize) -> String {
+    if e == 14 && c.target_flow_g_s == 0.0 {
+        return "aucune".into();
+    }
+    number(value(c, e), digits(e), &format!(" {}", UNITS[e]))
 }
 fn value(c: &Config, e: usize) -> f32 {
     match e {
@@ -288,6 +306,7 @@ fn value(c: &Config, e: usize) -> f32 {
         11 => c.purge_pump_pct as f32,
         12 => c.purge_max_s as f32,
         13 => c.brew_preheat_time_s,
+        14 => c.target_flow_g_s,
         _ => 0.0,
     }
 }
@@ -307,6 +326,7 @@ fn set_value(c: &mut Config, e: usize, v: f32) {
         11 => c.purge_pump_pct = v as u8,
         12 => c.purge_max_s = v as u16,
         13 => c.brew_preheat_time_s = v,
+        14 => c.target_flow_g_s = v,
         _ => {}
     }
 }
@@ -374,7 +394,7 @@ impl Presenter {
     }
     fn edit(&mut self, e: usize, c: &Config) {
         self.editor = Some(e);
-        self.editor_value = number(value(c, e), if decimal(e) { 1 } else { 0 }, "");
+        self.editor_value = number(value(c, e), digits(e), "");
         self.editor_error.clear();
         self.editor_fresh = true;
         self.page = 5;
@@ -465,7 +485,7 @@ impl Presenter {
             13 if i < 6 => {
                 let e = EDITS[self.settings_page][i];
                 match e {
-                    0..=13 => self.edit(e, c),
+                    0..=14 => self.edit(e, c),
                     100 => {
                         self.choice = e;
                         self.page = 6;
@@ -1307,17 +1327,7 @@ impl Presenter {
         let mut tiles = Vec::new();
         for &e in &EDITS[self.settings_page] {
             let t = match e {
-                0..=13 => tile(
-                    NAMES[e],
-                    number(
-                        value(c, e),
-                        if decimal(e) { 1 } else { 0 },
-                        &format!(" {}", UNITS[e]),
-                    ),
-                    "",
-                    true,
-                    0,
-                ),
+                0..=14 => tile(NAMES[e], tile_value(c, e), "", true, 0),
                 100 => tile(
                     "critères pré-inf.",
                     match c.preinfusion_mode.0 {

@@ -1,4 +1,4 @@
-//! Document JSON de `/config` (schéma 13) : écriture de la configuration et
+//! Document JSON de `/config` (schéma 14) : écriture de la configuration et
 //! application d'un correctif partiel validé champ par champ.
 
 use alloc::format;
@@ -22,6 +22,7 @@ fn encode_brew(p: &Profile) -> Json {
     let mut brew = Json::object();
     brew.push("target_weight_g", config_decimal(p.target_weight_g));
     brew.push("stop_lead_g", config_decimal(p.stop_lead_g));
+    brew.push("target_flow_g_s", config_decimal(p.target_flow_g_s));
     brew.push_number("target_time_s", f64::from(p.target_time_s));
     brew.push("target_pressure_bar", config_decimal(p.target_pressure_bar));
     brew.push_number("pump_pct", f64::from(p.brew_pump_pct));
@@ -215,6 +216,7 @@ const PROFILE_REQUIRED: &[&str] = &[
     "basket",
     "brew.target_weight_g",
     "brew.stop_lead_g",
+    "brew.target_flow_g_s",
     "brew.target_time_s",
     "brew.target_pressure_bar",
     "brew.pump_pct",
@@ -347,6 +349,7 @@ fn apply_brew_key(key: &str, value: &Json, c: &mut Config) -> Result<(), String>
     match key {
         "target_weight_g" => number_float(value, "brew.target_weight_g", &mut c.target_weight_g),
         "stop_lead_g" => number_float(value, "brew.stop_lead_g", &mut c.stop_lead_g),
+        "target_flow_g_s" => number_float(value, "brew.target_flow_g_s", &mut c.target_flow_g_s),
         "target_time_s" => number_u16(value, "brew.target_time_s", &mut c.target_time_s),
         "target_pressure_bar" => number_float(
             value,

@@ -1,5 +1,6 @@
 //! Logique pure du cycle café : précharge thermique, remplissage,
-//! pré-infusion, infusion régulée en pression et purge.
+//! pré-infusion, infusion régulée en pression (ou au débit après la première
+//! goutte) et purge.
 //! Aucune dépendance au bus ni à l'horloge : le temps est un argument.
 
 use crate::config::{MINIMUM_BREW_PUMP_PCT, PreinfusionMode};
@@ -43,6 +44,9 @@ pub struct Config {
     pub preinfusion_time_s: u16,
     pub preinfusion_pump_pct: u8,
     pub stop_lead_g: f32,
+    /// Débit visé en tasse après la première goutte, g/s ; 0 : régulation à
+    /// `target_pressure_bar` seule.
+    pub target_flow_g_s: f32,
     pub brew_pump_pct: u8,
     pub purge_pump_pct: u8,
     pub purge_max_s: u16,
@@ -62,6 +66,7 @@ impl From<&crate::config::Config> for Config {
             preinfusion_time_s: c.preinfusion_time_s,
             preinfusion_pump_pct: c.preinfusion_pump_pct,
             stop_lead_g: c.stop_lead_g,
+            target_flow_g_s: c.target_flow_g_s,
             brew_pump_pct: c.brew_pump_pct,
             purge_pump_pct: c.purge_pump_pct,
             purge_max_s: c.purge_max_s,
@@ -80,6 +85,13 @@ pub struct Input {
     /// d'infusion calcule une commande à chaque nouvelle mesure, et la pente
     /// se lit entre ces dates.
     pub pressure_sample_ms: u64,
+    /// Débit du Digmesa sur les dernières impulsions, déjà borné par le
+    /// temps écoulé depuis la dernière : une impulsion qui tarde fait baisser
+    /// la lecture sans l'attendre.
+    pub flow_ml_s: f32,
+    pub flow_valid: bool,
+    /// Volume cumulé du Digmesa, pour le rapport tasse / amont.
+    pub volume_ml: f32,
 }
 
 /// Commande de pompe et durée de validité (bail) à envoyer en SET.
@@ -126,6 +138,35 @@ const BREW_PRESSURE_KD_PCT_PER_BAR_PER_SECOND: f32 = 3.0;
 // bruit ; au-delà de cette étendue, les mesures sont trop espacées pour une
 // pente utile.
 const BREW_PRESSURE_SLOPE_MAX_SPAN_MS: u64 = 400;
+// Régulation au débit, en cascade : après la première goutte, elle déplace la
+// consigne du PI de pression entre FLOW_MIN_PRESSURE_BAR et
+// `target_pressure_bar`, qui reste le plafond. Avant la goutte, le Digmesa
+// compte surtout l'eau qui remplit le haut du groupe et la galette : il ne
+// dit rien du débit en tasse.
+const FIRST_DROP_G: f32 = 0.3;
+// Eau qui comprime le circuit, chaudière comprise, par bar de montée. Le
+// Digmesa la compte en amont alors qu'elle n'atteint pas la galette : juste
+// après la goutte, la pression monte encore de plusieurs bar/s.
+const CIRCUIT_COMPLIANCE_ML_PER_BAR: f32 = 0.45;
+// Temps de réponse de la boucle de débit. Le débit suit un changement de
+// pompe en ≈ 1 s (compliance × résistance de la galette et de la fuite
+// interne) et sa mesure arrive en retard d'une demi-fenêtre d'impulsions.
+const FLOW_CONTROL_TIME_CONSTANT_S: f32 = 2.0;
+const FLOW_MIN_PRESSURE_BAR: f32 = 1.0;
+// En dessous, la résistance P/Q se lit trop mal pour être suivie.
+const FLOW_MIN_MEASURED_G_S: f32 = 0.3;
+// Débit en tasse estimé par filtre complémentaire : la balance donne la
+// valeur sur une fenêtre de 2 s, le Digmesa ce qui a changé depuis. Après la
+// goutte, la galette absorbe encore : le Digmesa compte 2 à 4 fois le débit
+// en tasse pendant 2 à 6 s (17 et 18/11), et jusqu'à la fin quand elle reste
+// mal mouillée (0,64 g/ml le 16/11). Pris seul, il ferait croire à une galette
+// très perméable et effondrerait la consigne. Les deux débits lents se lisent
+// sur des cumuls (poids, volume, pression) : le bruit des gouttes et la
+// résolution de 0,1 g s'y diluent.
+const CUP_FLOW_WINDOW_MS: u64 = 2000;
+const CUP_FLOW_MIN_WINDOW_MS: u64 = 1000;
+const CUP_FLOW_ANCHOR_PERIOD_MS: u64 = 250;
+const CUP_FLOW_ANCHORS: usize = (CUP_FLOW_WINDOW_MS / CUP_FLOW_ANCHOR_PERIOD_MS) as usize;
 
 /// Machine d'état du cycle.
 #[derive(Debug, Clone)]
@@ -160,6 +201,18 @@ pub struct Machine {
     brew_pressure_derivative_active: bool,
     /// Date de la dernière mesure prise en compte par le PI.
     last_brew_pressure_sample_ms: u64,
+    /// Consigne courante du PI de pression : `target_pressure_bar`, ou moins
+    /// quand la régulation au débit la déplace.
+    pressure_setpoint_bar: f32,
+    /// Première goutte vue (0 : pas encore), date sur l'horloge de `tick`.
+    first_drop_ms: u64,
+    /// Dernière pente de pression connue, bar/s, pour la compliance.
+    pressure_slope_bar_s: f32,
+    last_flow_control_ms: u64,
+    /// (date, poids, volume, pression) toutes les 250 ms sur 2 s pendant
+    /// l'infusion, le plus récent en dernier.
+    cup_flow_anchors: [(u64, f32, f32, f32); CUP_FLOW_ANCHORS],
+    cup_flow_anchor_len: usize,
 }
 
 impl Default for Machine {
@@ -195,6 +248,12 @@ impl Machine {
             brew_pressure_history_len: 0,
             brew_pressure_derivative_active: false,
             last_brew_pressure_sample_ms: 0,
+            pressure_setpoint_bar: 0.0,
+            first_drop_ms: 0,
+            pressure_slope_bar_s: 0.0,
+            last_flow_control_ms: 0,
+            cup_flow_anchors: [(0, 0.0, 0.0, 0.0); CUP_FLOW_ANCHORS],
+            cup_flow_anchor_len: 0,
         }
     }
 
@@ -228,6 +287,25 @@ impl Machine {
     /// Poids en tasse, compté depuis le début du cycle, qui arrête la pompe.
     pub fn stop_weight_g(&self) -> f32 {
         self.config.target_weight_g - self.config.stop_lead_g
+    }
+
+    /// Consigne du PI de pression pendant l'infusion, 0 en dehors.
+    pub fn pressure_setpoint_bar(&self) -> f32 {
+        if self.state == State::Brew {
+            self.pressure_setpoint_bar
+        } else {
+            0.0
+        }
+    }
+
+    /// La régulation au débit tient la consigne de pression : réglée, et
+    /// première goutte vue pendant l'infusion.
+    pub fn flow_control_active(&self) -> bool {
+        self.state == State::Brew && self.flow_control_enabled() && self.first_drop_ms != 0
+    }
+
+    fn flow_control_enabled(&self) -> bool {
+        self.config.target_flow_g_s > 0.0 && self.weight_goal
     }
 
     pub fn target_time_s(&self) -> u16 {
@@ -374,6 +452,72 @@ impl Machine {
         self.brew_pressure_history_len = 0;
         self.brew_pressure_derivative_active = true;
         self.last_brew_pressure_sample_ms = 0;
+        self.pressure_setpoint_bar = self.config.target_pressure_bar;
+        self.first_drop_ms = 0;
+        self.pressure_slope_bar_s = 0.0;
+        self.last_flow_control_ms = now_ms;
+        self.cup_flow_anchor_len = 0;
+    }
+
+    fn record_cup_flow_anchor(&mut self, now_ms: u64, input: &Input) {
+        let due = self.cup_flow_anchor_len == 0
+            || now_ms.wrapping_sub(self.cup_flow_anchors[self.cup_flow_anchor_len - 1].0)
+                >= CUP_FLOW_ANCHOR_PERIOD_MS;
+        if !due || !input.pressure_valid {
+            return;
+        }
+        let anchor = (now_ms, input.weight_g, input.volume_ml, input.pressure_bar);
+        if self.cup_flow_anchor_len == CUP_FLOW_ANCHORS {
+            self.cup_flow_anchors.copy_within(1.., 0);
+            self.cup_flow_anchors[CUP_FLOW_ANCHORS - 1] = anchor;
+        } else {
+            self.cup_flow_anchors[self.cup_flow_anchor_len] = anchor;
+            self.cup_flow_anchor_len += 1;
+        }
+    }
+
+    /// Débit en tasse, g/s : celui de la balance sur la fenêtre, plus l'écart
+    /// entre le débit Digmesa courant et sa moyenne sur la même fenêtre, les
+    /// deux corrigés de l'eau qui comprime le circuit. `None` tant que la
+    /// fenêtre est trop courte.
+    fn cup_flow_g_s(&self, now_ms: u64, input: &Input) -> Option<f32> {
+        if self.cup_flow_anchor_len == 0 {
+            return None;
+        }
+        let (t0, w0, v0, p0) = self.cup_flow_anchors[0];
+        let span_ms = now_ms.wrapping_sub(t0);
+        if span_ms < CUP_FLOW_MIN_WINDOW_MS {
+            return None;
+        }
+        let span_s = span_ms as f32 / 1000.0;
+        let compliance = CIRCUIT_COMPLIANCE_ML_PER_BAR;
+        let scale_g_s = (input.weight_g - w0) / span_s;
+        let digmesa_mean_ml_s =
+            (input.volume_ml - v0 - compliance * (input.pressure_bar - p0)) / span_s;
+        let digmesa_now_ml_s = input.flow_ml_s - compliance * self.pressure_slope_bar_s;
+        Some((scale_g_s + digmesa_now_ml_s - digmesa_mean_ml_s).max(0.0))
+    }
+
+    /// Déplace la consigne de pression vers résistance × débit visé, la
+    /// résistance étant lue comme pression / débit en tasse estimé.
+    fn update_flow_control(&mut self, now_ms: u64, input: &Input) {
+        let dt_s = now_ms.wrapping_sub(self.last_flow_control_ms) as f32 / 1000.0;
+        self.last_flow_control_ms = now_ms;
+        if !input.flow_valid || !input.pressure_valid {
+            return;
+        }
+        let Some(cup_g_s) = self.cup_flow_g_s(now_ms, input) else {
+            return;
+        };
+        // Une galette qui ne coule presque plus remonte vers le plafond.
+        let wanted_bar = if cup_g_s < FLOW_MIN_MEASURED_G_S {
+            self.config.target_pressure_bar
+        } else {
+            (input.pressure_bar / cup_g_s * self.config.target_flow_g_s)
+                .clamp(FLOW_MIN_PRESSURE_BAR, self.config.target_pressure_bar)
+        };
+        let gain = (dt_s / FLOW_CONTROL_TIME_CONSTANT_S).min(1.0);
+        self.pressure_setpoint_bar += (wanted_bar - self.pressure_setpoint_bar) * gain;
     }
 
     /// Range une nouvelle mesure et renvoie la pente en bar/s entre la plus
@@ -519,6 +663,19 @@ impl Machine {
             self.last_brew_pressure_sample_ms = input.pressure_sample_ms;
             pressure_slope_bar_s =
                 self.record_brew_pressure(input.pressure_sample_ms, input.pressure_bar);
+            if let Some(slope) = pressure_slope_bar_s {
+                self.pressure_slope_bar_s = slope;
+            }
+        }
+        if self.state == State::Brew && self.flow_control_enabled() {
+            self.record_cup_flow_anchor(now_ms, input);
+            if self.first_drop_ms == 0 && input.weight_g - self.starting_weight_g >= FIRST_DROP_G {
+                self.first_drop_ms = now_ms;
+                self.last_flow_control_ms = now_ms;
+            }
+            if self.first_drop_ms != 0 {
+                self.update_flow_control(now_ms, input);
+            }
         }
         if self.state == State::Brew && self.brew_ramp_active {
             let target_pct = self.target_pump_pct();
@@ -527,12 +684,12 @@ impl Machine {
             let requested_pct = u64::from(self.brew_ramp_start_pct)
                 + completed_steps * u64::from(BREW_RAMP_STEP_PCT);
             self.brew_pump_pct = requested_pct.min(u64::from(target_pct)) as u8;
-            let pressure_error_bar = self.config.target_pressure_bar - input.pressure_bar;
+            let pressure_error_bar = self.pressure_setpoint_bar - input.pressure_bar;
             let minimum_bumpless_command_pct = f32::from(MINIMUM_BREW_PUMP_PCT)
                 + BREW_PRESSURE_KP_PCT_PER_BAR * pressure_error_bar;
             let pressure_control_ready = input.pressure_valid
                 && input.pressure_bar
-                    >= self.config.target_pressure_bar * BREW_PRESSURE_ACTIVATION_FRACTION
+                    >= self.pressure_setpoint_bar * BREW_PRESSURE_ACTIVATION_FRACTION
                 && f32::from(self.brew_pump_pct) >= minimum_bumpless_command_pct;
             if pressure_control_ready {
                 // Une galette restrictive peut approcher la cible avant la fin
@@ -554,7 +711,7 @@ impl Machine {
                 .wrapping_sub(self.last_brew_pressure_control_ms)
                 .min(BREW_PRESSURE_MAX_INTEGRATION_PERIOD_MS);
             self.last_brew_pressure_control_ms = now_ms;
-            let error_bar = self.config.target_pressure_bar - input.pressure_bar;
+            let error_bar = self.pressure_setpoint_bar - input.pressure_bar;
             let pump_floor = f32::from(MINIMUM_BREW_PUMP_PCT);
             let pump_ceiling = f32::from(self.target_pump_pct());
             if self.brew_pressure_control_active
@@ -570,7 +727,7 @@ impl Machine {
 
             if !self.brew_pressure_control_active
                 && input.pressure_bar
-                    >= self.config.target_pressure_bar * BREW_PRESSURE_ACTIVATION_FRACTION
+                    >= self.pressure_setpoint_bar * BREW_PRESSURE_ACTIVATION_FRACTION
             {
                 // Initialiser I pour que P + I reproduise la commande
                 // courante. Le terme dérivé, lui, s'applique dès cette

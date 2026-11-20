@@ -208,13 +208,15 @@ colonnes ; une tuile numérique ouvre le pavé, une tuile de choix ouvre l'écra
 de choix.
 
 1. **Cibles** : cible temps, cible poids, anticipation d'arrêt (grammes avant
-   la cible où la pompe s'arrête), cible pression, cible chaudière, précharge
-   chauffe.
+   la cible où la pompe s'arrête), cible chaudière, cible pression, cible
+   débit. La tuile « cible débit » affiche « aucune » à 0 (pas de régulation
+   au débit, la pression reste à la cible pression), sinon la valeur à deux
+   décimales en g/s ; le pavé accepte 0, ou 0,50 à 3,00 par pas de 0,05.
 2. **Remplissage et pré-infusion** : pression remplissage, critères pré-inf.
    (choix), durée remplissage, échéance pré-inf. Deux emplacements restent
    vides.
-3. **Pompes** : pompe remplissage, pompe pré-inf., pompe infusion. Trois
-   emplacements restent vides.
+3. **Pompes** : pompe remplissage, pompe pré-inf., pompe infusion, précharge
+   chauffe. Deux emplacements restent vides.
 4. **Machine** : réinitialiser réseau (demande confirmation), calibrations
    (indication « depuis /config », non modifiable à l'écran), réinitialiser LCD
    (redémarre l'affichage), veille (« automatique », non modifiable), pompe

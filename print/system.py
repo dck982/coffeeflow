@@ -1286,26 +1286,29 @@ def scale_layout():
         shoulder_thickness=grille_outer.top - measured("scale_tole_paroi_hauteur"),
         skirt_x1=-measured("scale_tole_epaisseur") - 1.0,
         shoulder_x0=-measured("scale_tole_epaisseur") - 1.0 - 2.0,
-        # The rear wall is vertical at y_rear and bears on the machine's west
-        # rubber bumper. East, where the bumper was removed for the cable, a
-        # tower rises from the floor's underside behind the wall and carries
-        # the TPU cap that meets the back of the mouth instead.
+        # The rear is a 45° slope across the mouth's width, falling toward
+        # the user from a land `slope_land` deep at the rails' level, where
+        # the outer grille lies, over a vertical return `slope_return` tall
+        # at y_rear. Under it the tray is open: the cable comes out of the
+        # back of the mouth and bends down at 45° with room to spare.
+        slope_land=3.5, slope_return=3.0,
+        # Under each machine bumper a brace `bumper_tower_width` wide fills
+        # the space under the slope from the bed, its rear face at y_rear.
+        # West, that face bears on the machine's rubber bumper. East, where
+        # the bumper was removed for the cable, the brace stands 14 mm west
+        # of the hole, leaving the cable's way east clear, and a tower behind
+        # it carries the TPU cap that meets the back of the mouth.
         bumper_west=(centre_x - bumper_hole_offset, measured("scale_taquet_z")),
-        bumper_x=centre_x + bumper_hole_offset + 14.0,
+        bumper_x=centre_x + bumper_hole_offset - 14.0,
         bumper_tower_width=10.0, bumper_tower_top=measured("scale_taquet_z") + 5.0,
         bumper_tower_length=5.5, bumper_cap=2.5,
-        # Under the purge outlet (centred in X), one 45° face falling toward
-        # `ramp_heading` degrees south of west: the burst runs off alongside
-        # the chimney, with the longest run before a side wall, which it
-        # meets at a slant. The crest is `ramp_crest_offset` from the
-        # outlet's axis, `ramp_crest_top` high, under the outer grille; behind
-        # it the ramp is filled flat at that height to the rear wall, so no
-        # pocket is left to clean. Solid from the floor. Along the crest it
-        # runs from the rear wall to `ramp_reach` past the outlet, where a
-        # vertical face closes it.
+        # Under the purge outlet (centred in X), a ridge splits the burst:
+        # from the land's edge two faces fall at 45°, `splitter_heading`
+        # degrees either side of due south, and meet along a ridge running
+        # south over the slope, so the water leaves it south-west and
+        # south-east and passes either side of the chimney.
         purge=(centre_x, measured("scale_purge_y")),
-        ramp_heading=45.0, ramp_crest_offset=8.0,
-        ramp_crest_top=grille_outer.top - grille_outer.thickness - 2.0, ramp_reach=20.0,
+        splitter_heading=45.0,
     )
 
     grille_outer.front_wall_bottom = tray.underside

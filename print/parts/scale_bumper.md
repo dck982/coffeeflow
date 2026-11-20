@@ -13,12 +13,12 @@ Checks: clean
 
 ## What it is
 
-The east rear stop of the scale tray: a TPU hat pushed over the 10 mm tower that stands behind the tray's rear wall, in place of the machine's right rubber bumper (its hole now takes the scale cable). An end plate and three walls (top and both sides); the side under the tower is open, since the tower comes down to the tray's underside. Modelled standalone in print orientation: end plate on the bed, walls up, opening along X, the tower's top toward +Y, its open underside at Y 0. Bambu TPU 90A.
+The east rear stop of the scale tray: a TPU hat pushed over the 10 mm tower that stands behind the tray's east brace, 14 mm west of the cable hole, in place of the machine's right rubber bumper (its hole now takes the scale cable). An end plate and three walls (top and both sides); the side under the tower is open, since the tower comes down to the tray's underside. Modelled standalone in print orientation: end plate on the bed, walls up, opening along X, the tower's top toward +Y, its open underside at Y 0. Bambu TPU 90A.
 
 ## Design notes
 
 - Opening 9.8 wide (`grip` 0.2 under the 10 mm tower: the side walls squeeze it, the TPU takes it up) and 17 tall (the tower's height, Z 20 to 37: the top wall rests on it without squeeze), 5.5 deep (the tower's length). Walls 1.5, end plate 2.5 (`bumper_cap`): 12.8 x 18.5 x 8. The thicker plate gives some give and leaves about 1.5 mm to thin it later, reprinting only the hat, if the east stop must move back (owner, 2026-11-19).
-- On the tray, the end plate stands at Y -28.5 to -31, against the back of the mouth; the walls' rim meets the rear wall's outer face at -23. West face at X 160.5, 7.5 mm clear of the cable hole (153).
+- On the tray, the end plate stands at Y -28.5 to -31, against the back of the mouth; the walls' rim reaches the brace's rear face at -23. X 132.5 to 145.5: the east face stands 7.5 mm west of the cable hole (153), which leaves the cable's way east clear.
 - `scale_assembly` places it on the tower (plate toward the back of the mouth, open side down).
 - Polish: 0.8 on the open end's outer rim. 1.0 left a 0.98 mm section at the 1.5 mm wall's tip on the former round cap. The end plate is the bed face, the inside and the open underside stay sharp.
 
@@ -35,3 +35,4 @@ The east rear stop of the scale tray: a TPU hat pushed over the 10 mm tower that
 - 2026-11-16 — Card only: the peg now grows out of the tray's sloping rear; fit numbers rechecked, geometry unchanged.
 - 2026-11-18 — Hat over a 10 mm square tower instead of a cup over a Ø10 peg: end plate and three walls, open underneath.
 - 2026-11-19 — End plate 1.5 → 2.5, bore 6.5 → 5.5 (the tower is 1 mm shorter); still ends at Y -31.
+- 2026-11-20 — Moves with the tray's east tower to 14 mm west of the cable hole (X 167 -> 139); the hat is unchanged.

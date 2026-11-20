@@ -22,11 +22,13 @@ FRONT_LIP_CLEARANCE = 1.0
 # small figure is enough.
 SCREW_CLEARANCE = 0.3
 
-# Least distance from the purge outlet's axis to the ramp's crest and foot,
-# for the outlet's bore and the uncertainty on where it is; and least air
-# between the crest and the outer grille's underside.
-RAMP_JET_MARGIN = 5.0
-RAMP_GRILLE_CLEARANCE = 1.0
+# Least distance, along the slope, from the purge outlet's axis to the land's
+# edge and to the slope's foot, for the outlet's bore and the uncertainty on
+# where it is.
+JET_MARGIN = 5.0
+# Far enough from the ridge's origin for the splitter's faces to reach the
+# floor and both side walls.
+SPLITTER_REACH = 200.0
 
 # Printed floor on the bed, the tray grows upward.
 PRINT_UP = Vector(0.0, 0.0, 1.0)
@@ -57,25 +59,80 @@ def _wide_x(tray, plate_width):
     return tray.side_play, plate_width - tray.side_play
 
 
-def _purge_ramp(tray):
-    """Under the purge outlet, a solid 45° face falling toward ramp_heading
-    from a crest beside the outlet's axis; behind the crest the ramp is flat
-    at the crest's height up to the rear wall, so no pocket is left between
-    them. Drawn falling west around the outlet's axis, the crest along Y,
-    then turned so the fall heads ramp_heading south of west. It stands half
-    a floor down into the floor and is cut half a wall into the rear wall to
-    fuse with both."""
-    floor_top = tray.underside + tray.floor
-    crest_u = tray.ramp_crest_offset
-    foot_u = crest_u - (tray.ramp_crest_top - floor_top)
-    sunk = floor_top - tray.floor / 2.0
-    # Far enough, across and along the crest, to reach the rear wall wherever it is.
-    far = tray.ramp_reach + 2.0 * (crest_u - foot_u + tray.purge[1] - tray.y_rear)
-    profile = ((foot_u, floor_top), (crest_u, tray.ramp_crest_top), (far, tray.ramp_crest_top),
-               (far, sunk), (foot_u, sunk))
-    wedge = _profile_along_y(profile, -far, tray.ramp_reach)
-    placed = Pos(*tray.purge, 0) * (Rot(0, 0, -tray.ramp_heading) * wedge)
-    return placed & _block(-1000, 1000, tray.y_rear + tray.wall / 2.0, 1000, sunk, tray.ramp_crest_top)
+def _floor_top(tray):
+    return tray.underside + tray.floor
+
+
+def _land_edge_y(tray):
+    """Y where the slope's land at the rails' level ends and its top face starts falling."""
+    return tray.y_rear + tray.slope_land
+
+
+def _slope_foot_y(tray):
+    """Y where the slope's top face meets the floor's top."""
+    return _land_edge_y(tray) + tray.rail_top - _floor_top(tray)
+
+
+def _slope_outer_foot_y(tray):
+    """Y where the slope's outer face, falling at 45° from the return's foot, meets the bed."""
+    return tray.y_rear + tray.rail_top - tray.slope_return - tray.underside
+
+
+def _rear_slope(tray):
+    """The rear across the mouth's width: a vertical return at y_rear, the
+    land at the rails' level the outer grille lies on, then the top face
+    falling at 45° to the floor; the outer face falls at 45° from the
+    return's foot to the bed, in front of the top face's foot."""
+    floor_top = _floor_top(tray)
+    return_foot = tray.rail_top - tray.slope_return
+    foot = _slope_foot_y(tray)
+    section = Polygon((tray.y_rear, return_foot), (tray.y_rear, tray.rail_top),
+                      (_land_edge_y(tray), tray.rail_top), (foot, floor_top),
+                      (foot, tray.underside), (_slope_outer_foot_y(tray), tray.underside), align=None)
+    return _section_prism(section, tray.x0, tray.x1)
+
+
+def _under_slope(tray):
+    """Everything under the slope's outer face, from y_rear forward, across
+    the mouth's width and down past the bed: the cable's room."""
+    below = tray.underside - 1.0
+    return_foot = tray.rail_top - tray.slope_return
+    section = Polygon((tray.y_rear, below), (tray.y_rear, return_foot),
+                      (tray.y_rear + return_foot - below, below), align=None)
+    return _section_prism(section, tray.x0 - 1.0, tray.x1 + 1.0)
+
+
+def _bumper_braces(tray):
+    """Under each bumper, the room under the slope filled from the bed,
+    bumper_tower_width wide: its rear face at y_rear meets the bumper."""
+    half = tray.bumper_tower_width / 2.0
+    above_bed = _block(-1000, 1000, -1000, 1000, tray.underside, tray.rail_top)
+    return sum((_under_slope(tray) & above_bed & _block(x - half, x + half, -1000, 1000, -1000, 1000)
+                for x in (tray.bumper_west[0], tray.bumper_x)), start=Compound([]))
+
+
+def _below_falling_plane(origin, heading):
+    """The space under a plane through `origin` falling at 45° toward
+    `heading` degrees east of due south (+Y), SPLITTER_REACH around it.
+    Drawn falling toward +X, then turned."""
+    reach = SPLITTER_REACH
+    wedge = _profile_along_y(((-reach, reach), (reach, -reach), (-reach, -reach)), -reach, reach)
+    return Pos(*origin) * (Rot(0, 0, 90.0 - heading) * wedge)
+
+
+def _purge_splitter(tray):
+    """Under the purge outlet, a ridge standing on the slope: two faces
+    falling at 45°, splitter_heading either side of due south, from the
+    land's edge at the outlet's X. They meet along a ridge that falls more
+    gently than the slope, so the ridge rises out of it toward the user and
+    runs out on the floor. Sunk half a floor into the floor; nothing of it
+    under the slope's outer face."""
+    origin = (tray.purge[0], _land_edge_y(tray), tray.rail_top)
+    roof = (_below_falling_plane(origin, tray.splitter_heading)
+            & _below_falling_plane(origin, -tray.splitter_heading))
+    sunk = _floor_top(tray) - tray.floor / 2.0
+    tub = _block(tray.x0 + tray.wall, tray.x1 - tray.wall, _land_edge_y(tray), 1000, sunk, tray.rail_top)
+    return roof & tub - _under_slope(tray)
 
 
 def _envelope(tray, plate_width):
@@ -111,7 +168,7 @@ def _wide_cavity_profile(tray, plate_width):
 
 def _cavity(tray, plate_width):
     """The tub's inside, open above the rim between the rails' walls."""
-    floor_top = tray.underside + tray.floor
+    floor_top = _floor_top(tray)
     above_rim = tray.rim_top + 2.0 * tray.wall
     narrow = _block(tray.x0 + tray.wall, tray.x1 - tray.wall, tray.y_rear + tray.wall,
                     tray.y_front - tray.wall, floor_top, above_rim)
@@ -202,7 +259,7 @@ def _kerb_radius(tray):
 
 def _window_and_kerb(tray):
     """The round kerb standing on the floor and the window cut through floor and kerb."""
-    floor_top = tray.underside + tray.floor
+    floor_top = _floor_top(tray)
     kerb = Pos(0, 0, floor_top) * extrude(scale_circle(_kerb_radius(tray)), tray.kerb_top - floor_top)
     window = Pos(0, 0, tray.underside) * extrude(
         scale_circle(tray.window_diameter / 2.0), tray.kerb_top - tray.underside)
@@ -215,9 +272,9 @@ def _bumper_tower_x(tray):
 
 
 def _bumper_tower(tray):
-    """East rear stop: a tower behind the rear wall, from the bed up, that
+    """East rear stop: a tower behind the east brace, from the bed up, that
     carries the TPU cap against the back of the mouth. It runs half a wall
-    into the rear wall to fuse with it."""
+    into the brace to fuse with it."""
     return _block(*_bumper_tower_x(tray), tray.y_rear - tray.bumper_tower_length,
                   tray.y_rear + tray.wall / 2.0, tray.underside, tray.bumper_tower_top)
 
@@ -231,7 +288,8 @@ def build_tray(layout):
     body += _rails(tray, layout.centre_x, envelope) + _shoulders(tray, layout.centre_x)
     body -= _rail_notches(tray)
     body += _corner_plugs(tray, layout.centre_x) + _cheeks(tray, layout.centre_x)
-    body += _bumper_tower(tray) + _purge_ramp(tray)
+    body = body - _under_slope(tray) + _rear_slope(tray)
+    body += _bumper_braces(tray) + _bumper_tower(tray) + _purge_splitter(tray)
     kerb, window = _window_and_kerb(tray)
     return body + kerb - window
 
@@ -287,31 +345,36 @@ def _refuse_misfit(layout):
     if cap_end < -measured("scale_bouche_profondeur"):
         reject(f"the east cap ends at Y {cap_end}, past the back of the mouth: "
                "shorten the tower")
-    _refuse_ramp_off_jet(layout)
+    _refuse_slope_inside_out(layout)
+    _refuse_splitter_off_jet(layout)
     _refuse_sleeve_off_floor(layout)
 
 
-def _refuse_ramp_off_jet(layout):
-    """The purge outlet's axis must fall on the ramp's face, clear of its
-    crest and foot, and the crest must stay under the outer grille."""
+def _refuse_slope_inside_out(layout):
+    """The slope's outer face must reach the bed behind the top face's foot."""
     tray = layout.tray
-    floor_top = tray.underside + tray.floor
-    rise = tray.ramp_crest_top - floor_top
-    if tray.ramp_crest_offset < RAMP_JET_MARGIN or rise - tray.ramp_crest_offset < RAMP_JET_MARGIN:
-        reject(f"the purge outlet's axis falls {tray.ramp_crest_offset} mm from the ramp's crest and "
-               f"{rise - tray.ramp_crest_offset} from its foot: keep {RAMP_JET_MARGIN} or more to both")
-    if tray.ramp_crest_top > tray.rail_top - RAMP_GRILLE_CLEARANCE:
-        reject(f"ramp crest at Z {tray.ramp_crest_top} comes within {RAMP_GRILLE_CLEARANCE} mm of the "
-               f"outer grille's underside ({tray.rail_top})")
+    if _slope_outer_foot_y(tray) > _slope_foot_y(tray):
+        reject(f"the slope's outer face reaches the bed at Y {_slope_outer_foot_y(tray)}, in front of "
+               f"its top face's foot ({_slope_foot_y(tray)}): lengthen the land or shorten the return")
+
+
+def _refuse_splitter_off_jet(layout):
+    """The purge outlet's axis must fall on the slope, JET_MARGIN or more
+    from the land's edge, where the ridge starts, and from the slope's foot."""
+    tray = layout.tray
+    outlet_y = tray.purge[1]
+    if outlet_y - _land_edge_y(tray) < JET_MARGIN or _slope_foot_y(tray) - outlet_y < JET_MARGIN:
+        reject(f"the purge outlet's axis (Y {outlet_y}) falls within {JET_MARGIN} mm of the land's "
+               f"edge ({_land_edge_y(tray)}) or the slope's foot ({_slope_foot_y(tray)})")
 
 
 def _refuse_sleeve_off_floor(layout):
     """The chimney's sleeve over the kerb must stand on the flat floor,
-    clear of the rear slope and of the side walls."""
+    clear of the slope, the splitter and the side walls."""
     tray = layout.tray
     reach = _kerb_radius(tray) + layout.chimney.wall
     axis_x, axis_y = layout.axis
-    flat_rear = _purge_ramp(tray).bounding_box().max.Y
+    flat_rear = max(_slope_foot_y(tray), _purge_splitter(tray).bounding_box().max.Y)
     inner_x0, inner_x1 = tray.x0 + tray.wall, tray.x1 - tray.wall
     if axis_y - reach < flat_rear or axis_x - reach < inner_x0 or axis_x + reach > inner_x1:
         reject(f"the chimney's sleeve (radius {reach} on the axis) leaves the floor's flat "
@@ -336,9 +399,8 @@ def _chamfer_faces_down_in_print(edge, faces):
 
 
 def _acute(edge, faces):
-    """True where the two faces meet at under 90° of material, like the rear
-    rim, where the slope's inner face reaches the rim at 45°: a chamfer there
-    leaves a sliver thinner than the knife it was meant to blunt."""
+    """True where the two faces meet at under 90° of material: a chamfer
+    there leaves a sliver thinner than the knife it was meant to blunt."""
     point = edge.center()
     return faces[0].normal_at(point).dot(faces[1].normal_at(point)) < -1e-6
 
@@ -397,7 +459,7 @@ def _polish_edges(body, tray, plate_width):
 @part
 def scale_tray(edge_chamfer=1.0, draft=False):
     """
-    Drip tray of the scale: one flat floor over the scale, a vertical rear wall, a ramp sending the purge west, rails for the outer grille.
+    Drip tray of the scale: one flat floor over the scale, a 45° rear slope open underneath for the cable, a ridge splitting the purge either side of the chimney, rails for the outer grille.
 
     edge_chamfer: size of the 45° chamfer on the exposed outer edges
     """

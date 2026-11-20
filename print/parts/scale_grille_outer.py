@@ -4,14 +4,12 @@ from system import AMIN, CMIN, scale_flip, scale_frame, scale_layout
 
 CUTOUT_CORNER_CHAMFER = 5.0
 
-DRAIN_HOLE = 8.0
-DRAIN_WEB = 3.5
-# Solid plate kept along the rails and the rear edge, and around the other openings.
+# Solid plate kept along the rails, and around the openings.
 RAIL_BORDER = 6.0
-# Along the tray's front wall: 0.5 under RAIL_BORDER, which lets the row
-# 69 mm in front of the tower axis in.
+# Along the tray's front wall's inner face.
 FRONT_BORDER = 5.5
 OPENING_BORDER = 4.0
+PULL_HOLE = 19.5
 
 
 def _block(x0, x1, y0, y1, z0, z1):
@@ -28,31 +26,38 @@ def _outline(layout):
             tray.y_rear, grille.front_wall_y1)
 
 
-def _drain_grid(layout):
-    """Columns and rows of the drain hole grid: symmetric about the tray's
-    centre line, rows lined up on the tower axis, kept off the rails, the
-    rear edge and the front wall."""
+def _cutout_box(layout):
+    """(x0, x1, y0, y1) of the cup grille's cut-out."""
+    grille = layout.grille_outer
+    axis_x, axis_y = layout.axis
+    return (axis_x - grille.cutout_width / 2.0, axis_x + grille.cutout_width / 2.0,
+            axis_y - grille.cutout_length / 2.0, axis_y + grille.cutout_length / 2.0)
+
+
+def _slot_zones(layout):
+    """The three bands of solid plate the slots cut, each from its support to
+    the cut-out: west and east from the rails, front from the tray's front
+    wall. Returns (west, east, front) as (x0, x1, y0, y1)."""
     tray = layout.tray
-    x0, x1, y0, _ = _outline(layout)
-    half = DRAIN_HOLE / 2.0
-    pitch = DRAIN_HOLE + DRAIN_WEB
-    x_min, x_max = x0 + RAIL_BORDER + half, x1 - RAIL_BORDER - half
-    y_min = y0 + RAIL_BORDER + half
-    y_max = tray.y_front - tray.wall - FRONT_BORDER - half
-    columns = [layout.centre_x + k * pitch for k in range(-20, 21)
-               if x_min <= layout.centre_x + k * pitch <= x_max]
-    rows = [layout.axis[1] + k * pitch for k in range(-20, 21)
-            if y_min <= layout.axis[1] + k * pitch <= y_max]
-    return columns, rows
+    x0, x1, _, _ = _outline(layout)
+    cx0, cx1, cy0, cy1 = _cutout_box(layout)
+    front_limit = tray.y_front - tray.wall - FRONT_BORDER
+    # Behind the machine face the plate is under the mouth's top, where
+    # nothing drips but the purge, which has its own opening.
+    west = (x0 + RAIL_BORDER, cx0 - OPENING_BORDER, 0.0, front_limit)
+    east = (cx1 + OPENING_BORDER, x1 - RAIL_BORDER, 0.0, front_limit)
+    front = (cx0, cx1, cy1 + OPENING_BORDER, front_limit)
+    return west, east, front
 
 
 def _pull_hole_box(layout):
-    """(x0, x1, y0, y1) of the square pull hole in the front-right corner: it
-    takes the place of the grid's last two columns by its last two rows, so
-    its edges line up with the drain holes around it."""
-    columns, rows = _drain_grid(layout)
-    half = DRAIN_HOLE / 2.0
-    return columns[-2] - half, columns[-1] + half, rows[-2] - half, rows[-1] + half
+    """(x0, x1, y0, y1) of the square pull hole, centred in the front-right
+    corner between the east and front bands."""
+    _, east, front = _slot_zones(layout)
+    centre_x = (east[0] + east[1]) / 2.0
+    centre_y = (front[2] + front[3]) / 2.0
+    half = PULL_HOLE / 2.0
+    return centre_x - half, centre_x + half, centre_y - half, centre_y + half
 
 
 def _plate_with_front_wall(layout):
@@ -94,40 +99,58 @@ def _openings(layout):
     return cutout + purge + pull
 
 
-def _drain_hole_centres(layout):
-    """Centres of the whole drain holes on the grid, each kept clear of the
-    other openings; the pull hole takes four of the grid's places."""
-    grille = layout.grille_outer
-    half = DRAIN_HOLE / 2.0
+def _slot_centres(first, last, origin, pitch, slot_width):
+    """Centre lines on a grid lined up on `origin`, whose slots stay within
+    first..last."""
+    half = slot_width / 2.0
+    steps = range(-40, 41)
+    return [origin + k * pitch for k in steps
+            if first + half <= origin + k * pitch <= last - half]
+
+
+def _slots(layout, slot_width, slot_web):
+    """Drain slots, each running from its band's support toward the cut-out,
+    so the webs between them span the same way the plate bends. Rows lined
+    up on the tower axis in the side bands, columns on it in the front band.
+    Returned as (centre_x, centre_y, length, along_y)."""
     axis_x, axis_y = layout.axis
-    cutout_reach_x = grille.cutout_width / 2.0 + OPENING_BORDER + half
-    cutout_reach_y = grille.cutout_length / 2.0 + OPENING_BORDER + half
-    purge_reach = grille.purge_diameter / 2.0 + OPENING_BORDER
-    px0, px1, py0, py1 = _pull_hole_box(layout)
-
-    def clear(x, y):
-        # Behind the machine face the plate is under the mouth's top, where
-        # nothing drips but the purge, which has its own opening.
-        if y - half < 0.0:
-            return False
-        if abs(x - axis_x) < cutout_reach_x and abs(y - axis_y) < cutout_reach_y:
-            return False
-        if px0 < x < px1 and py0 < y < py1:
-            return False
-        # Nearest point of the hole's square to the purge opening's centre.
-        near_x = min(max(layout.centre_x, x - half), x + half)
-        near_y = min(max(grille.purge_y, y - half), y + half)
-        return (near_x - layout.centre_x) ** 2 + (near_y - grille.purge_y) ** 2 >= purge_reach ** 2
-
-    columns, rows = _drain_grid(layout)
-    return [(x, y) for x in columns for y in rows if clear(x, y)]
+    pitch = slot_width + slot_web
+    west, east, front = _slot_zones(layout)
+    _, _, pull_y0, _ = _pull_hole_box(layout)
+    slots = []
+    for x0, x1, y0, y1 in (west, (east[0], east[1], east[2], pull_y0 - OPENING_BORDER)):
+        slots += [((x0 + x1) / 2.0, y, x1 - x0, False)
+                  for y in _slot_centres(y0, y1, axis_y, pitch, slot_width)]
+    x0, x1, y0, y1 = front
+    slots += [(x, (y0 + y1) / 2.0, y1 - y0, True)
+              for x in _slot_centres(x0, x1, axis_x, pitch, slot_width)]
+    return slots
 
 
-def _drain_holes(layout, centres):
+def _slot_cutters(layout, slots, slot_width):
     grille = layout.grille_outer
     underside = grille.top - grille.thickness
-    hole = Box(DRAIN_HOLE, DRAIN_HOLE, grille.thickness, align=CMIN)
-    return Compound([Pos(x, y, underside) * hole for x, y in centres])
+    cutters = [Pos(x, y, underside) * Rot(0, 0, 90.0 if along_y else 0.0)
+               * extrude(SlotOverall(length, slot_width), amount=grille.thickness)
+               for x, y, length, along_y in slots]
+    return Compound(cutters)
+
+
+def _chamfer_cutout_top(body, layout, size):
+    """Chamfer the cut-out's top edges, facing the cup grille's chamfered
+    underside: their straight faces no longer face each other, and the gap
+    at the top opens to 2 mm plus the chamfer, against water bridging."""
+    grille = layout.grille_outer
+    cx0, cx1, cy0, cy1 = _cutout_box(layout)
+    eps = 1e-3
+
+    def on_cutout_top(edge):
+        box = edge.bounding_box()
+        return (abs(box.min.Z - grille.top) < eps and abs(box.max.Z - grille.top) < eps
+                and box.min.X > cx0 - eps and box.max.X < cx1 + eps
+                and box.min.Y > cy0 - eps and box.max.Y < cy1 + eps)
+
+    return chamfer([edge for edge in body.edges() if on_cutout_top(edge)], size)
 
 
 def _polish_edges(body, layout):
@@ -163,15 +186,20 @@ def _polish_edges(body, layout):
 
 
 @part
-def scale_grille_outer(edge_chamfer=1.0, draft=False):
+def scale_grille_outer(edge_chamfer=1.0, cutout_edge_chamfer=1.0, slot_width=3.0, slot_web=4.0,
+                       draft=False):
     """
     Outer grille: a plate on the tray's rails with a cut-out for the cup grille and a front wall down to the tray's underside.
 
     edge_chamfer: size of the chamfer on the outline and the front wall's front edges
+    cutout_edge_chamfer: size of the chamfer on the cut-out's top edges, facing the cup grille
+    slot_width: width of the drain slots
+    slot_web: solid plate left between two drain slots
     """
     layout = scale_layout()
-    centres = _drain_hole_centres(layout)
-    body = _plate_with_front_wall(layout) + _lugs(layout) - _openings(layout) - _drain_holes(layout, centres)
+    body = _plate_with_front_wall(layout) + _lugs(layout) - _openings(layout)
+    body = _chamfer_cutout_top(body, layout, cutout_edge_chamfer)
+    body = body - _slot_cutters(layout, _slots(layout, slot_width, slot_web), slot_width)
     if not draft:
         body = polish(body, _polish_edges(body, layout), edge_chamfer)
     return scale_flip(scale_frame(body))

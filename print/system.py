@@ -1197,7 +1197,9 @@ def scale_layout():
                                    drip_ring_bottom=43.0,
                                    finger_hole_diameter=16.0, finger_hole_border=4.0)
     cutout_gap = 2.0
-    grille_outer = SimpleNamespace(top=48.5, thickness=2.5,
+    # 3 mm thick for stiffness; its top, and the tray's rim with it, stays
+    # 2 mm under the mouth's ceiling so the tray goes in easily.
+    grille_outer = SimpleNamespace(top=49.0, thickness=3.0,
                                    cutout_width=grille_inner.width + 2.0 * cutout_gap,
                                    cutout_length=grille_inner.length + 2.0 * cutout_gap,
                                    purge_diameter=16.0, purge_y=-8.0,
@@ -1269,14 +1271,19 @@ def scale_layout():
         # 0.5 mm to the machine face, the most the tray can travel past home:
         # the bumper gives 0.2 mm under a normal push and up to 1 mm under a
         # hard one, which the flanges stop at 0.5. The plug's underside that
-        # can then come over the screws stays above them.
-        corner_y0=0.5, corner_platform=1.6,
+        # can then come over the screws stays above them. The platform comes
+        # down 0.1 below the flanges' underside at corner_y0, so the flanges'
+        # rear ends rest on it.
+        corner_y0=0.5,
+        corner_platform=grille_outer.top - measured("scale_tole_paroi_hauteur") + 0.1,
         # The shoulders bridge the plate's side walls and a skirt comes down
         # outside each wall to the floor's underside, hiding it: the flange
         # prints as a bridge between two walls instead of an overhang. The
         # skirt is open at the machine's end so the tray slides over the walls,
         # closed at the user's end by the cheeks.
-        shoulder_underside=measured("scale_tole_paroi_hauteur"), shoulder_thickness=1.5,
+        # The flange's top is flush with the rim.
+        shoulder_underside=measured("scale_tole_paroi_hauteur"),
+        shoulder_thickness=grille_outer.top - measured("scale_tole_paroi_hauteur"),
         skirt_x1=-measured("scale_tole_epaisseur") - 1.0,
         shoulder_x0=-measured("scale_tole_epaisseur") - 1.0 - 2.0,
         # The rear wall is vertical at y_rear and bears on the machine's west

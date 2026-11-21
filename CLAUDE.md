@@ -1,11 +1,11 @@
 # coffeetool
 
-L'écran répond en HTTP sur `192.168.2.196`. Le token vient de 1Password par
+L'écran répond en HTTP sur `192.168.2.58` (DNS `profitec.home`). Le token vient de 1Password par
 `op run`, qui le passe seulement à l'environnement de coffeetool et masque
 toute apparition du token dans la sortie. Depuis la racine du dépôt :
 
 ```sh
-COFFEEFLOW_IP=192.168.2.196 \
+COFFEEFLOW_IP=192.168.2.58 \
 COFFEEFLOW_HTTP_TOKEN=op://Private/CoffeeFlow/token \
 op run -- firmware/rust/target/release/coffeetool <commande> …
 ```

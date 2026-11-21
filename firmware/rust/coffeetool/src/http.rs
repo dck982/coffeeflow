@@ -38,7 +38,7 @@ impl Connection {
         }
     }
 
-    /// Adresse de l'écran, sans schéma ni `/` final (`192.168.2.196[:port]`).
+    /// Adresse de l'écran, sans schéma ni `/` final (`192.168.2.58[:port]`).
     pub fn host(&self) -> Result<String> {
         let ip = self
             .ip

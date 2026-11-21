@@ -1410,3 +1410,87 @@ def scale_flip(solid):
     down. Applying it twice gives the part back, which is how the assembly
     puts a flipped part in place."""
     return Rot(180, 0, 0) * solid
+
+
+# Outer grille: its openings, shared by the printed grille and the sheet one.
+
+SCALE_GRILLE_OUTER_CUTOUT_CHAMFER = 5.0
+
+# Solid plate kept along the rails, and around the openings.
+_SCALE_GRILLE_OUTER_RAIL_BORDER = 6.0
+# Along the tray's front wall's inner face.
+_SCALE_GRILLE_OUTER_FRONT_BORDER = 5.5
+_SCALE_GRILLE_OUTER_OPENING_BORDER = 4.0
+_SCALE_GRILLE_OUTER_PULL_HOLE = 19.5
+
+
+def scale_grille_outer_outline(layout):
+    """Plate extent in the machine frame: (x0, x1, y0, y1).
+
+    The rear edge lies over the tray's rear wall, flush with its outer face;
+    the front edge is the front wall's outer face."""
+    tray, grille = layout.tray, layout.grille_outer
+    return (tray.guide_x0 + grille.play, tray.guide_x1 - grille.play,
+            tray.y_rear, grille.front_wall_y1)
+
+
+def scale_grille_outer_cutout(layout):
+    """(x0, x1, y0, y1) of the cup grille's cut-out."""
+    grille = layout.grille_outer
+    axis_x, axis_y = layout.axis
+    return (axis_x - grille.cutout_width / 2.0, axis_x + grille.cutout_width / 2.0,
+            axis_y - grille.cutout_length / 2.0, axis_y + grille.cutout_length / 2.0)
+
+
+def _scale_grille_outer_slot_zones(layout):
+    """The three bands of solid plate the slots cut, each from its support to
+    the cut-out: west and east from the rails, front from the tray's front
+    wall. Returns (west, east, front) as (x0, x1, y0, y1)."""
+    tray = layout.tray
+    x0, x1, _, _ = scale_grille_outer_outline(layout)
+    cx0, cx1, cy0, cy1 = scale_grille_outer_cutout(layout)
+    front_limit = tray.y_front - tray.wall - _SCALE_GRILLE_OUTER_FRONT_BORDER
+    # Behind the machine face the plate is under the mouth's top, where
+    # nothing drips but the purge, which has its own opening.
+    west = (x0 + _SCALE_GRILLE_OUTER_RAIL_BORDER, cx0 - _SCALE_GRILLE_OUTER_OPENING_BORDER, 0.0, front_limit)
+    east = (cx1 + _SCALE_GRILLE_OUTER_OPENING_BORDER, x1 - _SCALE_GRILLE_OUTER_RAIL_BORDER, 0.0, front_limit)
+    front = (cx0, cx1, cy1 + _SCALE_GRILLE_OUTER_OPENING_BORDER, front_limit)
+    return west, east, front
+
+
+def scale_grille_outer_pull_hole(layout):
+    """(x0, x1, y0, y1) of the square pull hole, centred in the front-right
+    corner between the east and front bands."""
+    _, east, front = _scale_grille_outer_slot_zones(layout)
+    centre_x = (east[0] + east[1]) / 2.0
+    centre_y = (front[2] + front[3]) / 2.0
+    half = _SCALE_GRILLE_OUTER_PULL_HOLE / 2.0
+    return centre_x - half, centre_x + half, centre_y - half, centre_y + half
+
+
+def _scale_grille_outer_slot_centres(first, last, origin, pitch, slot_width):
+    """Centre lines on a grid lined up on `origin`, whose slots stay within
+    first..last."""
+    half = slot_width / 2.0
+    steps = range(-40, 41)
+    return [origin + k * pitch for k in steps
+            if first + half <= origin + k * pitch <= last - half]
+
+
+def scale_grille_outer_slots(layout, slot_width, slot_web):
+    """Drain slots, each running from its band's support toward the cut-out,
+    so the webs between them span the same way the plate bends. Rows lined
+    up on the tower axis in the side bands, columns on it in the front band.
+    Returned as (centre_x, centre_y, length, along_y)."""
+    axis_x, axis_y = layout.axis
+    pitch = slot_width + slot_web
+    west, east, front = _scale_grille_outer_slot_zones(layout)
+    _, _, pull_y0, _ = scale_grille_outer_pull_hole(layout)
+    slots = []
+    for x0, x1, y0, y1 in (west, (east[0], east[1], east[2], pull_y0 - _SCALE_GRILLE_OUTER_OPENING_BORDER)):
+        slots += [((x0 + x1) / 2.0, y, x1 - x0, False)
+                  for y in _scale_grille_outer_slot_centres(y0, y1, axis_y, pitch, slot_width)]
+    x0, x1, y0, y1 = front
+    slots += [(x, (y0 + y1) / 2.0, y1 - y0, True)
+              for x in _scale_grille_outer_slot_centres(x0, x1, axis_x, pitch, slot_width)]
+    return slots

@@ -387,7 +387,7 @@ These settle the former open points. Values are the modelling defaults; each is 
 
 ### Sheet-metal grilles (JLCCNC, checked 2026-11-17)
 
-Not started: the grilles are printed for now. This records what was found so the question does not need a new search.
+The grilles are printed for now. This records what was found so the question does not need a new search. A first STEP for a test order, the outer grille in 1 mm sheet with its one fold and without lugs, rails unchanged, is `scale_grille_outer_sheet` (2026-11-21).
 
 **What JLCCNC's sheet-metal service offers** (their capability and materials pages, 2026-11-17):
 
@@ -397,10 +397,24 @@ Not started: the grilles are printed for now. This records what was found so the
 - Fasteners ([fastening methods article](https://jlccnc.com/blog/sheet-metal-fastening-methods-fasteners)): self-clinching studs, clinch nuts, rivet nuts, weld studs and blind rivets. The article gives no stud catalogue, sheet thickness or edge distance; JLCCNC says it checks the fastener type, hole size, edge distance and installation order at the quote, so those come from the order review and from PEM's datasheet. Its comparative figures put a self-clinching stud at 4 000–7 000 N in tension, far beyond anything a cup grille sees. Tapping screws in thin sheet and rivets are ruled out by the article itself (threads that do not last, joints that cannot be serviced), and it confirms that welding thin sheet warps it.
 - Press-brake bends are straight lines only. Rolling or curving a strip is not in the online offer.
 
+**The order form, as tried on 2026-11-21** with `scale_grille_outer_sheet`:
+
+- Upload the STEP. The viewer reads it back: for that part 19 224 mm³, 42 549 mm², 27.00 × 168.00 × 168.40 mm, the fold recognised. These are the figures nurb gives.
+- Material: aluminium, stainless steel (304 or 201) or steel alloy. Choose 304.
+- Finish, optional: powder coating (several colours, matte or glossy), brushing (parts up to 1000 × 360 mm), silkscreen, laser marking. For a grille under the cups, brushed 304 is the choice. Powder coating chips under cups and hot water, and it is not food contact.
+- Threads and tapped holes: a drawing (PDF, DWG, DXF, JPG or PNG) checked by a person. Nothing to send for a grille without them. PEM studs, as on the inner grille, would go through the same route.
+- "Submit request": the quote comes back by e-mail in 3 to 4 h on working days. No price is shown before that.
+
 **Inner grille: 304 plate with PEM studs, the rest printed (owner, 2026-11-17).**
 
 - A flat 304 plate, laser cut: the 86 × 94 outline, the slots and the finger holes. The slots (pitch 5.5) and webs stay wider than the sheet, which is what laser cutting needs.
-- Flush-head PEM studs clinched into its underside. 304 sheet takes the studs made for stainless (PEM FHS, hardened 400-series), not the standard ones: name them in the order. The top face stays flat.
+- Flush-head PEM studs, pressed in from the top face: the head sinks flush into the top and the threaded shank stands out under the plate. The stud must be harder than the sheet, so not every flush-head stud suits 304 sheet (PEM FH bulletin, read 2026-11-21):
+  - FHS (300-series stainless) is for steel or aluminium sheet up to HRB 70. It is too soft for 304 sheet. This document named it by mistake until 2026-11-21.
+  - FH4 (400-series) installs in 304, but PEM rules it out for anything exposed to corrosion or above 149 °C. Hot water and coffee rule it out here.
+  - FHP (precipitation-hardened stainless, for stainless sheet up to HRB 92, "foodservice" in PEM's words) is the one. FHP-M3: sheet 1 to 2.4 mm, hole Ø3.0 +0.08 (that, not 3.3, is what the STEP carries), head Ø4.6 flush, at least 5.6 mm from the hole's centre to any edge (slots and finger holes included), unthreaded up to 2.1 mm under the head, lengths 6 / 8 / 10 / 12 / 15 / 18 / 20 / 25 (the last figure of the reference, e.g. FHP-M3-8). The attached part takes holes up to Ø3.3.
+  - On the top face the head stays visible as a flush disc with PEM's small dimple. Underneath, FH4/FHP press against an anvil with a raised ring, which leaves a ring mark around the shank.
+  - JLCCNC publishes no hardware catalogue. Give the reference and the side in a PDF drawing ("threads and tapped holes" in the form), e.g. "3× PEM FHP-M3-8, insert from the top face, head flush, no substitution with FHS / FH4", and repeat it in the order notes. If they only have equivalents (FHS-type clones are the common ones in China), the quote has to say so before ordering.
+  - Finish order: ask in the request. If the studs go in after brushing, the heads keep their own finish, as small discs in the brushed face. If they go in before, the heads are brushed with the sheet, but the shanks stand out under the sheet as it is brushed.
 - A printed PETG part under it carries the seat boss with the strong magnets and the round drip ring, held by nuts on the studs. No glue, no weld, and it comes apart for cleaning.
 - Rejected: welding the drip ring under the plate. The ring needs a rolled strip that the online offer does not make, and the weld bead on a 1.5 mm sheet would mark or warp the face the cup stands on. A rectangular skirt would avoid the rolling (three press-brake bends and a seam) but not the weld under the cup face; it would also be a 4.5 mm band, very short for a press brake, and a rectangle around the round ring takes back the band of slots it frees (decision 8). Machining the whole grille from a 304 block is possible at JLCCNC but far dearer.
 - Mass of the plate alone, about 6 400 mm² of metal at 7.9 g/cm³: 51 g at 1.0 mm, 76 g at 1.5, 102 g at 2.0. With 1.5 mm and the printed part, about 130 g on the cell, against about 72 g for the all-PETG grille, tower and adapter. With a 200 g cup and 100 g of coffee the cell then carries about 430 g, well inside the 1 kg cell; the tare takes out the fixed part.
@@ -411,6 +425,29 @@ Not started: the grilles are printed for now. This records what was found so the
 - The front wall is a single fold along the front edge, which one press-brake bend makes; its inner radius would meet the tray's square front wall top edge. The clip round the front lip that briefly replaced it (2026-11-18), two walls and a solid fill, is gone. The lugs under the side edges would need a printed part or PEM studs.
 - If the sheet is thinner than 3 mm, the outer grille's top drops below Z 49.0 unless the rails rise by the difference.
 - Mass, about 18 600 mm² of metal with the former apron: about 150 g at 1.0 mm, 220 g at 1.5. It rests on the tray, not on the cell.
+
+### Materials beyond PETG (discussed 2026-11-21)
+
+Nothing is ordered yet. The PETG prototypes settle the design first. What the owner wants from another material is durability: no mould and real watertightness, which FDM's layer lines cannot guarantee. Acetone vapour smoothing of ASA is ruled out (owner).
+
+**Grilles: 304 stainless, once the design is settled.** The outer grille is a 1 mm sheet with one fold, `scale_grille_outer_sheet`, quoted through JLCCNC's form (above). The inner grille is a flat 1 mm sheet with PEM FHP-M3 studs. The drip ring, the seat and the magnets go on a printed part screwed under it: the ring cannot be made in sheet.
+
+**Tray: JLC3DP MJF PA12S-HP, dyed black, is the lead (75.32 USD, 2026-11-21).** The tray sees about 100 ml at over 70 °C for 2 to 3 minutes. The floor's stress under water is about 0.1 to 0.8 MPa, the order of the HDT test load (0.45 MPa): above its HDT the floor would creep, cycle after cycle, toward the scale 1.3 mm below and onto the load path. The material therefore needs an HDT well above 80 °C.
+
+| Option | HDT at 0.45 MPa | Verdict |
+|---|---|---|
+| PETG (FDM, current) | ~70 °C | marginal on heat, layer lines |
+| ASA (FDM, P2S) | ~95 °C | better on heat, same layer lines, warps on a 203 mm floor |
+| SLA, JLC Black Resin / Swiss3D Standard | 54–70 °C | ruled out: too low |
+| SLA, JLC Temp Resin (38.92 USD) | 101 °C | possible, but brittle and faint yellow, darkening with heat |
+| MJF PA12, Swiss3D | 145 °C | grey, rough (Ra ~5–10 µm); vapour smoothing on offer but 339 CHF |
+| **MJF PA12S, JLC3DP, dyed black** | **175 °C** | **watertight as printed at 2.5 mm walls (published pressure tests to 10 bar), about twice as smooth as PA12 (Ra ~3–5 µm), still grainier than a moulded part; elongation 12 % (XY), 6 % (Z)** |
+
+Before ordering in MJF: the tolerance is ±0.3 mm up to 100 mm, then ±0.4 % (±0.8 over the tray's width). The wall clearances (0.5 per wall) still fit. The rails' notches (0.3 play round the outer grille's lugs) may close up: widen them to about 0.5 for an MJF print. On delivery, fill the tray to the overflow and leave it overnight on paper towel to check that it is watertight.
+
+**Tray in 304 sheet: not ruled out, much more work.** A bent tray is only watertight with welded corners: the two front corners and both sides of the 45° slope. In sheet it would have one width, the mouth's 177 mm, with printed "rail + wing" parts bridging to the plate walls (about −45 cm³). Those parts would be held by PEM FHP studs pressed in from inside, above the highest water level, with nuts in hex pockets. The window's kerb would become a TPU grommet gripping the sheet edge (as La Marzocco's), and the purge splitter a separate 304 part. The plastic wings carry the tray easily (about 1 kg in all, bearing flat on the plate walls). Only metal-on-metal contact must be avoided, as it made version 1 rattle.
+
+**Set aside: a shallow tray draining at once into a 304 catch tray.** The scale and the plate holes limit the catch tray to its L. Raised to Z 33, it would hold about 330 cm³ against 567 today, and it would have to be emptied daily from under the tray.
 
 ### Flat floor (adopted 2026-11-17)
 

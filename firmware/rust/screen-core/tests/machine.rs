@@ -514,7 +514,9 @@ fn flow_control_lowers_the_pressure_of_a_permeable_puck() {
     i.pressure_bar = 8.8;
     i.weight_g = 0.3;
     // 1,8 ml/s sous 8,8 bar : 4,9 bar·s/g, 1,2 g/s demandent ≈ 5,9 bar.
-    hold_plateau(&mut machine, &mut i, 2100, 14_000, 1.8);
+    // L'échelon de 9 à 5,9 bar fait passer la consigne sous la cible avant
+    // qu'elle s'y pose, ≈ 17 s après la goutte, avant les 32 g d'arrêt.
+    hold_plateau(&mut machine, &mut i, 2100, 19_000, 1.8);
     let setpoint = machine.pressure_setpoint_bar();
     assert!(
         (setpoint - 8.8 / 1.8 * 1.2).abs() < 0.1,
@@ -601,4 +603,32 @@ fn flow_control_follows_the_scale_while_the_puck_absorbs() {
     }
     let setpoint = machine.pressure_setpoint_bar();
     assert!(setpoint > 8.6, "consigne {setpoint}");
+}
+
+#[test]
+fn flow_control_tracks_a_puck_that_opens() {
+    let (mut machine, mut i) = brewing_with_flow_target(1.2);
+    i.weight_g = 0.3;
+    // La pression rejoint la consigne en 0,5 s et la galette s'ouvre : sa
+    // résistance baisse de 0,1 bar·s/g par seconde, la pression voulue de
+    // 0,12 bar/s. Un premier ordre de 2 s resterait 0,24 bar au-dessus. Le
+    // Digmesa compte aussi l'eau qui comprime le circuit.
+    let mut now = 2100;
+    let mut resistance = 5.0;
+    i.pressure_bar = 6.0;
+    while now <= 20_000 {
+        let previous_bar = i.pressure_bar;
+        i.pressure_bar += (machine.pressure_setpoint_bar() - i.pressure_bar) * 0.2;
+        let puck_g_s = i.pressure_bar / resistance;
+        i.flow_ml_s = puck_g_s + 0.45 * (i.pressure_bar - previous_bar) / 0.1;
+        i.flow_valid = true;
+        i.volume_ml += i.flow_ml_s * 0.1;
+        i.weight_g += puck_g_s * 0.1;
+        tick_sampled(&mut machine, now, &mut i);
+        resistance -= 0.01;
+        now += 100;
+    }
+    let wanted = resistance * 1.2;
+    let setpoint = machine.pressure_setpoint_bar();
+    assert!((setpoint - wanted).abs() < 0.1, "consigne {setpoint}, voulue {wanted}");
 }

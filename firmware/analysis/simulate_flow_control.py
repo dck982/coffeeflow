@@ -6,7 +6,7 @@
 
 Portage de la cascade de ``Machine::tick`` (screen-core/src/machine.rs) sur le
 PI de pression : première goutte à 0,3 g, débit tasse par filtre complémentaire
-(balance sur 2 s + écart Digmesa courant / moyen, compliance retirée ;
+(balance sur 1,5 s + écart Digmesa courant / moyen, compliance retirée ;
 ``--estimator ratio`` rejoue l'ancien rapport tasse / Digmesa), consigne de pression = pression / débit tasse × débit visé, bornée à
 [1 bar, target_pressure]. Cible 0 = régulation désactivée = PI de pression seul.
 
@@ -98,6 +98,13 @@ class Tuning:
     first_drop_g: float = 0.3
     compliance_ml_per_bar: float = 0.45
     time_constant_s: float = 2.0
+    # Anticipation de la pente : constante de temps de l'estimateur de pente
+    # de la pression voulue (0 = pas d'anticipation, filtre du premier ordre).
+    rate_time_constant_s: float = 6.0
+    max_rate_bar_s: float = 2.0
+    # La pente ne s'apprend que si la consigne est à moins de cet écart de la
+    # pression voulue (0 = toujours) : un échelon ne la lance pas.
+    rate_gate_bar: float = 0.0
     min_pressure_bar: float = 1.0
     min_measured_g_s: float = 0.3
     cup_ratio_settle_ms: int = 3000
@@ -112,7 +119,7 @@ class Tuning:
     # « complementary » : filtre complémentaire balance + Digmesa (machine.rs
     # actuel) ; « ratio » : ancien rapport tasse / Digmesa, gardé pour comparer.
     estimator: str = "complementary"
-    cup_flow_window_ms: int = 2000
+    cup_flow_window_ms: int = 1500
     cup_flow_min_window_ms: int = 1000
     cup_flow_anchor_period_ms: int = 250
 
@@ -175,6 +182,7 @@ class Machine:
         self.derivative_active = True
         self.last_sample_ms = 0
         self.setpoint_bar = config.target_pressure_bar
+        self.setpoint_rate_bar_s = 0.0
         self.first_drop_ms = 0
         self.slope_bar_s = 0.0
         self.last_flow_control_ms = now_ms
@@ -257,8 +265,20 @@ class Machine:
         else:
             wanted_bar = clamp(inp.pressure_bar / cup_g_s * c.target_flow_g_s,
                                t.min_pressure_bar, c.target_pressure_bar)
-        gain = min(dt_s / t.time_constant_s, 1.0)
-        self.setpoint_bar += (wanted_bar - self.setpoint_bar) * gain
+        error_bar = wanted_bar - self.setpoint_bar
+        if t.rate_time_constant_s > 0.0 and (t.rate_gate_bar <= 0.0 or abs(error_bar) < t.rate_gate_bar):
+            # Filtre du second ordre : la pente suit celle de la pression
+            # voulue, ce qui annule le retard d'un premier ordre sur une rampe.
+            self.setpoint_rate_bar_s = clamp(
+                self.setpoint_rate_bar_s
+                + error_bar * dt_s / (t.time_constant_s * t.rate_time_constant_s),
+                -t.max_rate_bar_s, t.max_rate_bar_s)
+        step = error_bar * min(dt_s / t.time_constant_s, 1.0) + self.setpoint_rate_bar_s * dt_s
+        self.setpoint_bar = clamp(self.setpoint_bar + step, t.min_pressure_bar, c.target_pressure_bar)
+        at_bound = (self.setpoint_bar <= t.min_pressure_bar and self.setpoint_rate_bar_s < 0.0) or \
+            (self.setpoint_bar >= c.target_pressure_bar and self.setpoint_rate_bar_s > 0.0)
+        if at_bound:
+            self.setpoint_rate_bar_s = 0.0
 
     def record_pressure(self, sample_ms: int, pressure_bar: float) -> float | None:
         slope = None
@@ -654,7 +674,9 @@ def sanity(pucks, args) -> None:
 def sim_kwargs(args, **extra) -> dict:
     return dict(scale_delay_s=args.scale_delay, noise_bar=args.noise,
                 tuning=Tuning(time_constant_s=args.tau, control_pulses=args.pulses,
-                              estimator=args.estimator), **extra)
+                              estimator=args.estimator, rate_time_constant_s=args.rate_tau,
+                              cup_flow_window_ms=args.window_ms,
+                              rate_gate_bar=args.rate_gate), **extra)
 
 
 def report(pucks, targets, args) -> list[tuple[Puck, float, Shot, Metrics]]:
@@ -747,6 +769,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--targets", type=float, nargs="+", default=[1.0, 1.2, 1.4],
                         help="débits visés en g/s (défaut : 1,0 1,2 1,4)")
     parser.add_argument("--tau", type=float, default=2.0, help="FLOW_CONTROL_TIME_CONSTANT_S")
+    parser.add_argument("--rate-tau", type=float, default=6.0,
+                        help="constante de temps de l'anticipation de pente, s (0 = aucune)")
+    parser.add_argument("--rate-gate", type=float, default=0.0,
+                        help="écart consigne / pression voulue sous lequel la pente s'apprend, bar (0 = toujours)")
+    parser.add_argument("--window-ms", type=int, default=1500,
+                        help="CUP_FLOW_WINDOW_MS, multiple de 250")
     parser.add_argument("--pulses", type=int, default=3, help="CONTROL_FLOW_PULSES")
     parser.add_argument("--estimator", choices=("complementary", "ratio"), default="complementary",
                         help="débit tasse : filtre complémentaire (actuel) ou ancien rapport tasse/Digmesa")

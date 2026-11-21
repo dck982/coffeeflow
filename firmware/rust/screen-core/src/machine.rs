@@ -152,6 +152,22 @@ const CIRCUIT_COMPLIANCE_ML_PER_BAR: f32 = 0.45;
 // pompe en ≈ 1 s (compliance × résistance de la galette et de la fuite
 // interne) et sa mesure arrive en retard d'une demi-fenêtre d'impulsions.
 const FLOW_CONTROL_TIME_CONSTANT_S: f32 = 2.0;
+// Anticipation de la pente : une galette qui s'ouvre fait baisser la pression
+// voulue en rampe (8 à 3 bar en 8 s le 20/11 à 14 h 27), qu'un filtre du
+// premier ordre suit avec un retard de τ × pente, ≈ 0,8 bar. La consigne
+// apprend donc aussi la pente de la pression voulue, avec cette constante de
+// temps : à 6 s (3 × τ), le filtre est amorti à ζ ≈ 0,87. Le prix est un
+// creux sur un échelon : de 9 bar vers 5,9 bar à la goutte, la consigne
+// descend 0,5 bar trop bas et ne revient qu'en ≈ 16 s (0,65 bar à 4 s).
+// Sur les douze infusions à la pompe à engrenage rejouées en simulation à
+// 1,25 g/s, avec la fenêtre de débit de 1,5 s, l'écart au débit visé passe de
+// 0,16 à 0,13 g/s, et de 0,56 à 0,22 g/s sur celle du 20/11 à 14 h 27 ;
+// réduire τ seul n'y gagnait rien et bruitait la pompe. N'apprendre la pente
+// que près de la pression voulue supprimait le creux, mais aussi le gain.
+const FLOW_SETPOINT_RATE_TIME_CONSTANT_S: f32 = 6.0;
+// Borne de la pente apprise : au-delà, un pic de débit à la goutte la
+// lancerait vers le bas sans que la galette ait changé.
+const FLOW_SETPOINT_MAX_RATE_BAR_S: f32 = 2.0;
 const FLOW_MIN_PRESSURE_BAR: f32 = 1.0;
 // En dessous, la résistance P/Q se lit trop mal pour être suivie.
 const FLOW_MIN_MEASURED_G_S: f32 = 0.3;
@@ -162,8 +178,10 @@ const FLOW_MIN_MEASURED_G_S: f32 = 0.3;
 // mal mouillée (0,64 g/ml le 16/11). Pris seul, il ferait croire à une galette
 // très perméable et effondrerait la consigne. Les deux débits lents se lisent
 // sur des cumuls (poids, volume, pression) : le bruit des gouttes et la
-// résolution de 0,1 g s'y diluent.
-const CUP_FLOW_WINDOW_MS: u64 = 2000;
+// résolution de 0,1 g s'y diluent. Une fenêtre de 1,5 s plutôt que 2 s
+// raccourcit le retard de la mesure et réduit le dépassement simulé du
+// plafond de +0,40 à +0,17 bar.
+const CUP_FLOW_WINDOW_MS: u64 = 1500;
 const CUP_FLOW_MIN_WINDOW_MS: u64 = 1000;
 const CUP_FLOW_ANCHOR_PERIOD_MS: u64 = 250;
 const CUP_FLOW_ANCHORS: usize = (CUP_FLOW_WINDOW_MS / CUP_FLOW_ANCHOR_PERIOD_MS) as usize;
@@ -204,12 +222,14 @@ pub struct Machine {
     /// Consigne courante du PI de pression : `target_pressure_bar`, ou moins
     /// quand la régulation au débit la déplace.
     pressure_setpoint_bar: f32,
+    /// Pente apprise de la pression voulue par la régulation au débit, bar/s.
+    pressure_setpoint_rate_bar_s: f32,
     /// Première goutte vue (0 : pas encore), date sur l'horloge de `tick`.
     first_drop_ms: u64,
     /// Dernière pente de pression connue, bar/s, pour la compliance.
     pressure_slope_bar_s: f32,
     last_flow_control_ms: u64,
-    /// (date, poids, volume, pression) toutes les 250 ms sur 2 s pendant
+    /// (date, poids, volume, pression) toutes les 250 ms sur 1,5 s pendant
     /// l'infusion, le plus récent en dernier.
     cup_flow_anchors: [(u64, f32, f32, f32); CUP_FLOW_ANCHORS],
     cup_flow_anchor_len: usize,
@@ -249,6 +269,7 @@ impl Machine {
             brew_pressure_derivative_active: false,
             last_brew_pressure_sample_ms: 0,
             pressure_setpoint_bar: 0.0,
+            pressure_setpoint_rate_bar_s: 0.0,
             first_drop_ms: 0,
             pressure_slope_bar_s: 0.0,
             last_flow_control_ms: 0,
@@ -453,6 +474,7 @@ impl Machine {
         self.brew_pressure_derivative_active = true;
         self.last_brew_pressure_sample_ms = 0;
         self.pressure_setpoint_bar = self.config.target_pressure_bar;
+        self.pressure_setpoint_rate_bar_s = 0.0;
         self.first_drop_ms = 0;
         self.pressure_slope_bar_s = 0.0;
         self.last_flow_control_ms = now_ms;
@@ -516,8 +538,27 @@ impl Machine {
             (input.pressure_bar / cup_g_s * self.config.target_flow_g_s)
                 .clamp(FLOW_MIN_PRESSURE_BAR, self.config.target_pressure_bar)
         };
+        // Filtre du second ordre : la consigne suit la pression voulue avec
+        // la constante de temps τ, plus la pente apprise, qui annule le
+        // retard sur une rampe.
+        let error_bar = wanted_bar - self.pressure_setpoint_bar;
+        self.pressure_setpoint_rate_bar_s = (self.pressure_setpoint_rate_bar_s
+            + error_bar * dt_s
+                / (FLOW_CONTROL_TIME_CONSTANT_S * FLOW_SETPOINT_RATE_TIME_CONSTANT_S))
+            .clamp(-FLOW_SETPOINT_MAX_RATE_BAR_S, FLOW_SETPOINT_MAX_RATE_BAR_S);
         let gain = (dt_s / FLOW_CONTROL_TIME_CONSTANT_S).min(1.0);
-        self.pressure_setpoint_bar += (wanted_bar - self.pressure_setpoint_bar) * gain;
+        self.pressure_setpoint_bar = (self.pressure_setpoint_bar
+            + error_bar * gain
+            + self.pressure_setpoint_rate_bar_s * dt_s)
+            .clamp(FLOW_MIN_PRESSURE_BAR, self.config.target_pressure_bar);
+        // Consigne en butée : la pente qui l'y pousse ne s'accumule pas.
+        let at_floor = self.pressure_setpoint_bar <= FLOW_MIN_PRESSURE_BAR
+            && self.pressure_setpoint_rate_bar_s < 0.0;
+        let at_ceiling = self.pressure_setpoint_bar >= self.config.target_pressure_bar
+            && self.pressure_setpoint_rate_bar_s > 0.0;
+        if at_floor || at_ceiling {
+            self.pressure_setpoint_rate_bar_s = 0.0;
+        }
     }
 
     /// Range une nouvelle mesure et renvoie la pente en bar/s entre la plus

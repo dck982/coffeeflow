@@ -2,7 +2,7 @@
 
 Ce document garde l'analyse du 31 octobre 2026 sur un mode « flow control »,
 alternative à la régulation en pression, et décrit sa mise en œuvre du
-20 novembre 2026 (écran 0.5.10), une fois la pompe à engrenage en service
+20 novembre 2026 (écran 0.5.10, anticipation de la pente en 0.5.11), une fois la pompe à engrenage en service
 ([pompe-engrenage.md](pompe-engrenage.md)). Les infusions citées sont dans
 [journal-infusions.md](journal-infusions.md).
 
@@ -12,7 +12,8 @@ alternative à la régulation en pression, et décrit sa mise en œuvre du
 | --- | --- |
 | Architecture | **Cascade** : la boucle de débit déplace la consigne du PI de pression existant, entre 1 bar et `brew.target_pressure_bar`, qui devient le plafond |
 | Départ | **À la première goutte** (0,3 g en tasse) ; avant, consigne à la cible pression, montée inchangée, Digmesa ignoré |
-| Mesure | **Filtre complémentaire** : débit balance sur 2 s, plus ce que le Digmesa a vu changer depuis (voir plus bas) |
+| Mesure | **Filtre complémentaire** : débit balance sur 1,5 s (2 s en 0.5.10), plus ce que le Digmesa a vu changer depuis (voir plus bas) |
+| Suivi | **Second ordre** (0.5.11) : la consigne suit la pression voulue en 2 s et apprend sa pente en 6 s ; une galette qui s'ouvre ne laisse plus la consigne en retard |
 | Désactivation | `brew.target_flow_g_s` à 0 : la consigne reste à la cible pression, comportement d'avant 0.5.10 |
 | Sans balance | Pas de première goutte : régulation à la pression seule |
 | Arrêt | Inchangé : poids cible moins `brew.stop_lead_g` |
@@ -75,7 +76,7 @@ s'emballe dans celle qui n'est pas retenue. À 0, la consigne ne bouge pas.
 
 La consigne tend vers **résistance × débit visé**, la résistance étant lue
 comme pression mesurée / débit en tasse estimé, avec un temps de réponse de
-2 s. Sous 0,3 g/s estimés, la résistance se lit mal : la consigne remonte vers
+2 s et, depuis 0.5.11, l'anticipation de sa pente (plus bas). Sous 0,3 g/s estimés, la résistance se lit mal : la consigne remonte vers
 le plafond.
 
 ### Pourquoi pas le Digmesa seul
@@ -102,7 +103,7 @@ débit tasse = débit balance (fenêtre)
             + débit Digmesa courant − débit Digmesa moyen (même fenêtre)
 ```
 
-- **Fenêtre** : 2 s, de 8 points pris toutes les 250 ms dès l'entrée en
+- **Fenêtre** : 1,5 s depuis 0.5.11 (2 s avant), de points pris toutes les 250 ms dès l'entrée en
   infusion ; au moins 1 s pour une estimation. Les débits lents se lisent sur
   des cumuls (poids, volume, pression) : le bruit des gouttes et la résolution
   de 0,1 g s'y diluent.
@@ -144,6 +145,49 @@ Moyennes sur les 10 captures, temps de réponse de 2 s, 3 impulsions :
   5 impulsions change peu ; **3 retenues**.
 - À 1,4 g/s, les galettes lentes (15/11, 16/11 à 15 h, les deux du 19/11)
   restent au plafond : c'est le cas prévu, la capture le montre.
+
+### Anticipation de la pente (0.5.11)
+
+Le 20/11 à 14 h 27, première infusion à 1,25 g/s, la galette s'ouvrait
+pendant l'infusion : pression / débit en tasse de ≈ 3,6 bar·s/g à la montée,
+≈ 2,2 bar·s/g à la fin. La consigne descendait de 8,3 à 3,0 bar, mais restait
+≈ 0,8 bar au-dessus de la pression voulue : un premier ordre de 2 s suit une
+rampe de 0,4 bar/s avec 2 × 0,4 bar de retard. Le débit a fini à 1,68 g/s.
+Le PI de pression, lui, suivait sa consigne à 0,1 à 0,25 bar près.
+
+La consigne suit désormais un filtre du second ordre :
+
+```
+écart    = pression voulue − consigne
+pente   += écart × dt / (τ × τ_pente)       bornée à ± 2 bar/s
+consigne += écart × dt / τ + pente × dt     bornée à [1 bar, plafond]
+```
+
+avec τ = 2 s et τ_pente = 6 s (amortissement ζ ≈ 0,87). En butée, la pente
+qui y pousse est remise à zéro. Sur une rampe, le retard s'annule.
+
+Simulation des 12 infusions à la pompe à engrenage (jusqu'à 261120-142711),
+cible 1,25 g/s :
+
+| Réglage | Écart moyen au débit visé | 20/11 14 h 27 | σ pompe | Dépassement du plafond |
+| --- | ---: | ---: | ---: | ---: |
+| 0.5.10 : τ 2 s, fenêtre 2 s | 0,16 g/s | 1,81 g/s | 2,3 % | +0,40 bar |
+| τ 1 s, fenêtre 2 s | 0,17 g/s | 1,67 g/s | 5,1 % | +0,40 bar |
+| **0.5.11 : τ 2 s, τ_pente 6 s, fenêtre 1,5 s** | **0,13 g/s** | **1,47 g/s** | 2,8 % | +0,17 bar |
+| τ_pente 4 s | 0,12 g/s | 1,41 g/s | 2,9 % | +0,17 bar |
+
+- **Réduire τ ne suffit pas** : 14 h 27 gagne 0,14 g/s, mais l'écart moyen
+  s'aggrave et la pompe bat deux fois plus.
+- **Le prix est un creux sur un échelon.** À la goutte, si la pression voulue
+  tombe d'un coup de 9 à 5,9 bar, la consigne descend 0,5 bar trop bas et ne
+  revient qu'en ≈ 16 s (0,65 bar avec τ_pente 4 s, d'où les 6 s retenues).
+  Une galette de résistance constante finit donc un peu sous son débit visé
+  pendant les premières secondes.
+- **N'apprendre la pente que près de la pression voulue** (à 0,5 ou 1 bar)
+  supprime le creux, mais aussi le gain : la consigne n'est jamais à moins de
+  0,8 bar pendant la rampe. Écarté.
+- Le modèle reste optimiste : en réel, 14 h 27 coulait à 1,68 g/s, simulé à
+  1,81 g/s. L'infusion suivante dira ce que vaut le gain en vrai.
 
 ## Mesures disponibles
 

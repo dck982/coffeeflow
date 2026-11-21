@@ -472,7 +472,7 @@ value = 30.0
 unit = "mm"
 how = "user 2026-09-22: distance entre les tours pour la résistance"
 
-# --- Pesée du drip tray (docs/driptray.md, relevés utilisateur 2026-08-25) ---
+# --- Pesée du drip tray, première version abandonnée (relevés utilisateur 2026-08-25) ---
 #
 # NOMENCLATURE (utilisateur, 2026-08-26) — trois pièces distinctes, à ne pas
 # confondre, et les cotes bac_* ci-dessous ne décrivent QUE la première :

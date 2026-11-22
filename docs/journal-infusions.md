@@ -17,6 +17,18 @@ Les fichiers `captures/` sont locaux et ignorés par Git.
 
 ## Analyser une capture
 
+La dernière capture HF se télécharge depuis l'écran, depuis la racine du
+dépôt :
+
+```sh
+COFFEEFLOW_IP=192.168.2.58 \
+COFFEEFLOW_HTTP_TOKEN=op://Private/CoffeeFlow/token \
+op run -- firmware/rust/target/release/coffeetool download-hf
+```
+
+Elle est écrite dans `captures/yymmdd-HHMMSS.json`, horodatée au
+téléchargement ; l'heure de l'infusion est `started_at_unix_s`.
+
 Les mesures d'une entrée sortent de
 `uv run firmware/analysis/describe_hf_capture.py captures/<capture>.json`,
 avec `--dose-g` quand la dose a été pesée. Ne pas les recalculer avec du
@@ -2311,3 +2323,123 @@ firmware.
 | Arrivée | 18 g entre 11,6 et 16,2 s |
 | Chauffe | tasse entre +1,3 et +4,6 °C |
 | Tasse | acidité comparée à ce matin et à 14 h 27, goût à la north star (20/11 7 h 47) |
+
+### 22 novembre, 9 h 26 — `261122-093118`
+
+**Contexte.** **Première infusion en pression seule en 0.5.11** (cible
+débit « aucune », remise à 0 par `config restore` pendant que le guide
+était ouvert), 9,0 bar. Consigne à 92 °C, remplissage à 100 %, Cozy
+Chocolate, single espresso, porte-filtre sans fond, **7,5 g de grains à
+l'entrée et 7,4 g sortis du moulin**, cible 20 g, anticipation de 1,0 g.
+Philos au chiffre 32. **Tassage pas idéal** selon David.
+Infusion guidée. Salon à 51 %, point de rosée 11,9 °C ; extérieur à
+100 %, point de rosée 6,3 °C. Boîtier de l'écran à 32,5 °C et 41,9 %.
+
+**Observé par David.** **Channelling.** **Goût pas mauvais, légère
+amertume, assez faible.**
+
+**Routine** : guide ouvert à 90,09 °C ; rinçage de 5,0 s, 27,7 ml,
+33,6 g, pression maximale **0,17 bar**. Minimum de 83,57 °C pendant
+l'attente. Tasse de 132,7 g. Balance à 0,0 g au début de la capture. La
+session note la balance perdue à 18,69 s, au début de l'infusion, mais le
+poids reste valide sur toute la capture.
+
+**Hydraulique.**
+
+| Phase | Début | Durée | Volume | Pression |
+| --- | ---: | ---: | ---: | --- |
+| Précharge | 0,00 s | 8,00 s | — | 0,25 → 0,35 bar |
+| Remplissage | 8,00 s | **6,68 s, sur la pression** | **37,3 ml (5,59 ml/s)** | 0,35 → 0,91 bar |
+| Pré-infusion | 14,68 s | **4,02 s, échéance** | 7,6 ml (1,90 ml/s) | 0,91 → 1,36 bar |
+| Infusion | 18,70 s | 12,41 s | 31,3 ml | **8,80 bar max** |
+
+- **Première goutte (0,3 g) à 20,46 s, à 1,96 bar**, 49,0 ml, **1,77 s
+  après le début de l'infusion** : la plus précoce depuis le Philos
+  (2,03 s le 20/11 à 14 h 02, 2,90 s à 7 h 47).
+- 8 bar à 24,40 s (5,70 s après le début de l'infusion), **5,9 g déjà en
+  tasse** ; maximum à 8,78 bar à 30,91 s, juste avant l'arrêt.
+- **Débit en tasse de 2,07 g/s de 8 bar à l'arrêt** (6,70 s), 2,04 ml/s
+  en amont.
+- **Plateau** (de 26,47 à 30,91 s) : 8,66 ± 0,09 bar, 1,89 g/s, 1,99 ml/s
+  au Digmesa, soit **4,58 bar·s/g** (≈ 4,64 ramené à 7,5 g). Pompe à 76 à
+  77 %, 3 059 tr/min, 5,10 ml/s refoulés : fuite interne de 3,11 ml/s.
+- **19,8 g à l'arrêt de la pompe**, **21,9 g final**, **2,1 g de
+  gouttes**, ratio 2,96. Pompe en marche 23,02 s ; **10,64 s de la
+  première goutte à l'arrêt**.
+- **Après l'arrêt** (8,80 bar à 31,10 s) : 7,06 bar à 0,47 s, tachymètre
+  à 0 au même instant, **6,60 bar à 0,53 s**, puis la pression remonte :
+  6,98 bar à 1,6 s et 8,57 bar en fin de capture, chaudière fermée.
+- Arrivée en tasse, depuis le début de l'infusion :
+
+  | Infusion | 1 g | 5 g | 10 g | 18 g |
+  | --- | ---: | ---: | ---: | ---: |
+  | **22/11 9 h 26, Philos 32, pression seule, 7,4 g, channelling** | 2,8 s | 5,1 s | 7,7 s | **11,6 s** |
+  | 21/11 10 h 28, Philos 32, cible 1,25 g/s | 3,5 s | 6,4 s | 10,0 s | 15,5 s |
+  | 20/11 14 h 02, Philos 32, 7,4 g | 3,2 s | 5,3 s | 7,7 s | 11,6 s |
+  | 20/11 7 h 47, Philos 32 | 3,7 s | 7,0 s | 10,8 s | 16,2 s |
+
+**Thermique.** NTC à 92,00 °C au départ, +0,61 °C pendant le
+remplissage, **−2,40 °C pendant la pré-infusion** (−0,24 °C le 21/11) ;
+90,57 °C au début de l'infusion, 90,22 à 93,13 °C pompe en marche ;
+91,80 °C à l'arrêt. **Tasse : 91,86 °C, −0,14 °C sous la consigne**, la
+plus froide depuis le 20/11 (+1,95 à +2,83 °C).
+
+**Concentration.** Pas de TDS.
+
+**Lecture.**
+
+- *Galette, observé et mesuré.* Channelling vu par David ; première
+  goutte à 1,77 s et 1,96 bar, 5,9 g en tasse avant 8 bar, 18 g à 11,6 s
+  comme à 14 h 02 le 20/11 : l'eau a trouvé un passage tôt.
+- *Régulation au débit ou galette, déduit.* En pression seule, la
+  résistance au plateau tombe à 4,58 bar·s/g, juste au-dessus du seuil de
+  4,5 qui désignait la galette, et sous la fourchette de 5 à 6,5 qui
+  aurait innocenté la galette. Avec le channelling, cette infusion ne
+  départage pas : elle ne montre ni que la faible résistance du 21/11
+  venait de la régulation, ni l'inverse. Elle ressemble à celle du 20/11
+  à 14 h 02 (4,05 bar·s/g, 7,4 g aussi), en pression seule elle aussi.
+- *Tasse froide, mesuré.* La NTC perd 2,4 °C pendant la pré-infusion,
+  dix fois plus que le 21/11, et la tasse finit 2 à 3 °C plus froide que
+  les trois infusions précédentes. Une seule infusion ne dit pas si cela
+  vient du débit plus élevé ou de la chauffe.
+- *Goût, observé.* Légère amertume, assez faible ; pas l'acidité des deux
+  infusions à cible débit.
+
+**Décision** (David). **La prochaine infusion refait la pression seule
+avec un tassage soigné**, Philos toujours au chiffre 32, pour départager
+la régulation au débit et la galette. Rien ne change dans le firmware.
+
+| Point | Attendu (prochaine infusion, écran et sensors 0.5.11, pression seule à 9,0 bar, Philos 32, tassage soigné) |
+| --- | --- |
+| Moulin | chiffre 32 ; grains et dose sortie du moulin pesés |
+| Balance | 0,0 g au début de la capture ; session guidée ou non, à noter |
+| Dose | 7,5 g ; ratio = final / dose |
+| Remplissage | fin sur la pression vers 0,9 bar, ≈ 5,5 à 5,7 ml/s |
+| Mouillage | première goutte à +2,0 à +2,9 s ; avant +1,8 s, la galette a encore cédé |
+| Pression | plateau de 8,6 à 8,9 bar ; pic sous 9,4 bar |
+| Résistance | **5 à 6,5 bar·s/g au plateau** : la faible valeur du 21/11 venait de la régulation au débit. Sous 4,5 bar·s/g avec un tassage soigné, c'est la mouture |
+| Débit | 1,35 à 1,8 g/s depuis 8 bar ; débit en tasse et Digmesa à 0,1 g/s près |
+| Arrêt | 6,1 à 6,8 bar à 0,5 s, fermeture entre 0,4 et 0,75 s |
+| Rendement | 19,0 à 19,3 g à l'arrêt, 20,5 à 21,7 g final |
+| Arrivée | 18 g entre 11,6 et 16,2 s |
+| Chauffe | tasse entre +1,3 et +4,6 °C ; NTC qui perd plus de 1 °C en pré-infusion, à noter comme ce matin |
+| Tasse | amertume comparée à ce matin, goût à la north star (20/11 7 h 47) |
+
+Bilan de cette infusion par rapport à l'attendu du 21/11 :
+
+
+| Point | Attendu (infusion du 21/11 pour celle-ci) | Mesuré |
+| --- | --- | --- |
+| Moulin | chiffre 32 ; grains et dose pesés | 32 ; 7,5 g et 7,4 g |
+| Balance | 0,0 g au début ; session guidée ou non | 0,0 g ; guidée ; perte notée à 18,69 s, poids valide |
+| Dose | 7,5 g ; ratio = final / dose | 7,4 g ; **ratio 2,96** |
+| Remplissage | fin sur la pression vers 0,9 bar, ≈ 5,5 à 5,7 ml/s | 0,91 bar, 5,59 ml/s : atteint |
+| Mouillage | première goutte à +2,0 à +2,9 s | **+1,77 s : trop tôt** |
+| Pression | plateau de 8,6 à 8,9 bar ; pic sous 9,4 bar | 8,66 bar ; pic 8,80 bar : atteint |
+| Résistance | 5 à 6,5 bar·s/g, baisse de 15 % au plus ; sous 4,5, c'est la galette | **4,58 bar·s/g : entre les deux**, faussé par le channelling |
+| Débit | 1,35 à 1,8 g/s depuis 8 bar ; tasse et Digmesa à 0,1 g/s près | **2,07 g/s : au-dessus** ; 1,89 g/s contre 1,99 ml/s au plateau : atteint |
+| Arrêt | 6,1 à 6,8 bar à 0,5 s, fermeture entre 0,4 et 0,75 s | 6,60 bar à 0,53 s, tachymètre à 0 à 0,47 s : atteint |
+| Rendement | 19,0 à 19,3 g à l'arrêt, 20,5 à 21,7 g final | **19,8 g et 21,9 g : au-dessus** |
+| Arrivée | 18 g entre 11,6 et 16,2 s | 11,6 s : à la limite basse |
+| Chauffe | tasse entre +1,3 et +4,6 °C | **−0,14 °C : sous la fourchette** |
+| Tasse | acidité comparée au 21/11, goût à la north star | légère amertume, faible ; pas d'acidité notée |

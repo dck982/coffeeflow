@@ -2948,3 +2948,23 @@ au chiffre 30, WDT et tassage inchangés.
 | Chauffe | tasse entre +0,1 et +4,6 °C ; perte de la NTC en pré-infusion notée |
 | Mesures | TDS relevé ; extraction au regard des 21,4 % de 12 h 59 |
 | Tasse | channelling noté ; amertume au regard de 12 h 59, goût à la north star |
+
+Bilan de cette infusion par rapport à l'attendu de 9 h 08 :
+
+| Point | Attendu (infusion de 9 h 08 pour celle-ci) | Mesuré |
+| --- | --- | --- |
+| Moulin | chiffre 30 ; grains et dose pesés ; Dose Finisher noté | 30 ; 7,55 g et 7,6 g ; Dose Finisher non noté |
+| Balance | 0,0 g au début ; session guidée ou non | −0,2 g ; guidée ; perdue 3,08 s pendant le guide |
+| Dose | 7,5 g sortis ; une dose plus lourde que les grains dit la mouture restée | **7,6 g pour 7,55 g de grains : +0,05 g** ; ratio 2,80 |
+| Rinçage | pression maximale et poids contre volume notés | 0,18 bar ; 29,7 g pour 28,5 ml ; guide ouvert à 87,00 °C |
+| Remplissage | fin sur la pression vers 0,9 bar, ≈ 5,4 à 5,7 ml/s | 0,92 bar, 5,60 ml/s : atteint |
+| Mouillage | première goutte à +2,0 à +3,7 s ; avant +1,8 s, la galette a cédé | **+1,32 s : la galette a cédé** |
+| Pression | plateau de 8,6 à 8,9 bar ; pic sous 9,4 bar | 8,86 bar ; pic 9,00 bar : atteint |
+| Résistance | 5,5 à 6,6 bar·s/g ; sous 4,5, la galette a cédé | **5,45 bar·s/g : juste sous la plage** |
+| Débit | 1,3 à 1,6 g/s depuis 8 bar | **1,65 g/s : juste au-dessus** |
+| Arrêt | 6,1 à 6,8 bar à 0,5 s, fermeture entre 0,4 et 0,75 s | **7,80 bar à 0,48 s ; tachymètre à 0 à 0,78 s : plus lent** |
+| Rendement | 19,0 à 19,3 g à l'arrêt, 20,5 à 21,7 g final | 19,1 g et 21,3 g : atteint |
+| Arrivée | 18 g entre 14 et 17 s | **13,3 s : juste sous la plage** |
+| Chauffe | tasse entre +0,7 et +4,6 °C ; perte de la NTC en pré-infusion notée | **+0,13 °C : sous la plage** ; −1,84 °C en pré-infusion |
+| Mesures | TDS relevé si possible | 7,62 %, 21,4 % |
+| Tasse | acidité et amertume au regard de 9 h 08 ; goût à la north star | **clairement amère** ; channelling |

@@ -680,8 +680,16 @@ When laying out the PCB:
   to green, pump powered, motor stopped) and check that it stays near
   4.98 V. U8, R38 and the filter draw 2.5 to 4.3 mA typical and about 6 mA
   at worst; the wire was only checked up to 5 mA.
+- **v3 received, J9 checked unpowered (November 23, 2026)**, nothing
+  plugged, all as expected: U8 marked CA-IS3721CLS, pin 1 toward the XIAO;
+  J9-1 and J9-4 open to board GND, +24 V and +3V3; no short from J9-4 or
+  J9-2 to J9-1 (C24/C25 and C21 charge); J9-3 to J9-4 about 10 kΩ (R38).
 - **First power-up of v3, before the pump turns**, pump on J9, XIAO
-  firmware with PUMP_SPEED at 0:
+  firmware with PUMP_SPEED at 0. These checks are done with the board
+  mounted in the machine, where J9 cannot be reached with a meter: the
+  0 V setpoint is read as no rotation and no tachometer pulse, and the
+  50 % point as the pump speed (about 1 000 rpm per volt, 2 pulses per
+  turn) instead of SPEED_P. They need the v3 firmware first (see below):
   - SPEED_P at 0 V with the XIAO removed, and with the XIAO in place but
     held in reset (RESET button held): the default-low output and R34.
   - One point, 50 % duty with the pump powered: SPEED_P against

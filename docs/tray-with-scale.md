@@ -490,7 +490,7 @@ On the machine:
 7. Pass the four wires from the combined board through the right bumper hole, crimp the ferrules.
 8. Set the base on the base plate, its three holes over the plate's holes, and drop an M3 nut in each hex pocket. Tip the machine, push a `scale_washer` into each of those three plate holes from below, collar first, and drive an M3 × 10 through each into its nut, holding the nut with a finger from above if it lifts.
 9. Lay the wires in the saddle (the notched post at the base's rear edge, which holds them clear of the rear lip's edge) and tie them to it through its window. Wire them to J1 and press `scale_lid` on.
-10. Set the overload stop (decision 5), with the tower and a known weight on the adapter.
+10. Set the overload stop (decision 5), with the tower and a known weight on the adapter. Bench results so far, the calibration and stop procedure and its script are in `../pcb/scale/scale_design.md`, "Bench results".
 11. Push `scale_chimney` over the tray's kerb and `scale_bumper` on the tray's right tower. Slide the tray in until its west brace meets the left bumper, then lower the outer grille between the cheeks until its lugs drop into the rails' notches, then the tower and the inner grille.
 
 ### Settled with the owner (2026-11-16)

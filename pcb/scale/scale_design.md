@@ -122,3 +122,84 @@ the only correction is an X offset of 7.62 mm. The body spans 10.64 ×
    run its init, 4.2 V at C4 (before, AVDD floats: the LDO starts off).
 2. The firmware finds 0x2A, calibrates without CAL_ERR, and a known weight
    on the tray moves the reading.
+
+## Bench results
+
+### Load cells (November 17, 2026, M5Stack Unit Weight)
+
+Two 1 kg cells, identical to the eye, measured with a 100 g mass on an M5Stack
+Unit Weight (HX711) and `tests/test_scale_check.py`:
+
+- Cell A: 42 counts/g, sign reversed. Its gauge is damaged, most likely by the
+  5 to 6 kg it once took. Do not mount it.
+- Cell B: 653 counts/g, about 0.2 g peak to peak of noise (the unit's,
+  about 125 counts). Mounted provisionally; a new cell is due on
+  November 24, 2026.
+
+Very thin cell wires without ferrules make no contact in a terminal block,
+and the voltage measured on the screws does not show it: crimp ferrules.
+
+### First power-up (November 23, 2026)
+
+Combined v3 with nothing but J13 connected, J13 to J1, cell B on J2. The
+XIAO runs MicroPython on USB, so +5V comes from the USB port ("XIAO 5 V pin
+and USB" in `../combined/combined_design.md`). Script:
+`tests/test_nau7802_combined.py` (LDO 4.2 V, gain 128, 10 SPS).
+
+- The bus scans 0x2A, 0x48 and 0x49; REG0x1F reads 0x0F once PUD is set (it
+  reads 0x00 before). Internal offset calibration ends without CAL_ERR.
+- The ADS1115 reads +3V3 on AIN0 (3.284 to 3.285 V) before, during and after
+  the conversions: the NAU7802 never blocks the shared bus.
+- At rest: zero at about −485 500 counts, 75 to 83 counts peak to peak over
+  30 conversions, about 100 counts of drift between runs.
+- 100 g: a plateau at +67 030 counts, 670 counts/g, with the same noise as
+  at rest (about 0.11 g peak to peak). Back to zero within 23 counts.
+- A finger press reached +56 000 counts, positive: the cell is wired the
+  right way round.
+
+Reading the figures:
+
+- Full scale is ±0.5 × VREF / gain for ±2^23 (datasheet p. 7), so one count
+  is 1.96 nV at gain 128 and VREF 4.2 V. The HX711 has the same full scale
+  and both read ratiometrically, so counts per gram carry over from one to
+  the other: 670 here against 653 on the M5 unit.
+- 670 counts/g is about 0.31 mV/V. The seller's sheet gives 1.0 ± 0.1 mV/V,
+  which would give about 2 150 counts/g (1 950 to 2 360). Cell B is three
+  times below its sheet: either the sheet is wrong or cell B is damaged too.
+  The new cell settles it; measure it bare on the bench before mounting.
+  The noise figures in "Scale bus" of `../combined/combined_design.md`
+  assume 1 mV/V: at 0.31 mV/V they are three times larger in grams (about
+  0.04 g rms at 10 SPS, 0.12 g at 80 SPS, from the datasheet's nV figures).
+- The zero, −0.23 mV/V, is the cell's own offset with nothing on it (about
+  −725 g at cell B's sensitivity). It leaves the range wide: the tare
+  removes it.
+- Temperature sensor (REG0x11 TS = 1, gain 2): the datasheet's 109 mV at
+  25 °C is the voltage after the PGA's ×2, read as raw × 0.5 × VREF / 2^23
+  without dividing by the gain. That gives 108.6 mV, about 23.9 °C, against
+  23.75 °C on the TMP102. Dividing by the gain gave 54 mV, −127 °C. The
+  figures are typical only: treat the reading as a rough check.
+
+### With the new cell
+
+Script: `tests/test_scale_tune_combined.py`, same bench setup. It tares,
+calibrates on `MASS_G` (100 g by default) when `COUNTS_PER_G` is `None`,
+then prints the weight twice a second with its minimum and maximum since
+the tare, until Ctrl-C. Put the measured counts per gram into `COUNTS_PER_G`
+to skip the calibration on later runs. The live lines flag `SATURÉ` at the
+converter's full scale and `SURCHARGE` past `OVERLOAD_G` (1 200 g). Checked
+on cell B on November 23, 2026 at 670 counts/g: ±0.03 g at rest.
+
+1. Measure the new cell bare on the bench first, then mounted: calibrate
+   for counts per gram. A cell true to its sheet gives 1 950 to 2 360
+   counts/g; at 2 150 the conversion saturates at about +3.9 kg and
+   −3.7 kg from the zero.
+2. Set the downward stop screw (decision 5 in `../../docs/tray-with-scale.md`):
+   find the cell's deflection under a known mass, turn the screw in until
+   the reading moves, then back it off by the deflection at about 1.2 kg.
+3. Check the upward stop (the bar of `scale_lid`): lift the adapter gently
+   until the negative reading stops falling; that plateau is the force at
+   which the bar takes over. The lid's card estimates it near 7.5 kg
+   (0.3 mm left at 0.04 mm/kg), far above the 1 kg rating: cell A died at
+   5 to 6 kg. Stop at −1 200 g if no plateau has shown: the bar is too high,
+   and the fix is on the lid (the M4 grub screw kept as an option on its
+   card), not a harder pull.

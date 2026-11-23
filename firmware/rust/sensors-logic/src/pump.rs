@@ -1,11 +1,10 @@
 //! Pompe à engrenage MPB003 : conversion consigne vers rapport cyclique, et
 //! tachymètre.
 //!
-//! La consigne de la pompe est une tension (0 à ≈ 4,83 V à son fil jaune),
-//! produite par un filtre RC derrière une sortie PWM de la carte. Cette
-//! tension n'est pas linéaire en rapport cyclique (la capacité se charge
-//! par 1,5 kΩ et se décharge par 11,5 kΩ) : le rapport cyclique se lit dans
-//! une table mesurée sur la carte.
+//! La consigne de la pompe est une tension, produite par un filtre RC
+//! derrière la sortie de l'isolateur, qui bascule entre le vert et le jaune
+//! de la pompe. Charge et décharge passent par la même résistance : la
+//! tension est linéaire en rapport cyclique.
 
 /// Résolution du LEDC de l'ESP32-S3 pour la consigne (il s'arrête à 14 bits).
 pub const PUMP_DUTY_BITS: u32 = 14;
@@ -14,34 +13,28 @@ pub const PUMP_DUTY_BITS: u32 = 14;
 pub const PUMP_DUTY_FULL: u16 = 1 << PUMP_DUTY_BITS;
 
 /// Vitesse maximale, que `pump_pct` = 100 % demande : le maximum annoncé
-/// pour l'article. Elle ne demande que ≈ 65,5 % de rapport cyclique (4,5 V
-/// sur les [`PUMP_VMAX_V`] de la carte). Le rapport cyclique plein donne
-/// ≈ 4 800 tr/min : pour ces ≈ 7 % de débit en plus, relever cette vitesse
-/// et [`PUMP_RPM_PER_PCT`] ensemble (48 tr/min par %), ce qui change le sens
+/// pour l'article. Elle demande ≈ 90,9 % de rapport cyclique (4,42 V sur les
+/// [`PUMP_VMAX_V`] de la carte). Le rapport cyclique plein donne
+/// ≈ 4 960 tr/min : pour ces ≈ 10 % de débit en plus, relever cette vitesse
+/// et [`PUMP_RPM_PER_PCT`] ensemble (49 tr/min par %), ce qui change le sens
 /// des réglages en % de l'écran.
 pub const PUMP_MAX_RPM: u16 = 4500;
 /// Vitesse visée par pour cent de `pump_pct`, linéaire.
 pub const PUMP_RPM_PER_PCT: u16 = 45;
-/// Tr/min par volt de consigne, mesuré sur la pompe.
-pub const PUMP_RPM_PER_VOLT: f32 = 1000.0;
-/// Tension de consigne maximale que la carte donne à la pompe : 5,09 V au
-/// banc, × 4,98 / 5,16 parce que le fil jaune de la pompe vaut 4,98 V et non
-/// les 5,16 V de la carte, × 0,983 pour les 176 kΩ d'entrée de la pompe.
-/// À recaler à la première mise en route dans la machine.
-pub const PUMP_VMAX_V: f32 = 4.83;
-
-/// Pleine échelle du banc, avec laquelle la table ci-dessous a été mesurée.
-const BENCH_FULL_SCALE_V: f32 = 5.09;
-
-/// Rapport cyclique mesuré, en %, et tension de consigne relevée au banc.
-const DUTY_PCT: [f32; 13] = [
-    0.0, 0.1, 0.3, 0.5, 1.0, 2.0, 3.09, 7.79, 15.77, 32.37, 50.0, 87.87, 100.0,
-];
-// 0,318 V est une mesure, pas 1/π.
-#[allow(clippy::approx_constant)]
-const SETPOINT_V: [f32; 13] = [
-    0.0, 0.071, 0.318, 0.576, 1.045, 1.481, 1.727, 2.455, 3.240, 4.09, 4.55, 5.02, 5.09,
-];
+/// Pente de la vitesse en tr/min par volt de consigne, et vitesse qui manque
+/// à l'origine : la pompe tourne à 1 045 × V − 115 tr/min. Droite ajustée
+/// sur trois purges du 23/11/2026, carte combined v3, consignes calculées
+/// avec [`PUMP_VMAX_V`] : 835, 2 409 et 4 594 tr/min pour 0,90, 2,43 et
+/// 4,50 V, à moins de 16 tr/min de la droite. Sous 835 tr/min, c'est une
+/// extrapolation.
+pub const PUMP_RPM_PER_VOLT: f32 = 1045.0;
+pub const PUMP_RPM_OFFSET: f32 = 115.0;
+/// Consigne au rapport cyclique plein : les 4,98 V du fil jaune de la pompe,
+/// × 176 / (176 + 4,4) parce que les 176 kΩ d'entrée de la pompe chargent
+/// les 4,4 kΩ du filtre. Les écarts du fil jaune sont absorbés par la droite
+/// de [`PUMP_RPM_PER_VOLT`], ajustée avec cette valeur : les deux vont
+/// ensemble.
+pub const PUMP_VMAX_V: f32 = 4.86;
 
 /// Vitesse visée pour `pump_pct` (0 à 100, plafonné), en tr/min.
 pub const fn pump_target_rpm(pump_pct: u8) -> u16 {
@@ -53,12 +46,15 @@ pub const fn pump_target_rpm(pump_pct: u8) -> u16 {
 /// `pump_pct`. 0 % donne exactement 0 ; une fraction de Vmax de 1 ou plus
 /// donne [`PUMP_DUTY_FULL`].
 pub fn pump_duty(pump_pct: u8) -> u16 {
-    let volts = f32::from(pump_target_rpm(pump_pct)) / PUMP_RPM_PER_VOLT;
+    let rpm = pump_target_rpm(pump_pct);
+    if rpm == 0 {
+        return 0;
+    }
+    let volts = (f32::from(rpm) + PUMP_RPM_OFFSET) / PUMP_RPM_PER_VOLT;
     duty_for_fraction(volts / PUMP_VMAX_V)
 }
 
-/// Interpolation linéaire dans la table, où la tension est exprimée en
-/// fraction de la pleine échelle du banc.
+/// Rapport cyclique pour une fraction de la consigne au rapport plein.
 fn duty_for_fraction(fraction: f32) -> u16 {
     if fraction <= 0.0 {
         return 0;
@@ -66,17 +62,7 @@ fn duty_for_fraction(fraction: f32) -> u16 {
     if fraction >= 1.0 {
         return PUMP_DUTY_FULL;
     }
-    let mut i = 1;
-    while i < SETPOINT_V.len() - 1 && SETPOINT_V[i] / BENCH_FULL_SCALE_V < fraction {
-        i += 1;
-    }
-    let (lo_f, hi_f) = (
-        SETPOINT_V[i - 1] / BENCH_FULL_SCALE_V,
-        SETPOINT_V[i] / BENCH_FULL_SCALE_V,
-    );
-    let t = (fraction - lo_f) / (hi_f - lo_f);
-    let pct = DUTY_PCT[i - 1] + t * (DUTY_PCT[i] - DUTY_PCT[i - 1]);
-    let duty = (pct / 100.0 * f32::from(PUMP_DUTY_FULL) + 0.5) as u16;
+    let duty = (fraction * f32::from(PUMP_DUTY_FULL) + 0.5) as u16;
     duty.min(PUMP_DUTY_FULL)
 }
 
@@ -226,18 +212,19 @@ mod tests {
 
     #[test]
     fn hand_checked_points() {
-        // 100 % : 4,5 V sur 4,83 V, soit 0,9317 ; la table donne 50 % à
-        // 4,55 V (0,8939) et 87,87 % à 5,02 V (0,9862) : t = 0,4091, soit
-        // 50 + 0,4091 × 37,87 = 65,49 %, 10 730 pas.
+        // 100 % : (4 500 + 115) / 1 045 = 4,4163 V sur 4,86 V, soit
+        // 0,90870 × 16 384 = 14 888 pas.
         let duty = pump_duty(100);
-        assert!((10_725..=10_735).contains(&duty), "{duty}");
-        // 20 % : 0,9 V sur 4,83 V, soit 0,1863 ; entre 0,5 % (0,1132) et 1 %
-        // (0,2053) : 0,5 + 0,7925 × 0,5 = 0,896 %, 147 pas.
+        assert!((14_887..=14_889).contains(&duty), "{duty}");
+        // 54 % : (2 430 + 115) / 1 045 = 2,4354 V, 0,50111 × 16 384 = 8 210.
+        let duty = pump_duty(54);
+        assert!((8_209..=8_211).contains(&duty), "{duty}");
+        // 20 % : (900 + 115) / 1 045 = 0,9713 V, 0,19985 × 16 384 = 3 274.
         let duty = pump_duty(20);
-        assert!((145..=149).contains(&duty), "{duty}");
-        // 1 % : 45 tr/min, 0,045 V, entre 0 et 0,1 % : 0,0635 %, 10 pas.
+        assert!((3_273..=3_275).contains(&duty), "{duty}");
+        // 1 % : (45 + 115) / 1 045 = 0,1531 V, 0,03150 × 16 384 = 516.
         let duty = pump_duty(1);
-        assert!((9..=11).contains(&duty), "{duty}");
+        assert!((515..=517).contains(&duty), "{duty}");
     }
 
     #[test]
@@ -245,18 +232,6 @@ mod tests {
         assert_eq!(duty_for_fraction(1.0), PUMP_DUTY_FULL);
         assert_eq!(duty_for_fraction(1.5), PUMP_DUTY_FULL);
         assert_eq!(duty_for_fraction(-0.5), 0);
-    }
-
-    #[test]
-    fn table_is_consistent() {
-        for window in DUTY_PCT.windows(2) {
-            assert!(window[0] < window[1]);
-        }
-        for window in SETPOINT_V.windows(2) {
-            assert!(window[0] < window[1]);
-        }
-        // Les points de la table se retrouvent à l'arrondi près.
-        assert_eq!(duty_for_fraction(4.55 / BENCH_FULL_SCALE_V), 8192);
     }
 
     /// Fronts réguliers à `period_us`, le premier à `start_us`.

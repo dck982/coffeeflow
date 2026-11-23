@@ -203,8 +203,8 @@ D9→GPIO8, D10→GPIO9) :
 | J7 | M5Stack Unit SSR | sortie GPIO | D10 | **GPIO 9** |
 | J8 | Q3/Q2 → SSR chaudière Keysolu/Maxwell | sortie GPIO, active haut | D3 | **GPIO 4** |
 | — | LED D2 de la carte | sortie GPIO, active haut | D1 | **GPIO 2** |
-| J9 (combined) | Consigne de la pompe MPB003 (U8) | LEDC 1 kHz, 14 bits | D0 | **GPIO 1** |
-| J9 (combined) | Tachymètre de la pompe (U9, inversé) | impulsions, front descendant | D2 | **GPIO 3** |
+| J9 (combined) | Consigne de la pompe MPB003 (U8, voie 1) | LEDC 1 kHz, 14 bits | D0 | **GPIO 1** |
+| J9 (combined) | Tachymètre de la pompe (U8, voie 2, suit le bleu) | impulsions, front descendant | D2 | **GPIO 3** |
 
 **LED d'état.** Fixe pendant 1 s au démarrage. Ensuite, un défaut relevé au
 démarrage la fait clignoter jusqu'au redémarrage suivant : **4 Hz** si le
@@ -879,7 +879,7 @@ Il n'y a pas d'acquittement séparé pour `SET` : l'écran compare ce qu'il a co
 
 Les capteurs envoient la mesure brute ; l'écran convertit avec `PUMP_TACH_PULSES_PER_TURN = 2` et `PUMP_ML_PER_TURN = 0.1` (`screen-core/src/calibration.rs`). Le plancher de commande d'infusion `MINIMUM_BREW_PUMP_PCT` est de **10 %** (450 tr/min, sous le glissement à 9 bar) : c'est le plancher du PI de pression, le départ de la rampe et le minimum de `brew_pump_pct`. Il reste au-dessus des ≈ 7 % (0,3 V) sous lesquels les capteurs désarment la détection de défaut du tachymètre.
 
-**Consigne de la pompe.** `pump_pct` de `SET` est un pourcentage de 4 500 tr/min, linéaire en vitesse (45 tr/min par %), et non un rapport cyclique. Les capteurs le convertissent en tension (1 000 tr/min par volt), puis en rapport cyclique par la table mesurée sur la carte (filtre RC non linéaire). **100 % donne un rapport cyclique de ≈ 65,5 %** (10 730 sur 16 384 pas du LEDC à 14 bits), soit 4,5 V sur les ≈ 4,83 V que la carte peut donner à la pompe. Le rapport cyclique plein reste donc disponible : il donne ≈ 4,83 V, soit **≈ 4 800 tr/min, 7 % de débit en plus** (mesuré : 4 827 tr/min à 4,98 V). Pour s'en servir, relever `PUMP_MAX_RPM` et `PUMP_RPM_PER_PCT` dans `sensors-logic/src/pump.rs` (45 → 48 tr/min par %) ; les réglages en % de l'écran changent alors de sens. 4 500 tr/min est le maximum annoncé pour l'article, 5 000 tr/min celui du moteur. Au-delà de ≈ 4,83 V, il faut changer la carte (voir la consigne linéaire prévue pour la révision suivante dans `combined_design.md`).
+**Consigne de la pompe.** `pump_pct` de `SET` est un pourcentage de 4 500 tr/min, linéaire en vitesse (45 tr/min par %), et non un rapport cyclique. Les capteurs le convertissent en tension par la droite mesurée sur la machine le 23/11/2026 avec la carte combined v3, 1 045 tr/min par volt − 115 tr/min, soit V = (tr/min + 115) / 1 045, puis en rapport cyclique, V / 4,86 V (0,976 × les 4,98 V du fil jaune). 0 % donne exactement 0. **100 % donne un rapport cyclique de ≈ 90,9 %** (14 888 sur 16 384 pas du LEDC à 14 bits), soit 4,42 V. Le rapport cyclique plein donne ≈ 4,86 V, soit **≈ 4 960 tr/min, 10 % de débit en plus**. Pour s'en servir, relever `PUMP_MAX_RPM` et `PUMP_RPM_PER_PCT` dans `sensors-logic/src/pump.rs` (45 → 49 tr/min par %) ; les réglages en % de l'écran changent alors de sens. 4 500 tr/min est le maximum annoncé pour l'article, 5 000 tr/min celui du moteur. Mesures et ajustement : `pcb/combined/combined_design.md`, « Open points ». La carte v2, dont la consigne passait par une table mesurée, n'est plus prise en charge depuis 0.5.12.
 
 **Défaut pompe.** Deux causes : le tachymètre (consigne au-dessus de 0,3 V depuis plus de 500 ms et aucun front depuis 300 ms) et la marche à sec (plus de 1 000 tr/min, aucune impulsion Digmesa depuis 2 s et pression sous 1 bar, code ADS < 4 500). Les deux coupent la pompe **et ferment la vanne** pour le reste du cycle : les `SET` suivants ne les rouvrent pas, et `STATUS_ACTUATORS` rapporte la vanne fermée. Le prochain `SET` parti de 0 lève le défaut et rouvre la vanne avec la pompe.
 

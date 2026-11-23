@@ -376,15 +376,15 @@ diodes and make the outputs undefined. Blue and yellow come from the same
 pump electronics, so this cannot happen in service; do not plug J9 with the
 pump powered, its contacts do not mate in order.
 
-Firmware for v3:
+Firmware for v3 (since 0.5.12, which supports v3 only):
 
-- Setpoint: duty = V / (0.976 × V(yellow)), no table. Measure one point at
-  the bench to fix the 0.976.
+- Setpoint: duty = V / (0.976 × V(yellow)) = V / 4.86 V, no table. Since
+  0.5.13, V = (rpm + 115) / 1 045, the line fitted on the November 23
+  purges (see Open points).
 - Tachometer: the edge to count is the same as on v2. On v2, PUMP_TACHO
   falls when blue falls (U9 conducts); on v3 it falls with blue too. Only
   the idle level without the pump changes, LOW instead of HIGH. The software
   filter (35 % of a turn) can stay, it should no longer reject anything.
-- The firmware needs to know which board it runs on (see Open points).
 
 On the board, U8 straddles the boundary: pins 1–4 toward the XIAO, pins 5–8
 toward J9. Group J9, R36–R38, C20, C21, C24 and C25 on the pump side, and
@@ -395,7 +395,10 @@ pattern (version 1.03) has 0.60 × 1.40 mm pads at 5.50 mm; KiCad's are
 0.6 × 1.95 mm at 4.95 mm, with the same outer edge. Between the pad rows
 that leaves 3.0 mm instead of 4.1 mm, enough for functional isolation.
 
-### Board in service (v2)
+### Previous board (v2)
+
+The firmware no longer supports this board since 0.5.12: put v2 back with
+0.5.11.
 
 Two EL817C on `Package_DIP:SMDIP-4_W9.53mm`. U8: R33 (330 Ω) from GPIO1 to
 its LED, about 6 mA; collector on yellow, emitter pulled to green by R35
@@ -415,9 +418,9 @@ C20 charges through R36 alone (1.5 kΩ) while U8 conducts, but discharges
 through R36 + R35 (11.5 kΩ) while it is off: for a duty D, V = Vmax × k·D /
 (1 + (k − 1)·D) with k ≈ 7.7. U8 also stays on after its LED goes off: about
 1 µs for a 1 µs pulse, 11 µs at 5 µs, then 24 to 31 µs from 20 µs on. The
-curve is monotonic, and 0 % gives exactly 0 V. The firmware maps a setpoint
-to a duty by linear interpolation in this table, as a fraction of Vmax, and
-reads the speed back on the tachometer. The fall time is about 25 ms.
+curve is monotonic, and 0 % gives exactly 0 V. Up to 0.5.11 the firmware mapped a
+setpoint to a duty by linear interpolation in this table, as a fraction of Vmax, and
+read the speed back on the tachometer. The fall time is about 25 ms.
 
 On v2, U9's transistor turns off slowly when blue rises, and R39 pulls GPIO3
 up over tens of µs. In the first purge in the machine (2026-11-13, pump at
@@ -684,28 +687,30 @@ When laying out the PCB:
   plugged, all as expected: U8 marked CA-IS3721CLS, pin 1 toward the XIAO;
   J9-1 and J9-4 open to board GND, +24 V and +3V3; no short from J9-4 or
   J9-2 to J9-1 (C24/C25 and C21 charge); J9-3 to J9-4 about 10 kΩ (R38).
-- **First power-up of v3, before the pump turns**, pump on J9, XIAO
-  firmware with PUMP_SPEED at 0. These checks are done with the board
-  mounted in the machine, where J9 cannot be reached with a meter: the
-  0 V setpoint is read as no rotation and no tachometer pulse, and the
-  50 % point as the pump speed (about 1 000 rpm per volt, 2 pulses per
-  turn) instead of SPEED_P. They need the v3 firmware first (see below):
-  - SPEED_P at 0 V with the XIAO removed, and with the XIAO in place but
-    held in reset (RESET button held): the default-low output and R34.
-  - One point, 50 % duty with the pump powered: SPEED_P against
-    0.976 × duty × V(yellow), within 1 %; this fixes the firmware's factor.
-  - Blue at the scope against VI2's thresholds: low under 1.49 V with
-    R38's 0.5 mA, high above 3.49 V.
-  - PUMP_TACHO: one clean falling edge per blue falling edge, no extra
-    edge after the rising one (count over a purge against the software
-    filter's rejects, which should stay at 0).
-- **Firmware: tell v2 from v3.** v2 needs the duty table and sees PUMP_TACHO
-  HIGH without the pump; v3 maps the duty linearly and sees it LOW. A
-  build or configuration setting is enough: the board cannot report its
-  version. To decide in the firmware.
-- Pump interface value to check: the start threshold and the low end of
-  the setpoint-to-speed curve, below 1.2 V (measured: about 1 000 rpm per
-  volt from 1.2 to 5 V).
+- **v3 in the machine (November 23, 2026)**, J9 out of reach of a meter,
+  so the pump speed stands in for SPEED_P:
+  - Power-up with 0.5.11 running and the setpoint at 0: the pump stays
+    stopped.
+  - Three 15 s purges with 0.5.12 (duty = V / 4.86 V, open circuit, about
+    0.1 bar), steady speed from 1 s on:
+
+    | `pump_pct` | Setpoint | Expected | Measured | Gap |
+    |---|---|---|---|---|
+    | 20 | 0.90 V | 900 rpm | 835 rpm (σ 1) | −7.3 % |
+    | 54 | 2.43 V, 50 % duty | 2 430 rpm | 2 409 rpm (σ 3) | −0.9 % |
+    | 100 | 4.50 V | 4 500 rpm | 4 594 rpm (σ 11) | +2.1 % |
+
+    The three points fit **rpm = 1 045 × V − 115** within 16 rpm, zero
+    near 0.11 V. V is the setpoint computed from the duty and 4.86 V, so
+    the line covers the whole chain (yellow wire, filter gain, pump).
+    Firmware 0.5.13 uses it; below 835 rpm it is an extrapolation.
+  - Tachometer: no spike in the speed and no PUMP_FAULT over the three
+    purges. An accepted parasitic edge would show as a jump of about a
+    third, a rejected real edge as a halving. The filter's rejects are not
+    counted.
+- Still open on v3: SPEED_P at 0 V with the XIAO removed or held in reset
+  (the default-low output and R34), and blue at the scope against VI2's
+  thresholds (low under 1.49 V, high above 3.49 V). Both need access to J9.
 
 - The gate, latching and holding values above come from the Philips BT136S
   datasheet (standard -600 gate), the worst case for gate current. The chosen

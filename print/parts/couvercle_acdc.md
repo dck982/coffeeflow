@@ -36,6 +36,8 @@ Couvercle commun de `boitier_ac` et `boitier_dc` : une plaque qui tient les deux
 
 ## Changelog
 
+- 2026-11-24 — Trou du corbeau nord-ouest de `boitier_ac` déplacé avec lui sur le mur ouest (via `boitier_ac.corbels`).
+
 - 2026-11-15 — Carte v3 : J13 ajouté au sud, joint à J7 + J1 ; J6, J8, J9, J10 déplacés vers l'est ; nervure sous la languette J13 / J8.
 
 - 2026-11-11 — Plaque 1,6 → 1,4 mm pour la transparence ; J7 + J1 en une seule fenêtre, bord nord sur J7. 130,2 × 93,0 × 4,4 mm, checks clean.

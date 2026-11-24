@@ -24,6 +24,12 @@ _LANGUETTE_FRACTIONS = (0.25, 0.75)
 _PUIT_OUEST = (35.0, 78.0)
 # Gap between a connector and its opening in the east wall.
 _JEU_OUVERTURE = 0.5
+# Gap between the inner face of the north wall and the north end of the
+# west-wall corbel.
+_CORBEAU_OUEST_COIN = 12.0
+# The bar under J2 / J3 stops this far inside the board's east edge, clear
+# of their through-hole pins (9.7 mm in).
+_BARRE_EST_RETRAIT = 5.0
 
 
 def bb_overall(wall):
@@ -86,9 +92,12 @@ def corbel_sites(wall):
     one fits a notch in the board edge (`combined_entailles`)."""
     bb = bb_overall(wall)
     m = bord_carte(wall)
+    north = bb.max.Y - wall
+    along = INSERT_M2.diametre_percage + 2 * INSERT_M2.epaisseur_paroi_min
     return [
-        # H3, north wall, east of the hole
-        corbel_site("north", bb.max.Y - wall, 29.6 + m, INSERT_M2),
+        # west wall, south of H3: twice as far from the north-west inner
+        # corner as it stood on the north wall, east of H3
+        corbel_site("west", bb.min.X + wall, north - _CORBEAU_OUEST_COIN - along, INSERT_M2),
         # H2, north wall, west of the hole
         corbel_site("north", bb.max.Y - wall, 88.4 + m, INSERT_M2),
         # H6, south wall, east of the hole
@@ -188,6 +197,19 @@ def _inserts(body, outer, wall, z0):
     return add_heat_insert_against(body, outer, *h6, (h6[0], bb.min.Y + wall), z0, height, INSERT_M2)
 
 
+def _barre_est(body, wall, z0):
+    """Bar under J2 and J3, up to the board's underside, so the overhanging
+    east edge does not bend when the plugs are pushed in. One wall wide,
+    `_BARRE_EST_RETRAIT` inside the board edge, from the south wall to the
+    north end of J3."""
+    inner_south = bb_overall(wall).min.Y + wall
+    west = measured("combined_largeur") + bord_carte(wall) - _BARRE_EST_RETRAIT
+    _, _, _, north = carte_rect("combined_j3", wall)
+    return body + Pos(west, inner_south, z0) * Box(
+        wall, north - inner_south, measured("combined_dessous_pcb"), align=AMIN
+    )
+
+
 def east_openings(wall, z0, hauteur):
     """J2 and J3 slots in the east wall, (y0, y1, z0, z1): from the PCB top to the rim."""
     pcb_top = z0 + measured("combined_dessous_pcb") + measured("combined_epaisseur")
@@ -250,6 +272,7 @@ def boitier_ac(
         body = body - Pos(bb.max.X - wall, y0, sz0) * Box(wall, y1 - y0, sz1 - sz0, align=AMIN)
 
     body = _inserts(body, outer, wall, z0)
+    body = _barre_est(body, wall, z0)
 
     # Magnet wells.
     body = add_well(body, outer, _PUIT_OUEST[0] + bord_carte(wall), _PUIT_OUEST[1] + bord_carte(wall))

@@ -14,11 +14,6 @@ material = "petg"  # Bambu PETG Basic
 # the tops of the overflow tower's outer corners and of the weir's ends.
 [accepted]
 sliver = 6
-
-# 192 mm across: it prints on the Bambu P2S (256 mm bed), not on the
-# project's A1 mini, like the drip tray.
-[printer]
-bed = [256.0, 256.0, 256.0]
 ```
 
 ## What it is

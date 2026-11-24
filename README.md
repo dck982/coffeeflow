@@ -238,7 +238,7 @@ Côté machine : FASTON 6,3 × 0,8 mm isolées nylon. Côté mod : Wago 221 (412
 
 Le recuit fait retirer les pièces : les cotes fit-critiques (puits d'aimant, logements Wago, inserts) se vérifient **après** recuit, pas sur la pièce sortie du plateau.
 
-*Atelier : Bambu Lab A1 Mini.*
+*Atelier : Bambu Lab P2S (l'A1 Mini pour les pièces TPU).*
 
 ## Dépôt
 

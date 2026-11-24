@@ -13,7 +13,7 @@ Checks: clean
 
 ## What it is
 
-The east rear stop of the scale tray: a TPU hat pushed over the 10 mm tower that stands behind the tray's east brace, 14 mm west of the cable hole, in place of the machine's right rubber bumper (its hole now takes the scale cable). An end plate and three walls (top and both sides); the side under the tower is open, since the tower comes down to the tray's underside. Modelled standalone in print orientation: end plate on the bed, walls up, opening along X, the tower's top toward +Y, its open underside at Y 0. Bambu TPU 90A.
+The east rear stop of the scale tray: a TPU hat pushed over the 10 mm tower that stands behind the tray's east brace, 14 mm west of the cable hole, in place of the machine's right rubber bumper (its hole now takes the scale cable). An end plate and three walls (top and both sides); the side under the tower is open, since the tower comes down to the tray's underside. Modelled standalone in print orientation: end plate on the bed, walls up, opening along X, the tower's top toward +Y, its open underside at Y 0. Bambu TPU 90A, printed on the A1 Mini.
 
 ## Design notes
 

@@ -5,7 +5,8 @@
 # ESP32-S3 inside the machine (sensors and actuators). This tree is only the FDM
 # parts. Firmware stays at the coffeeflow repo root.
 #
-# Printer: Bambu Lab A1 Mini, 0.4 mm nozzle.
+# Printer: Bambu Lab P2S, 0.4 mm nozzle (A1 Mini until 2026-11-24, and still
+# for the TPU parts): readings that name the A1 Mini were printed on it.
 # Filament: PLA HT, annealed (140 °C after annealing). Several fit values below
 # were recorded on PETG coupons ("coupon PETG" in their `how`): those readings
 # stand as history, but annealing shrinks the part — re-check a fit-critical

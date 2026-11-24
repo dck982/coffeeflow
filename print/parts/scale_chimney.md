@@ -12,7 +12,7 @@ Checks: clean
 
 ## What it is
 
-A round tube pushed over the tray window's round kerb (outer Ø46, on the tower axis), standing on the tray's flat floor (Z 22.5) and rising to Z 45.0 so water stays away from the tower. Bore = the kerb's outer diameter minus `grip`, wall 1.6, extruded from `chimney.bottom` to `chimney.top`. Printed upside down. Bambu TPU 90A.
+A round tube pushed over the tray window's round kerb (outer Ø46, on the tower axis), standing on the tray's flat floor (Z 22.5) and rising to Z 45.0 so water stays away from the tower. Bore = the kerb's outer diameter minus `grip`, wall 1.6, extruded from `chimney.bottom` to `chimney.top`. Printed upside down. Bambu TPU 90A, printed on the A1 Mini.
 
 ## Design notes
 

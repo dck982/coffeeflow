@@ -44,9 +44,9 @@ nurb export canal
 | `parts/screen_assembly.py` | Assemblage wedge + base |
 | `parts/canal.py` | Goulotte de guidage des fils |
 | `parts/goujon_indexage.py` | Goujon anti-rotation de `screen_base`, à 20 mm du passe-câble |
-| `parts/scale_*.py` | Balance dans le drip tray (cellule 1 kg + carte `pcb/scale`), en PETG sauf mention : `scale_base` (socle : cellule, butée haute, boîtier du PCB), `scale_lid`, `scale_washer` (×3, sous la tôle), `scale_adapter`, `scale_tower`, `scale_grille_inner`, `scale_grille_outer` (variante tôle 1 mm pour un devis JLCCNC : `scale_grille_outer_sheet`), `scale_tray` (P2S, imprimé debout sur sa face avant : variante `scale_tray_standing`), `scale_chimney` et `scale_bumper` (TPU 90A), `scale_coupon` (gabarit à imprimer d'abord), `scale_assembly`. Conception : [`../docs/tray-with-scale.md`](../docs/tray-with-scale.md), « Phase 2 » ; repère et niveaux communs : `scale_layout()` dans `system.py` |
+| `parts/scale_*.py` | Balance dans le drip tray (cellule 1 kg + carte `pcb/scale`), en PETG sauf mention : `scale_base` (socle : cellule, butée haute, boîtier du PCB), `scale_lid`, `scale_washer` (×3, sous la tôle), `scale_adapter`, `scale_tower`, `scale_grille_inner`, `scale_grille_outer` (variante tôle 1 mm pour un devis JLCCNC : `scale_grille_outer_sheet`), `scale_tray` (imprimé debout sur sa face avant : variante `scale_tray_standing`), `scale_chimney` et `scale_bumper` (TPU 90A), `scale_assembly`. Conception : [`../docs/tray-with-scale.md`](../docs/tray-with-scale.md), « Phase 2 » ; repère et niveaux communs : `scale_layout()` dans `system.py` |
 | `measurements.toml` | Cotes (Wago, aimants, Helutherm, M3, modules) |
-| `printer.toml` | A1 Mini |
+| `printer.toml` | P2S |
 | `system.py` | Filet imprimable, puits d'aimant couchés, ouvertures des modules |
 
 Vers la façade : **câble CAN** (paire torsadée orange/gris) par le trou **Ø 16 mm** de l'ancien bouton brew, avec `passe_cable` ; la sonde NTC de chaudière rejoint le boîtier de l'écran voisin. Le 5 V de l'écran vient de `boitier_ps` par un bornier adaptateur USB-C. Le 230 V ne quitte pas le compartiment technique. Détail du pont NTC : [`docs/ntc_ads1115_calibration.md`](../docs/ntc_ads1115_calibration.md).
@@ -93,6 +93,6 @@ Côté machine : FASTON 6,3 × 0,8 mm isolées nylon. Côté mod : Wago 221 (412
 
 ## Atelier
 
-Bambu Lab A1 Mini. Sécher le filament avant une pièce visible (le stringing se voit).
+Bambu Lab P2S ; l'A1 Mini n'imprime plus que les deux pièces TPU, `scale_bumper` et `scale_chimney`. Sécher le filament avant une pièce visible (le stringing se voit).
 
 Contraintes d'une pièce : sa carte `parts/<nom>.md` (`## Don't`), pas un `docs/` à part.

@@ -1,7 +1,8 @@
-# Bambu Lab A1 Mini, PLA HT (recuit : tenue 140 °C).
+# Bambu Lab P2S, PLA HT (recuit : tenue 140 °C). The A1 Mini only prints the
+# two TPU parts, scale_bumper and scale_chimney.
 # Fasteners on printed parts are M3 (2.6 mm pilot for a plain M3×10).
 # Export: prefer 3MF (Studio may warn on nurb 1.41; the object still imports).
-profile = "bambu_a1_mini"
+profile = "bambu_p2s"
 material = "pla"
 
 [export]

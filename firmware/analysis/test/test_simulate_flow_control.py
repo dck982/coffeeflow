@@ -29,21 +29,61 @@ def test_disabled_target_reproduces_the_pressure_only_controller():
 
 
 def test_flow_converges_to_the_target_on_a_permeable_puck():
-    # 6 bar·s/g : 1 g/s demande 6 bar, sous le plafond.
+    # 7 bar·s/g : 1 g/s demande 7 bar, entre le plancher et le plafond.
     # La consigne met ≈ 12 s à se poser (la pression suit avec retard) : on
     # juge les 3 dernières secondes avant l'arrêt.
-    shot = simulate_shot(constant_puck(6.0), 1.0)
+    shot = simulate_shot(constant_puck(7.0), 1.0)
     last = [i for i, t in enumerate(shot.t_s) if shot.stop_s - 3.5 <= t <= shot.stop_s - 0.5]
     flows = cup_flow_series(shot.t_s, shot.weight_g, [shot.t_s[i] for i in last])
     assert abs(statistics.fmean(flows) - 1.0) <= 0.08  # reste ≈ +5 % : la pression suit avec retard
-    assert statistics.fmean(shot.pressure_bar[i] for i in last) == pytest.approx(6.0, abs=0.4)
+    assert statistics.fmean(shot.pressure_bar[i] for i in last) == pytest.approx(7.0, abs=0.4)
 
 
 def test_setpoint_stays_within_the_ceiling_and_the_floor():
     for resistance in (1.0, 6.0, 20.0):
         shot = simulate_shot(constant_puck(resistance), 1.4)
         assert max(shot.setpoint_bar) <= 9.0 + 1e-9
-        assert min(shot.setpoint_bar) >= 1.0 - 1e-9
+        assert min(shot.setpoint_bar) >= 6.0 - 1e-9
+
+
+def test_permeable_puck_holds_the_floor_at_two_thirds_of_the_ceiling():
+    # 3 bar·s/g : 1,4 g/s demanderaient 4,2 bar, la consigne reste à 6 bar.
+    shot = simulate_shot(constant_puck(3.0), 1.4, max_s=30.0)
+    assert min(shot.setpoint_bar) == pytest.approx(6.0)
+    old = simulate_shot(constant_puck(3.0), 1.4, max_s=30.0,
+                        tuning=Tuning(activation_fraction=0.0, min_pressure_fraction=1.0 / 9.0))
+    assert min(old.setpoint_bar) < 5.0
+
+
+def test_puck_below_ninety_percent_stays_on_pressure_alone():
+    # 2 bar·s/g : la pompe plafonne à ≈ 8,07 bar, sous les 8,1 bar du départ.
+    shot = simulate_shot(constant_puck(2.0), 1.4, max_s=30.0)
+    assert max(shot.pressure_bar) < 8.1
+    assert set(shot.setpoint_bar) == {9.0}
+
+
+def _brewing(**tuning):
+    machine = Machine(Config(target_flow_g_s=1.2), Tuning(**tuning), now_ms=1_900)
+    return machine
+
+
+def test_cascade_waits_for_ninety_percent_of_the_ceiling():
+    machine = _brewing()
+    for k in range(20):
+        now_ms = 2_000 + 100 * k
+        machine.tick(now_ms, Input(0.3 + 0.1 * k, 5.0 + 0.1 * k, True, now_ms, 2.0, True, 2.0 * k / 10))
+    assert machine.first_drop_ms and not machine.flow_control_started
+    machine.tick(4_000, Input(2.5, 8.1, True, 4_000, 2.0, True, 4.0))
+    assert machine.flow_control_started
+    # Démarrée, elle garde la main sous le seuil.
+    machine.tick(4_100, Input(2.6, 6.5, True, 4_100, 2.0, True, 4.2))
+    assert machine.flow_control_started
+
+
+def test_zero_activation_starts_the_cascade_at_the_first_drop():
+    machine = _brewing(activation_fraction=0.0)
+    machine.tick(2_000, Input(0.3, 5.0, True, 2_000, 2.0, True, 0.0))
+    assert machine.flow_control_started
 
 
 def test_tight_puck_holds_the_ceiling():

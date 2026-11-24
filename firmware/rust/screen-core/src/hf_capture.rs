@@ -13,6 +13,7 @@ use crate::config::Profile;
 use crate::config_json::encode_profile;
 use crate::guided::Session;
 use crate::json::format_g;
+use crate::machine::Regulation;
 
 /// Période d'échantillonnage.
 pub const PERIOD_MS: u16 = 100;
@@ -88,6 +89,16 @@ pub mod flags {
     pub const SCACE_VALID: u8 = 0x40;
 }
 
+/// [`Sample::cup_flow_centi_g_s`] sans estimation.
+pub const CUP_FLOW_ABSENT: u16 = u16::MAX;
+
+/// Débit en tasse estimé, rangé en centièmes de g/s.
+pub fn cup_flow_centi_g_s(cup_flow_g_s: Option<f32>) -> u16 {
+    cup_flow_g_s.map_or(CUP_FLOW_ABSENT, |g_s| {
+        libm::roundf(g_s * 100.0).clamp(0.0, f32::from(CUP_FLOW_ABSENT - 1)) as u16
+    })
+}
+
 /// Un échantillon de la capture.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Sample {
@@ -118,6 +129,11 @@ pub struct Sample {
     /// Consigne de pression effective de la régulation d'infusion, en bar ;
     /// 0 hors infusion.
     pub pressure_setpoint_bar: f32,
+    /// Régulation qui tient la pompe.
+    pub regulation: Regulation,
+    /// Débit en tasse estimé par la régulation au débit, en centièmes de
+    /// g/s ; [`CUP_FLOW_ABSENT`] quand il n'est pas calculé.
+    pub cup_flow_centi_g_s: u16,
     pub mode: SampleMode,
     pub flags: u8,
 }
@@ -147,6 +163,8 @@ impl Default for Sample {
             pump_rpm: 0,
             pump_displaced_ml: 0.0,
             pressure_setpoint_bar: 0.0,
+            regulation: Regulation::None,
+            cup_flow_centi_g_s: CUP_FLOW_ABSENT,
             mode: SampleMode::Purge,
             flags: 0,
         }
@@ -394,13 +412,19 @@ pub fn export_sample(sample: &Sample, view: View, first: bool) -> String {
         "false"
     };
     let mode = sample.mode.text();
+    let regulation = sample.regulation.text();
+    let cup_flow = if sample.cup_flow_centi_g_s == CUP_FLOW_ABSENT {
+        "null".to_string()
+    } else {
+        format!("{:.2}", f64::from(sample.cup_flow_centi_g_s) / 100.0)
+    };
     match view {
         View::Raw => format!(
             "{comma}{{\"t_ms\":{},\"pressure_raw\":{},\"pressure_a2_raw\":{pressure_a2},\
 \"xdb401_temperature_raw\":{},\"boiler_ntc_a0_raw\":{},\"boiler_ntc_a1_raw\":{},\
 \"boiler_temperature_age_ms\":{boiler_age},\"boiler_temperature_valid\":{boiler_valid},\
 \"flow_pulse_count\":{},\"flow_last_edge_age_ms\":{},\
-\"pump_pct_commanded\":{},\"pump_pct_reported\":{},\"pump_rpm\":{},\"pump_displaced_ml\":{},\"heating_power_pct\":{},\"pressure_setpoint_bar\":{},\
+\"pump_pct_commanded\":{},\"pump_pct_reported\":{},\"pump_rpm\":{},\"pump_displaced_ml\":{},\"heating_power_pct\":{},\"pressure_setpoint_bar\":{},\"regulation\":\"{regulation}\",\"cup_flow_g_s\":{cup_flow},\
 \"heater_on\":{heater_on},\"mode\":\"{mode}\",\"flags\":{}}}",
             sample.t_ms,
             sample.pressure_raw,
@@ -422,7 +446,7 @@ pub fn export_sample(sample: &Sample, view: View, first: bool) -> String {
 \"boiler_temperature_c\":{boiler_temperature},\"boiler_temperature_age_ms\":{boiler_age},\
 \"boiler_temperature_valid\":{boiler_valid},\"scace_temperature_c\":{scace_temperature},\
 \"volume_ml\":{},\"flow_ml_s\":{},\"weight_g\":{},\
-\"pump_pct_commanded\":{},\"pump_pct_reported\":{},\"pump_rpm\":{},\"pump_displaced_ml\":{},\"heating_power_pct\":{},\"pressure_setpoint_bar\":{},\
+\"pump_pct_commanded\":{},\"pump_pct_reported\":{},\"pump_rpm\":{},\"pump_displaced_ml\":{},\"heating_power_pct\":{},\"pressure_setpoint_bar\":{},\"regulation\":\"{regulation}\",\"cup_flow_g_s\":{cup_flow},\
 \"heater_on\":{heater_on},\"mode\":\"{mode}\",\"flags\":{}}}",
             sample.t_ms,
             g6(sample.pressure_bar),
@@ -446,7 +470,7 @@ pub fn export_sample(sample: &Sample, view: View, first: bool) -> String {
 \"pressure_bar\":{},\"xdb401_temperature_c\":{},\
 \"boiler_temperature_c\":{boiler_temperature},\"scace_temperature_c\":{scace_temperature},\"volume_ml\":{},\
 \"flow_ml_s\":{},\"weight_g\":{},\"pump_pct_commanded\":{},\
-\"pump_pct_reported\":{},\"pump_rpm\":{},\"pump_displaced_ml\":{},\"heating_power_pct\":{},\"pressure_setpoint_bar\":{},\"heater_on\":{heater_on},\
+\"pump_pct_reported\":{},\"pump_rpm\":{},\"pump_displaced_ml\":{},\"heating_power_pct\":{},\"pressure_setpoint_bar\":{},\"regulation\":\"{regulation}\",\"cup_flow_g_s\":{cup_flow},\"heater_on\":{heater_on},\
 \"mode\":\"{mode}\",\"flags\":{}}}",
             sample.t_ms,
             sample.pressure_raw,

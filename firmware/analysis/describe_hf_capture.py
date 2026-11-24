@@ -909,6 +909,11 @@ def interactive_plot(capture: dict[str, Any], weight_flow_window_s: float,
          "y": series("flow_ml_s", lambda s: valid(s, "flow")),
          "type": "scatter", "mode": "lines", "line": {"color": "#2ca02c", "dash": "dot", "width": 1.5},
          "opacity": 0.65, "yaxis": "y3", "hovertemplate": "%{y:.2f} ml/s<extra></extra>"},
+        # Débit en tasse estimé par la régulation au débit de l'écran (captures récentes seulement).
+        *([{"name": "débit tasse · régulation", "x": times, "y": series("cup_flow_g_s"),
+            "type": "scatter", "mode": "lines", "line": {"color": "#e377c2", "width": 1.5},
+            "yaxis": "y3", "hovertemplate": "%{y:.2f} g/s<extra></extra>"}]
+          if any(sample.get("cup_flow_g_s") is not None for sample in samples) else []),
         *([{"name": "débit refoulé · pompe", "x": times,
             "y": [value * PUMP_ML_PER_TURN / 60 if value is not None else None for value in series("pump_rpm")],
             "type": "scatter", "mode": "lines", "line": {"color": "#8c564b", "dash": "dash", "width": 1.5},
@@ -1142,6 +1147,45 @@ def guided_session_block(capture: dict[str, Any]) -> str:
 """
 
 
+FLOW_REGULATIONS = ("flow", "flow_floor")
+
+
+def regulation_measures(samples: list[dict[str, Any]], first: int | None,
+                        stop: int | None) -> dict[str, Any] | None:
+    """Régulation enregistrée par l'écran pendant l'infusion (échantillons de `first` à `stop` exclu).
+
+    `None` pour une capture sans champ `regulation`. Durées : nombre
+    d'échantillons de chaque régulation × période d'échantillonnage.
+    Démarrage au débit : premier échantillon en `flow` ou `flow_floor`.
+    """
+    nan = float("nan")
+    if not any("regulation" in sample for sample in samples):
+        return None
+    if first is None:
+        return {"durations_s": {}, "flow_start": None, "setpoint_min_bar": nan}
+    end = stop if stop is not None else len(samples)
+    span = samples[first:end]
+    times = [number(sample.get("t_ms")) / 1000 for sample in samples]
+    period_s = (times[-1] - times[0]) / (len(times) - 1) if len(times) > 1 else nan
+    durations: dict[str, float] = {}
+    for sample in span:
+        name = str(sample.get("regulation"))
+        durations[name] = durations.get(name, 0.0) + period_s
+    start = next((index for index in range(first, end)
+                  if samples[index].get("regulation") in FLOW_REGULATIONS), None)
+    flow_start = None
+    if start is not None:
+        weights = report_weight_series(samples)
+        flow_start = {"t_s": times[start], "since_s": times[start] - times[first],
+                      "pressure_bar": number(samples[start].get("pressure_bar")),
+                      "weight_g": weights[start]}
+    setpoints = [number(sample.get("pressure_setpoint_bar")) for sample in span
+                 if sample.get("regulation") in FLOW_REGULATIONS]
+    setpoints = [value for value in setpoints if math.isfinite(value)]
+    return {"durations_s": durations, "flow_start": flow_start,
+            "setpoint_min_bar": min(setpoints, default=nan)}
+
+
 def journal_measures(capture: dict[str, Any], target_pressure_bar: float = 9.0,
                      dose_g: float | None = None) -> dict[str, Any]:
     """Mesures du journal d'infusion, toutes calculées ici (NaN si absentes).
@@ -1261,6 +1305,7 @@ def journal_measures(capture: dict[str, Any], target_pressure_bar: float = 9.0,
         "rinse_pressure_max_bar": number(rinses[-1][1].get("pressure_max_bar")) if rinses else nan,
         "ntc_open_c": number(session.get("ntc_open_c")),
         "target_flow_g_s": profile_target_flow_g_s(capture),
+        "regulation": regulation_measures(samples, first, stop),
     }
 
 
@@ -1324,6 +1369,22 @@ def journal_rows(measures: dict[str, Any]) -> list[tuple[str, str, str]]:
     ]
     if math.isfinite(m["target_flow_g_s"]):
         rows.append(("Profil", "cible débit", target_flow_text(m["target_flow_g_s"])))
+    regulation = m.get("regulation")
+    if regulation is not None:
+        labels = {"ramp": "rampe", "pressure": "pression", "flow": "débit", "flow_floor": "débit au plancher"}
+        durations = regulation["durations_s"]
+        rows.append(("Régulation", "durées en infusion",
+                     ", ".join(f"{labels.get(name, name)} {fmt(durations[name], 1)} s"
+                               for name in labels if name in durations) or "—"))
+        start = regulation["flow_start"]
+        if start is None:
+            rows.append(("Régulation", "démarrage au débit", "—"))
+        else:
+            rows += [("Régulation", "démarrage au débit", sec(start["t_s"])),
+                     ("Régulation", "démarrage au débit, depuis le début de l'infusion", sec(start["since_s"])),
+                     ("Régulation", "démarrage au débit, pression", fmt(start["pressure_bar"], 2, " bar")),
+                     ("Régulation", "démarrage au débit, poids en tasse", fmt(start["weight_g"], 1, " g")),
+                     ("Régulation", "consigne minimale au débit", fmt(regulation["setpoint_min_bar"], 2, " bar"))]
     if math.isfinite(m["rinse_pressure_max_bar"]) or math.isfinite(m["ntc_open_c"]):
         rows += [("Session guidée", "pression maximale au rinçage", fmt(m["rinse_pressure_max_bar"], 2, " bar")),
                  ("Session guidée", "NTC à l'ouverture du guide", fmt(m["ntc_open_c"], 2, " °C"))]

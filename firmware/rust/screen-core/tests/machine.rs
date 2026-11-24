@@ -3,7 +3,7 @@
 #![allow(clippy::field_reassign_with_default)]
 
 use screen_core::config::PreinfusionMode;
-use screen_core::machine::{Config, Input, Machine, State, StopReason};
+use screen_core::machine::{Config, Input, Machine, Regulation, State, StopReason};
 
 fn config() -> Config {
     Config {
@@ -492,7 +492,7 @@ fn flow_target_zero_keeps_the_pressure_target() {
 #[test]
 fn flow_control_waits_for_the_first_drop() {
     let (mut machine, mut i) = brewing_with_flow_target(1.2);
-    i.pressure_bar = 5.0;
+    i.pressure_bar = 8.8;
     // Le Digmesa compte le remplissage du groupe : 4 ml/s sans goutte.
     let mut now = 2100;
     while now <= 4000 {
@@ -509,17 +509,113 @@ fn flow_control_waits_for_the_first_drop() {
 }
 
 #[test]
+fn flow_control_waits_for_ninety_percent_of_the_ceiling() {
+    let (mut machine, mut i) = brewing_with_flow_target(1.2);
+    // Galette qui laisse passer tôt : la goutte tombe à 5 bar, la pompe
+    // reste en pression seule jusqu'à 8,1 bar.
+    i.pressure_bar = 5.0;
+    i.weight_g = 0.3;
+    let mut now = 2100;
+    while now <= 4000 {
+        hold_plateau(&mut machine, &mut i, now, now, 2.0);
+        i.pressure_bar += 0.15;
+        now += 100;
+    }
+    assert!(i.pressure_bar < 8.1);
+    assert!(!machine.flow_control_active());
+    assert_ne!(machine.regulation(), Regulation::Flow);
+    assert_eq!(machine.pressure_setpoint_bar(), 9.0);
+    i.pressure_bar = 8.1;
+    hold_plateau(&mut machine, &mut i, 4100, 4100, 2.0);
+    assert!(machine.flow_control_active());
+    // Démarrée, elle garde la main sous le seuil.
+    i.pressure_bar = 7.0;
+    hold_plateau(&mut machine, &mut i, 4200, 6000, 2.0);
+    assert!(machine.flow_control_active());
+}
+
+#[test]
+fn flow_control_holds_the_floor_at_two_thirds_of_the_ceiling() {
+    let (mut machine, mut i) = brewing_with_flow_target(1.2);
+    i.pressure_bar = 8.8;
+    i.weight_g = 0.3;
+    // 1,8 ml/s sous 8,8 bar : 1,2 g/s demanderaient ≈ 5,9 bar, sous le
+    // plancher de 6 bar. 19 s restent sous les 32 g d'arrêt.
+    let mut now = 2100;
+    while now <= 19_000 {
+        hold_plateau(&mut machine, &mut i, now, now, 1.8);
+        assert!(machine.pressure_setpoint_bar() >= 6.0 - 1e-4);
+        now += 100;
+    }
+    assert_eq!(machine.state(), State::Brew);
+    let setpoint = machine.pressure_setpoint_bar();
+    assert!((setpoint - 6.0).abs() < 1e-4, "consigne {setpoint}");
+    assert_eq!(machine.regulation(), Regulation::FlowFloor);
+}
+
+#[test]
+fn the_floor_follows_a_low_ceiling() {
+    let mut machine = Machine::new();
+    let mut c = config();
+    c.preinfusion_mode = PreinfusionMode::NONE;
+    c.target_flow_g_s = 2.5;
+    c.target_pressure_bar = 4.5;
+    c.target_weight_g = 200.0;
+    let mut i = valid(0.0, true, 4.4);
+    assert!(machine.start(1000, &c, &i));
+    tick_sampled(&mut machine, 2000, &mut i);
+    i.weight_g = 0.3;
+    // 4 g/s sous 4,4 bar : 2,5 g/s demanderaient 2,75 bar, sous le
+    // plancher de 3 bar.
+    hold_plateau(&mut machine, &mut i, 2100, 25_000, 4.0);
+    assert!(machine.flow_control_active());
+    let setpoint = machine.pressure_setpoint_bar();
+    assert!((setpoint - 3.0).abs() < 1e-4, "consigne {setpoint}");
+    assert_eq!(machine.regulation(), Regulation::FlowFloor);
+}
+
+#[test]
+fn regulation_and_cup_flow_follow_the_brew() {
+    let mut machine = Machine::new();
+    let mut c = config();
+    c.target_flow_g_s = 1.2;
+    let mut i = valid(0.0, true, 1.0);
+    assert!(machine.start(1000, &c, &i));
+    assert_eq!(machine.regulation(), Regulation::None);
+    // Remplissage d'une seconde et pré-infusion de 4 s à 35 % : la rampe
+    // part de là.
+    tick_sampled(&mut machine, 2000, &mut i);
+    tick_sampled(&mut machine, 6000, &mut i);
+    assert_eq!(machine.state(), State::Brew);
+    assert_eq!(machine.regulation(), Regulation::Ramp);
+    assert_eq!(machine.cup_flow_g_s(), None);
+    // Le PI prend la main à 6 bar ; la goutte tombe, mais sous 8,1 bar.
+    i.pressure_bar = 7.0;
+    hold_plateau(&mut machine, &mut i, 6100, 6500, 1.4);
+    assert!(i.weight_g >= 0.3);
+    assert_eq!(machine.regulation(), Regulation::Pressure);
+    i.pressure_bar = 8.8;
+    hold_plateau(&mut machine, &mut i, 6600, 9000, 1.4);
+    assert_eq!(machine.regulation(), Regulation::Flow);
+    let cup = machine.cup_flow_g_s().expect("débit estimé");
+    assert!((cup - 1.4).abs() < 0.05, "débit {cup}");
+    machine.stop(9100);
+    assert_eq!(machine.regulation(), Regulation::None);
+    assert_eq!(machine.cup_flow_g_s(), None);
+}
+
+#[test]
 fn flow_control_lowers_the_pressure_of_a_permeable_puck() {
     let (mut machine, mut i) = brewing_with_flow_target(1.2);
     i.pressure_bar = 8.8;
     i.weight_g = 0.3;
-    // 1,8 ml/s sous 8,8 bar : 4,9 bar·s/g, 1,2 g/s demandent ≈ 5,9 bar.
-    // L'échelon de 9 à 5,9 bar fait passer la consigne sous la cible avant
-    // qu'elle s'y pose, ≈ 17 s après la goutte, avant les 32 g d'arrêt.
-    hold_plateau(&mut machine, &mut i, 2100, 19_000, 1.8);
+    // 1,5 ml/s sous 8,8 bar : 5,9 bar·s/g, 1,2 g/s demandent ≈ 7,0 bar.
+    // L'échelon de 9 à 7,0 bar fait passer la consigne sous la cible avant
+    // qu'elle s'y pose, avant les 32 g d'arrêt.
+    hold_plateau(&mut machine, &mut i, 2100, 21_000, 1.5);
     let setpoint = machine.pressure_setpoint_bar();
     assert!(
-        (setpoint - 8.8 / 1.8 * 1.2).abs() < 0.1,
+        (setpoint - 8.8 / 1.5 * 1.2).abs() < 0.1,
         "consigne {setpoint}"
     );
 }
@@ -537,25 +633,6 @@ fn flow_control_never_exceeds_the_pressure_target() {
         now += 100;
     }
     assert!(machine.pressure_setpoint_bar() > 8.99);
-}
-
-#[test]
-fn flow_control_subtracts_the_circuit_compliance() {
-    let (mut machine, mut i) = brewing_with_flow_target(1.2);
-    i.weight_g = 0.3;
-    // Montée de 5 bar/s : 2,25 ml/s compriment le circuit, 1,2 ml/s
-    // traversent la galette, juste le débit visé.
-    let mut now = 2100;
-    i.pressure_bar = 4.0;
-    while now <= 2800 {
-        i.flow_ml_s = 3.45;
-        i.flow_valid = true;
-        tick_sampled(&mut machine, now, &mut i);
-        i.pressure_bar += 0.5;
-        now += 100;
-    }
-    let setpoint = machine.pressure_setpoint_bar();
-    assert!(setpoint > 8.0, "consigne {setpoint}");
 }
 
 #[test]
@@ -614,7 +691,8 @@ fn flow_control_tracks_a_puck_that_opens() {
     // 0,12 bar/s. Un premier ordre de 2 s resterait 0,24 bar au-dessus. Le
     // Digmesa compte aussi l'eau qui comprime le circuit.
     let mut now = 2100;
-    let mut resistance = 5.0;
+    // De 7 à 5,2 bar·s/g : la pression voulue reste au-dessus du plancher.
+    let mut resistance = 7.0;
     i.pressure_bar = 6.0;
     while now <= 20_000 {
         let previous_bar = i.pressure_bar;

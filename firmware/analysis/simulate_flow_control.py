@@ -5,10 +5,14 @@
 """Simule en boucle fermée la régulation de débit en cascade de l'infusion.
 
 Portage de la cascade de ``Machine::tick`` (screen-core/src/machine.rs) sur le
-PI de pression : première goutte à 0,3 g, débit tasse par filtre complémentaire
-(balance sur 1,5 s + écart Digmesa courant / moyen, compliance retirée ;
-``--estimator ratio`` rejoue l'ancien rapport tasse / Digmesa), consigne de pression = pression / débit tasse × débit visé, bornée à
-[1 bar, target_pressure]. Cible 0 = régulation désactivée = PI de pression seul.
+PI de pression : la cascade démarre à la première goutte (0,3 g) une fois la
+pression montée à 90 % du plafond, et garde la main ensuite ; débit tasse par
+filtre complémentaire (balance sur 1,5 s + écart Digmesa courant / moyen,
+compliance retirée ; ``--estimator ratio`` rejoue l'ancien rapport tasse /
+Digmesa), consigne de pression = pression / débit tasse × débit visé, bornée à
+[2/3 × target_pressure, target_pressure]. ``--activation 0 --floor 0.111``
+rejoue la cascade d'avant 0.5.14 (départ à la goutte, plancher de 1 bar pour
+9 bar). Cible 0 = régulation désactivée = PI de pression seul.
 
 Mesures modélisées comme sur la machine :
 
@@ -105,7 +109,11 @@ class Tuning:
     # La pente ne s'apprend que si la consigne est à moins de cet écart de la
     # pression voulue (0 = toujours) : un échelon ne la lance pas.
     rate_gate_bar: float = 0.0
-    min_pressure_bar: float = 1.0
+    # Plancher de la consigne, en fraction du plafond (FLOW_MIN_PRESSURE_FRACTION).
+    min_pressure_fraction: float = 2.0 / 3.0
+    # Départ de la cascade : première goutte et pression à cette fraction du
+    # plafond (FLOW_CONTROL_ACTIVATION_FRACTION) ; 0 = à la goutte seule.
+    activation_fraction: float = 0.9
     min_measured_g_s: float = 0.3
     cup_ratio_settle_ms: int = 3000
     cup_ratio_window_ms: int = 2000
@@ -184,6 +192,7 @@ class Machine:
         self.setpoint_bar = config.target_pressure_bar
         self.setpoint_rate_bar_s = 0.0
         self.first_drop_ms = 0
+        self.flow_control_started = False
         self.slope_bar_s = 0.0
         self.last_flow_control_ms = now_ms
         self.cup_ratio = 1.0
@@ -218,6 +227,9 @@ class Machine:
         now = inp.flow_ml_s - c * self.slope_bar_s
         return max(scale + now - mean, 0.0)
 
+    def floor_bar(self) -> float:
+        return self.config.target_pressure_bar * self.tuning.min_pressure_fraction
+
     def target_pump_pct(self) -> int:
         return max(self.config.brew_pump_pct, MINIMUM_BREW_PUMP_PCT)
 
@@ -249,6 +261,7 @@ class Machine:
 
     def update_flow_control(self, now_ms: int, inp: Input) -> None:
         t, c = self.tuning, self.config
+        floor_bar = self.floor_bar()
         dt_s = (now_ms - self.last_flow_control_ms) / 1000.0
         self.last_flow_control_ms = now_ms
         if not inp.flow_valid or not inp.pressure_valid:
@@ -264,7 +277,7 @@ class Machine:
             wanted_bar = c.target_pressure_bar
         else:
             wanted_bar = clamp(inp.pressure_bar / cup_g_s * c.target_flow_g_s,
-                               t.min_pressure_bar, c.target_pressure_bar)
+                               floor_bar, c.target_pressure_bar)
         error_bar = wanted_bar - self.setpoint_bar
         if t.rate_time_constant_s > 0.0 and (t.rate_gate_bar <= 0.0 or abs(error_bar) < t.rate_gate_bar):
             # Filtre du second ordre : la pente suit celle de la pression
@@ -274,8 +287,8 @@ class Machine:
                 + error_bar * dt_s / (t.time_constant_s * t.rate_time_constant_s),
                 -t.max_rate_bar_s, t.max_rate_bar_s)
         step = error_bar * min(dt_s / t.time_constant_s, 1.0) + self.setpoint_rate_bar_s * dt_s
-        self.setpoint_bar = clamp(self.setpoint_bar + step, t.min_pressure_bar, c.target_pressure_bar)
-        at_bound = (self.setpoint_bar <= t.min_pressure_bar and self.setpoint_rate_bar_s < 0.0) or \
+        self.setpoint_bar = clamp(self.setpoint_bar + step, floor_bar, c.target_pressure_bar)
+        at_bound = (self.setpoint_bar <= floor_bar and self.setpoint_rate_bar_s < 0.0) or \
             (self.setpoint_bar >= c.target_pressure_bar and self.setpoint_rate_bar_s > 0.0)
         if at_bound:
             self.setpoint_rate_bar_s = 0.0
@@ -309,8 +322,12 @@ class Machine:
             if (self.first_drop_ms == 0
                     and inp.weight_g - self.starting_weight_g >= self.tuning.first_drop_g):
                 self.first_drop_ms = now_ms
+            if (not self.flow_control_started and self.first_drop_ms != 0 and inp.pressure_valid
+                    and inp.pressure_bar
+                    >= self.config.target_pressure_bar * self.tuning.activation_fraction):
+                self.flow_control_started = True
                 self.last_flow_control_ms = now_ms
-            if self.first_drop_ms != 0:
+            if self.flow_control_started:
                 if self.tuning.estimator == "ratio":
                     self.update_cup_ratio(now_ms, inp)
                 self.update_flow_control(now_ms, inp)
@@ -676,7 +693,9 @@ def sim_kwargs(args, **extra) -> dict:
                 tuning=Tuning(time_constant_s=args.tau, control_pulses=args.pulses,
                               estimator=args.estimator, rate_time_constant_s=args.rate_tau,
                               cup_flow_window_ms=args.window_ms,
-                              rate_gate_bar=args.rate_gate), **extra)
+                              rate_gate_bar=args.rate_gate,
+                              activation_fraction=args.activation,
+                              min_pressure_fraction=args.floor), **extra)
 
 
 def report(pucks, targets, args) -> list[tuple[Puck, float, Shot, Metrics]]:
@@ -776,6 +795,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--window-ms", type=int, default=1500,
                         help="CUP_FLOW_WINDOW_MS, multiple de 250")
     parser.add_argument("--pulses", type=int, default=3, help="CONTROL_FLOW_PULSES")
+    parser.add_argument("--activation", type=float, default=0.9,
+                        help="départ de la cascade, fraction du plafond (FLOW_CONTROL_ACTIVATION_FRACTION) ; 0 = à la goutte")
+    parser.add_argument("--floor", type=float, default=2.0 / 3.0,
+                        help="plancher de la consigne, fraction du plafond (FLOW_MIN_PRESSURE_FRACTION)")
     parser.add_argument("--estimator", choices=("complementary", "ratio"), default="complementary",
                         help="débit tasse : filtre complémentaire (actuel) ou ancien rapport tasse/Digmesa")
     parser.add_argument("--scale-delay", type=float, default=0.3, help="retard de la balance, s")

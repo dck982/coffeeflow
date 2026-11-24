@@ -397,3 +397,40 @@ def test_report_has_the_journal_section_and_the_resistance_trace():
     assert values and all(8.0 <= x < 30.0 for x, _y in values)
     assert all(abs(y - 9.0) < 0.5 for x, y in values if 15 < x < 28)
     assert traces["résistance · plateau"]["line"]["dash"] == "dash"
+
+
+def test_journal_reports_the_regulation_recorded_by_the_screen():
+    from pathlib import Path
+    from describe_hf_capture import journal_measures, journal_rows, render_report
+
+    capture = _journal_capture()
+    for sample in capture["samples"]:
+        t = sample["t_ms"] / 1000
+        sample["regulation"] = ("none" if t < 8 else "ramp" if t < 9 else "pressure" if t < 12
+                                else "flow" if t < 20 else "flow_floor" if t < 30 else "none")
+        sample["pressure_setpoint_bar"] = (0.0 if t < 8 or t >= 30 else 9.0 if t < 12
+                                           else 9.0 - (t - 12) * 0.375 if t < 20 else 6.0)
+        sample["cup_flow_g_s"] = 1.0 if 9 <= t < 30 else None
+    regulation = journal_measures(capture)["regulation"]
+    durations = regulation["durations_s"]
+    assert abs(durations["ramp"] - 1.0) < 1e-6 and abs(durations["pressure"] - 3.0) < 1e-6
+    assert abs(durations["flow"] - 8.0) < 1e-6 and abs(durations["flow_floor"] - 10.0) < 1e-6
+    start = regulation["flow_start"]
+    assert abs(start["t_s"] - 12.0) < 1e-6 and abs(start["since_s"] - 4.0) < 1e-6
+    assert abs(start["pressure_bar"] - 9.0) < 1e-6 and abs(start["weight_g"] - 3.0) < 1e-6
+    assert abs(regulation["setpoint_min_bar"] - 6.0) < 1e-6
+    rows = {(group, label): value for group, label, value in journal_rows(journal_measures(capture))}
+    assert rows[("Régulation", "durées en infusion")] == (
+        "rampe 1.0 s, pression 3.0 s, débit 8.0 s, débit au plancher 10.0 s")
+    assert rows[("Régulation", "démarrage au débit")] == "12.00 s"
+    assert "débit tasse · régulation" in render_report(capture, Path("brew.json"))
+
+
+def test_journal_without_regulation_fields_is_unchanged():
+    from pathlib import Path
+    from describe_hf_capture import journal_measures, journal_rows, render_report
+
+    m = journal_measures(_journal_capture())
+    assert m["regulation"] is None
+    assert not any(group == "Régulation" for group, _, _ in journal_rows(m))
+    assert "débit tasse · régulation" not in render_report(_journal_capture(), Path("brew.json"))

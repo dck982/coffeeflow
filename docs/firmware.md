@@ -594,6 +594,25 @@ La capture HF porte la cible dans `profile.brew.target_flow_g_s` et, dans chaque
 régulation d'infusion, 0 hors infusion. Le schéma reste v3 : les champs
 s'ajoutent, et les outils d'analyse acceptent les captures sans eux.
 
+Depuis 0.5.14, la régulation au débit ne prend la main qu'une fois la première
+goutte vue **et** la pression montée à 90 % de `brew.target_pressure_bar`
+(8,1 bar pour 9 bar) ; démarrée, elle la garde jusqu'à l'arrêt. Une galette
+qui n'atteint pas ce seuil reste en pression seule. La consigne qu'elle
+déplace ne descend plus sous les 2/3 du plafond (6 bar pour 9 bar ; 1 bar
+avant). Raison : la galette se comprime sous la pression et perd sa
+résistance quand la pression baisse ; le 24/11, à 1,40 g/s, la consigne est
+descendue de 7 à 4,4 bar et la résistance de 4,4 à 3,3 bar·s/g, alors qu'en
+pression seule vers 8,8 bar elle reste stable.
+
+Chaque échantillon porte aussi, depuis 0.5.14, `regulation` : `none` hors
+infusion, `ramp` (rampe de démarrage, ou pompe au plafond avant que le PI de
+pression prenne la main), `pressure` (PI, consigne au plafond), `flow`
+(régulation au débit) ou `flow_floor` (régulation au débit retenue par le
+plancher) ; et `cup_flow_g_s`, le débit en tasse estimé par la régulation au
+débit (balance sur 1,5 s et Digmesa, corrigés de la compliance du circuit),
+au centième, `null` sans cible débit, hors infusion ou tant que la fenêtre
+est trop courte. Le schéma reste v3.
+
 `GET` renvoie l'objet ci-dessus : un `curl > config.json` sauvegarde tous les
 profils. Le `POST` reste partiel et tout ou rien. Il s'applique dans cet ordre,
 quel que soit l'ordre des clés du document :

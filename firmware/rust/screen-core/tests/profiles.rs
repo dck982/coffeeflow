@@ -665,6 +665,19 @@ fn hf_capture_v3_header_carries_firmware_and_the_starting_profile() {
             .and_then(Json::as_f64)
             .is_some()
     }));
+    // Et la régulation active, avec le débit estimé par la régulation au
+    // débit : `null` ici, le profil n'en a pas.
+    assert!(samples.iter().all(|s| {
+        matches!(
+            s.get("regulation").and_then(Json::as_str),
+            Some("none" | "ramp" | "pressure" | "flow" | "flow_floor")
+        ) && matches!(s.get("cup_flow_g_s"), Some(Json::Null))
+    }));
+    assert!(
+        samples
+            .iter()
+            .any(|s| s.get("regulation").and_then(Json::as_str) != Some("none"))
+    );
     // Le profil est celui du départ : la forme d'un élément de `profiles`.
     let profile = root.get("profile").expect("profile");
     assert_eq!(profile.get("name").and_then(Json::as_str), Some("lungo é°"));
@@ -801,4 +814,31 @@ fn hf_capture_enclosure_is_null_without_a_fresh_reading() {
     rig.core.on_enclosure_reading(clock, 26_051, 25_638, false);
     purge(&mut rig);
     assert_eq!(header_of(&rig).get("enclosure"), Some(&Json::Null));
+}
+
+#[test]
+fn hf_capture_sample_exports_the_regulation_and_the_cup_flow() {
+    use screen_core::hf_capture::{self, Sample, View};
+    use screen_core::machine::Regulation;
+    let sample = Sample {
+        regulation: Regulation::FlowFloor,
+        cup_flow_centi_g_s: hf_capture::cup_flow_centi_g_s(Some(1.384)),
+        ..Sample::default()
+    };
+    for view in [View::Raw, View::Calibrated, View::Both] {
+        let text = hf_capture::export_sample(&sample, view, true);
+        let parsed = json::parse(text.as_bytes()).expect("échantillon JSON valide");
+        assert_eq!(
+            parsed.get("regulation").and_then(Json::as_str),
+            Some("flow_floor")
+        );
+        assert_eq!(
+            parsed.get("cup_flow_g_s").and_then(Json::as_f64),
+            Some(1.38)
+        );
+    }
+    assert_eq!(
+        hf_capture::cup_flow_centi_g_s(None),
+        hf_capture::CUP_FLOW_ABSENT
+    );
 }

@@ -998,6 +998,8 @@ impl<S: ConfigStore> Core<S> {
             pump_rpm: s.pump_rpm,
             pump_displaced_ml: s.pump_displaced_ml - self.hf.pump_displaced_ml_reference,
             pressure_setpoint_bar: self.machine.pressure_setpoint_bar(),
+            regulation: self.machine.regulation(),
+            cup_flow_centi_g_s: hf_capture::cup_flow_centi_g_s(self.machine.cup_flow_g_s()),
             mode: if self.hf.cooldown {
                 SampleMode::Cooldown
             } else {

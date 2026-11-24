@@ -1236,12 +1236,15 @@ def scale_layout():
     y_rear = measured("scale_taquet_saillie") - measured("scale_bouche_profondeur")
     tray = SimpleNamespace(
         wall=tray_wall, floor=2.5,
-        # Inside the mouth the tray stands 1 mm off each cheek. The full-width
-        # walls locate it; the mouth never does.
-        x0=centre_x - mouth_half + 1.0, x1=centre_x + mouth_half - 1.0,
-        # Faces that guide the outer grille in, above the rails. They stand
-        # inside the walls of the part in the mouth, which leaves the rails and
-        # the grille where they are whatever the mouth's width.
+        # Inside the mouth the tray stands 2.5 mm off each cheek: the screws'
+        # backing plates stand 1.5 mm into the mouth, which leaves 1 mm of
+        # play. Its side walls' inner faces then fall on the guide faces. The
+        # full-width walls locate it; the mouth never does.
+        x0=centre_x - mouth_half + 2.5, x1=centre_x + mouth_half - 2.5,
+        # Faces that guide the outer grille in, above the rails. They stand on
+        # or inside the inner faces of the walls of the part in the mouth,
+        # which leaves the rails and the grille where they are whatever the
+        # mouth's width.
         guide_x0=centre_x - 84.5, guide_x1=centre_x + 84.5,
         # The front wall comes out over the base plate's front lip to its
         # foot, against the grille's front wall; the cheeks each side of the

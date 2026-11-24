@@ -61,7 +61,7 @@ L'historique des réglages avant le 4 novembre est dans
 | Firmware | écran et carte sensors **0.5.8** | 17 novembre, 14 h 30 (0.5.7 à 8 h 08 ; écran 0.5.4 et sensors 0.5.3 le 14 novembre, écran 0.4.28 au 11 novembre) |
 | Pompe | **à engrenage MPB003**, validée au goût le 17 novembre, fuite interne ≈ 3,2 ml/s à 9 bar, plateau de 9 bar vers 66 à 71 % pour ≈ 1 ml/s ; Digmesa à 2 490 imp/L. Voir [pompe-engrenage.md](pompe-engrenage.md) | 14 novembre (vibratoire OLAB avant) |
 | Dose | **7,5 g**, pesée à chaque infusion | 30 octobre ; pesée depuis le 2 novembre |
-| Moulin et mouture | **Mazzer Philos** (single dose), bague au **chiffre 30** ; Cozy Chocolate. Avant : ancien moulin, ≈ deux crans plus serré que le cran ViCafé du 10 novembre le 15, desserré de deux crans ensuite | 18 novembre, 14 h 42 (ancien moulin jusqu'à 8 h 16) |
+| Moulin et mouture | **Mazzer Philos** (single dose), bague au **chiffre 28** à partir de l'infusion qui suit le 24/11 à 14 h 18 (30 et 32 avant) ; Cozy Chocolate. Avant : ancien moulin, ≈ deux crans plus serré que le cran ViCafé du 10 novembre le 15, desserré de deux crans ensuite | 18 novembre, 14 h 42 (ancien moulin jusqu'à 8 h 16) |
 | Offset NTC | **−14 °C** (écran 0.4.4), mesuré au panier avec la SCACE ; −10,5 °C avant. Consigne bornée à 95 °C, coupure à 100 °C utilisateur (114 °C sonde) | 10 octobre |
 | Sonde de pression | XDB401 lu sur J10 de la carte sensors avec la calibration de A2, loi de chauffe inchangée | 23 octobre (A2 de l'écran depuis le 7 octobre) |
 | Précharge | 8 s à 90 % | 4 octobre |
@@ -3071,27 +3071,59 @@ pas 8,1 bar reste en pression seule à 9 bar. La capture porte en plus, à
 chaque échantillon, `regulation` (`ramp`, `pressure`, `flow`,
 `flow_floor`) et `cup_flow_g_s`, le débit en tasse estimé par la
 régulation ; le rapport affiche les durées par régulation et l'instant du
-démarrage au débit. Cible 1,40 g/s, plafond 9,0 bar, consigne 92 °C,
-Philos 30 inchangés.
+démarrage au débit. Consigne 92 °C inchangée.
 
-| Point | Attendu (prochaine infusion, écran et sensors 0.5.14, cible débit 1,40 g/s, plafond 9,0 bar, plancher 6 bar, Philos 30) |
+**Prochaine infusion** (David) : **régulation au débit désactivée**
+(cible débit « aucune », pression seule à 9,0 bar) et **Philos au
+chiffre 28**, deux crans plus fin. Le reste ne change pas. Le but est de
+chercher la zone de débit de ViCafé et des meilleurs cafés, estimée à
+**1,1 à 1,2 g/s** :
+
+- *ViCafé.* 1,9 à 2,1 g/s sur un panier de 58 mm donnent **1,07 à
+  1,18 g/s** sur le LM1 de 41 mm, à mouture égale (voir « Repère :
+  recette du torréfacteur pour le mélange ViCafé »).
+- *Meilleurs cafés de l'ancienne installation (Profitec GO).* Ils
+  tombaient entre 1,1 et 1,4 g/s, et le meilleur de tous était à
+  1,06 g/s. Au-dessus de 1,7 g/s, les tasses étaient plates ou acides ;
+  sous 1,1 g/s à galette propre, l'amertume revenait.
+- *North star.* Elle reste la référence de goût, à 1,38 g/s depuis 8 bar.
+  On descend sous ce débit pour comprendre ce qu'un débit plus bas change
+  au goût, pas parce que la north star serait dépassée.
+
+On tire en pression seule pour que le changement de mouture se lise dans
+le débit. Avec une cible à 1,40 g/s, la régulation garderait ce débit en
+baissant la pression.
+
+*Estimation du cran (déduit).* 1,1 à 1,2 g/s sur un plateau vers 8,8 bar
+demandent 7,5 à 8 bar·s/g. En pression seule, la résistance au plateau
+médiane est d'environ 5,7 bar·s/g au chiffre 30 (6 infusions, de 4,09 à
+9,19) et 4,3 au chiffre 32 (4 infusions, de 3,99 à 6,20), soit 15 à 20 %
+de résistance par cran. Les trois derniers points au 30 (22 et 23/11) font
+en moyenne 5,2 bar·s/g, contre 6,4 à 9,2 les 18 et 19/11 : le 30 s'est
+ouvert, par rodage du moulin ou vieillissement du café, ce que ces points
+ne départagent pas. Partant de 5,2 bar·s/g, le chiffre 28 donne **7 à
+7,5 bar·s/g, environ 1,2 g/s**. Le 29 (6 à 6,3 bar·s/g) resterait dans la
+dispersion du 30. La dispersion à un même cran (4,1 à 6,0 bar·s/g sur les
+quatre derniers points au 30) dépasse l'écart entre 30 et 32 : le 28 se
+juge sur **deux ou trois infusions**, pas une.
+
+| Point | Attendu (prochaine infusion, écran et sensors 0.5.14, cible débit « aucune », pression seule à 9,0 bar, Philos 28) |
 | --- | --- |
-| Firmware | 0.5.14 lu dans la capture ; `regulation` et `cup_flow_g_s` présents |
+| Firmware | 0.5.14 lu dans la capture ; `regulation` à `pressure` après la montée, jamais `flow` ni `flow_floor` |
+| Moulin | chiffre 28 ; grains et dose sortie du moulin pesés |
 | Dose | 7,5 g sortis du moulin ; ratio = final / dose |
 | Balance | 0,0 g au début de la capture ; session guidée ou non, à noter |
 | Remplissage | fin sur la pression vers 0,9 bar, ≈ 5,4 à 5,7 ml/s |
-| Mouillage | première goutte à +2,0 à +3,7 s ; avant +1,8 s, la galette a cédé |
-| Montée | pression à 8,1 bar avant que la consigne quitte 9 bar ; sinon, pression seule tout du long, sans `flow` |
-| Démarrage au débit | instant, pression et poids lus au rapport (« Régulation ») |
-| Plancher | consigne jamais sous 6,0 bar ; temps en `flow_floor` noté |
-| Lecture de l'essai | consigne au-dessus de 6 bar sans `flow_floor` : le passage par 8,1 bar suffit ; consigne à 6 bar et débit au-dessus de 1,40 g/s : c'est le plancher qui tient la galette |
-| Débit | `cup_flow_g_s` vers 1,40 g/s tant que la consigne est au-dessus du plancher |
+| Mouillage | première goutte à +2,0 à +3,7 s, plutôt dans le haut de la plage ; avant +1,8 s, la galette a cédé |
+| Pression | plateau de 8,6 à 8,9 bar ; pic sous 9,4 bar |
+| Résistance | **7 à 7,5 bar·s/g** attendus, 6 à 9 possibles ; sous 5,5, la galette a cédé ou le cran ouvre moins que prévu |
+| Débit | **1,1 à 1,2 g/s depuis 8 bar** ; sous 1,0 g/s, le 28 est trop fin (0,97 g/s le 19/11 au 30) ; au-dessus de 1,4 g/s, il ne se distingue pas du 30 |
+| Arrêt | 6,1 à 6,8 bar à 0,5 s, fermeture entre 0,4 et 0,75 s |
 | Rendement | 19,0 à 19,3 g à l'arrêt, 20,5 à 21,7 g final |
-| Arrivée | 18 g entre 13 et 17 s ; plus tôt si la consigne reste au plancher |
-| Arrêt | pression à l'arrêt et à 0,5 s notées ; fermeture entre 0,4 et 0,75 s |
+| Arrivée | 18 g entre 18,5 et 21 s après le début de l'infusion (16,2 s pour la north star, 20,8 s le 19/11 à 14 h 54) |
 | Chauffe | tasse entre +0,1 et +4,6 °C ; perte de la NTC en pré-infusion notée |
-| Mesures | TDS ; extraction au regard des 21,1 % de cette infusion |
-| Tasse | amertume et acidité au regard de cette infusion ; channelling noté |
+| Mesures | TDS ; extraction au regard des 21,1 % de cette infusion et de la north star, et des 21,9 % du 19/11 à 9 h 42 (0,97 g/s) |
+| Tasse | amertume et acidité au regard de la north star (1,38 g/s) et du 19/11 à 14 h 54 (1,05 g/s, corsé, un peu amer) ; channelling noté |
 
 Bilan de cette infusion par rapport à l'attendu de 12 h 59 le 23/11 :
 

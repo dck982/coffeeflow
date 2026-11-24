@@ -79,6 +79,8 @@ def _polish_edges(body, layout):
     face, but none in the top face (the bed once flipped) except its front
     and rear edges, which carry across the chamfers of the tray's cheeks and
     of its rear wall's ends, none in the underside that rests on the rails,
+    none along the front wall's foot, which meets the tray's front wall
+    flush,
     none in the front wall's ends, which nest square between the cheeks, and
     none on its back, against the tray, and none on the lugs, which seat
     square in the rails' notches."""
@@ -101,6 +103,7 @@ def _polish_edges(body, layout):
         end_top = flat_at(grille.top) and (on_front or on_rear)
         return (edge.geom_type == GeomType.LINE and on_outline and not on_front_wall_end and not on_lug
                 and (end_top or not flat_at(grille.top)) and not flat_at(underside)
+                and not flat_at(grille.front_wall_bottom)
                 and not any(edge.is_same(other) for other in concave))
 
     return [edge for edge in body.edges() if keep(edge)]

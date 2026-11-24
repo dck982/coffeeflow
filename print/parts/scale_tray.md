@@ -51,7 +51,7 @@ Every mating dimension comes from `scale_layout().tray`; the base plate and mout
 
 Floor on the bed, as modelled: 203 x 176.5 x 28.5 mm on the P2S's 256 mm bed. First layer 27 288 mm², the floor, the two braces and the tower (the splitter stands on the slope and the floor's top, not on the bed): print with a brim (`warp_risk`). The window is a vertical round hole, the kerb a plain ring, the slope's underside exactly 45°, the braces and the tower columns from the bed. No supports.
 
-Export with `uv run --with nurb python export_scale_tray.py` (from `print/`), not `nurb export`: that one embeds the P2S's PLA Basic profile, not the card's PETG. By default the script writes `build/scale_tray.3mf` for the P2S in PETG Basic with nurb's plain settings (gyroid 10 %, 3 walls, brim): 3h44, 158 g. This is the export to use.
+`nurb export` (or the viewer's 3mf button) writes `build/scale_tray.3mf` for the P2S in PETG Basic with nurb's plain settings (gyroid 10 %, 3 walls, brim): 3h44, 158 g. This is the export to use. `uv run --with nurb python export_scale_tray.py` (from `print/`) writes the same file.
 
 `--watertight` writes `build/scale_tray_watertight.3mf` instead: walls and floor solid (6 loops, 6 bottom and 7 top layers over the 2.5 mm floor), every top surface ironed, 255 °C, part fan 20-40 %. 6h24, 207 g (4h19 without the ironing). Only when the owner asks for it (owner, 2026-11-19).
 

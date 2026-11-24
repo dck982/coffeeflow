@@ -61,7 +61,7 @@ Le recuit **retire les pièces** : vérifier les cotes fit-critiques (puits d'ai
 
 `screen_wedge` est la pièce visible : l'*ironing* de sa face supérieure est la raison de son réglage à part.
 
-`printer.toml` déclare `material = "pla"` ; toutes les cartes de pièces sont alignées dessus. Seule exception : `couvercle_ps_24v`, en PETG transparent pour voir la LED de l'alimentation.
+`printer.toml` déclare `material = "petg"` : la P2S imprime en PETG. `nurb export` embarque le profil Bambu PETG Basic de la P2S, quelle que soit la matière d'une carte.
 
 ### Couvercles transparents (PETG)
 

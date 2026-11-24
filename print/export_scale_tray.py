@@ -1,8 +1,8 @@
 """Write the tray's 3MF for the P2S, in PETG Basic.
 
-`nurb export` embeds the P2S's PLA Basic profile, not the card's PETG. By
-default this writes build/scale_tray.3mf with nurb's own settings (gyroid 10 %,
-3 walls, the brim `warp_risk` asks for) on the P2S's stock PETG profiles.
+By default this writes build/scale_tray.3mf with nurb's own settings
+(gyroid 10 %, 3 walls, the brim `warp_risk` asks for) on the P2S's stock PETG
+profiles: the same file as `nurb export scale_tray`.
 
 With --watertight it writes build/scale_tray_watertight.3mf and lays these
 over them as well:

@@ -7,6 +7,7 @@ use screen_core::{
     config::{self, Config, PreinfusionMode, Profile},
     core::{Action, ActionCommand, ActionSource, ActionStatus, Input, Reply},
     guided::{self, Hint, Screen},
+    scale_cell::{CalibrationNote, ScaleSource},
     snapshot::{CycleState, Freshness, Snapshot, brew_ready},
 };
 use slint::{Color, Model, ModelRc, SharedString, VecModel};
@@ -568,7 +569,7 @@ impl Presenter {
                 }
                 Some(UiRequest::Core(Input::PutConfig(candidate)))
             }
-            16 if matches!(i, 4..=5) => {
+            16 if matches!(i, 4..=5 | 7) => {
                 self.menu = i;
                 self.page = 7;
                 None
@@ -599,6 +600,11 @@ impl Presenter {
                     c.heating_enabled = i == 0;
                     Some(UiRequest::Core(Input::PutConfig(c)))
                 }
+                7 => Some(core_action(if i == 0 {
+                    Action::ScaleCalibrateZero
+                } else {
+                    Action::ScaleCalibrateMass
+                })),
                 _ => None,
             },
             19 => {
@@ -1250,10 +1256,10 @@ impl Presenter {
                 } else {
                     "-".into()
                 },
-                if s.scale_present {
-                    "présente"
-                } else {
-                    "absente"
+                match s.scale_source {
+                    ScaleSource::Cell => "cellule",
+                    ScaleSource::Acaia => "acaia",
+                    ScaleSource::None => "absente",
                 }
             ),
             versions
@@ -1335,6 +1341,57 @@ impl Presenter {
                 app.set_menu_right("désactiver".into());
                 app.set_menu_left_enabled(!c.heating_enabled);
                 app.set_menu_right_enabled(c.heating_enabled);
+                app.set_menu_left_destructive(false);
+            }
+            7 => {
+                let cell = s.scale_source == ScaleSource::Cell;
+                app.set_menu_title("balance".into());
+                app.set_menu_body(
+                    if cell {
+                        format!("{} · brut {}", number(s.weight_g, 1, " g"), s.scale_raw)
+                    } else if s.scale_present {
+                        format!("{} · cellule non visible", number(s.weight_g, 1, " g"))
+                    } else {
+                        "cellule non visible".into()
+                    }
+                    .into(),
+                );
+                app.set_menu_hint(
+                    if s.scale_calibration.measuring {
+                        "mesure…".into()
+                    } else {
+                        match s.scale_calibration.note {
+                            CalibrationNote::Idle if cell => "plateau vide, puis zéro".into(),
+                            CalibrationNote::Idle => "la calibration exige la cellule".into(),
+                            CalibrationNote::ZeroSaved => {
+                                "zéro enregistré · poser 100 g, puis 100 g posés".into()
+                            }
+                            CalibrationNote::Saved => format!(
+                                "{} comptes/g enregistrés",
+                                number(s.scale_counts_per_g, 1, "")
+                            ),
+                            CalibrationNote::MassAbsent => {
+                                "masse absente : moins de 10 comptes/g".into()
+                            }
+                            CalibrationNote::Lost => "mesure annulée : cellule perdue".into(),
+                            CalibrationNote::Invalid => {
+                                "mesure annulée : conversion invalide".into()
+                            }
+                            CalibrationNote::CycleActive => "refusé : un cycle est en cours".into(),
+                            CalibrationNote::NotCell => "refusé : cellule non visible".into(),
+                            CalibrationNote::Busy => "une mesure est déjà en cours".into(),
+                            CalibrationNote::StorageFailed => {
+                                "enregistrement impossible : valeur perdue au redémarrage".into()
+                            }
+                        }
+                    }
+                    .into(),
+                );
+                app.set_menu_left("zéro (vide)".into());
+                app.set_menu_right("100 g posés".into());
+                let ready = cell && !s.scale_calibration.measuring;
+                app.set_menu_left_enabled(ready);
+                app.set_menu_right_enabled(ready);
                 app.set_menu_left_destructive(false);
             }
             _ => {}

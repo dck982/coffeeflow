@@ -1434,13 +1434,14 @@ fn status_requests_follow_the_profile() {
             (MessageType::StatusHeating as u8, 250),
             (MessageType::StatusPressure as u8, 100),
             (MessageType::StatusEnclosure as u8, 1000),
+            (MessageType::StatusScale as u8, 25),
         ]
     );
     // Rien de plus dans la seconde qui suit ; renouvelé ensuite.
     rig.core.tick(Clock::new(rig.now_us + 100_000));
     assert!(req_periods(&rig.collect()).is_empty());
     rig.core.tick(Clock::new(rig.now_us + 1_100_000));
-    assert_eq!(req_periods(&rig.collect()).len(), 6);
+    assert_eq!(req_periods(&rig.collect()).len(), 7);
 }
 
 #[test]

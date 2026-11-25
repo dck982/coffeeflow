@@ -3,7 +3,7 @@
 use protocol::messages::{
     FlashCtrlPayload, FlashDataPayload, MaintenanceValvePayload, ReqStatusPayload,
     SetHeatingPayload, SetHeatingPowerPayload, SetPayload, StatusActuatorsPayload,
-    StatusEnclosurePayload, StatusHeatingPayload, StatusPumpPayload,
+    StatusEnclosurePayload, StatusHeatingPayload, StatusPumpPayload, StatusScalePayload,
 };
 use protocol::{
     Dest, FIRMWARE_VERSION, Frame, LogCode, LogSeverity, Message, MessageType, Node, crc16_ccitt,
@@ -14,9 +14,124 @@ use crate::flash_rx::{FlashSink, HEAD_LEN};
 use crate::flow::FlowCounter;
 use crate::machine::*;
 use crate::pump::{TachCounter, pump_duty};
+use crate::scale::ScaleState;
 
 const S: i64 = 1_000_000;
 const MS: i64 = 1_000;
+
+/// Faux NAU7802 : registres, CR et conversions toutes les 25 ms une fois
+/// CS posé, étalonnage de 50 ms.
+struct Nau {
+    present: bool,
+    /// Prochaines transactions refusées (NACK).
+    nack: bool,
+    cal_err: bool,
+    /// PUR ne se lève jamais.
+    no_pur: bool,
+    regs: [u8; 32],
+    /// Conversions à rendre, puis `fallback`.
+    values: std::collections::VecDeque<i32>,
+    fallback: i32,
+    next_conversion_us: i64,
+    conversion_ready: bool,
+    cal_done_us: Option<i64>,
+    /// Tout ce qui a été écrit, dans l'ordre.
+    writes: Vec<(u8, u8)>,
+    /// Transactions depuis la dernière remise à zéro.
+    ops: u32,
+}
+
+impl Nau {
+    fn new() -> Self {
+        Self {
+            present: true,
+            nack: false,
+            cal_err: false,
+            no_pur: false,
+            regs: [0; 32],
+            values: Default::default(),
+            fallback: 1000,
+            next_conversion_us: 0,
+            conversion_ready: false,
+            cal_done_us: None,
+            writes: vec![],
+            ops: 0,
+        }
+    }
+
+    fn reachable(&mut self) -> bool {
+        self.ops += 1;
+        self.present && !self.nack
+    }
+
+    /// Fait avancer le faux convertisseur à l'instant `now`.
+    fn advance(&mut self, now: i64) {
+        if let Some(done) = self.cal_done_us
+            && now >= done
+        {
+            self.regs[2] &= !0x04;
+            if self.cal_err {
+                self.regs[2] |= 0x08;
+            }
+            self.cal_done_us = None;
+        }
+        let converting = self.regs[0] & 0x12 == 0x12 && self.cal_done_us.is_none();
+        if converting && now >= self.next_conversion_us {
+            self.conversion_ready = true;
+        }
+    }
+
+    fn read(&mut self, now: i64, reg: u8, buf: &mut [u8]) -> bool {
+        if !self.reachable() {
+            return false;
+        }
+        self.advance(now);
+        for (i, out) in buf.iter_mut().enumerate() {
+            let r = reg as usize + i;
+            *out = match r {
+                0x00 => self.regs[0] | if self.conversion_ready { 0x20 } else { 0 },
+                0x1F => 0x0F,
+                _ => self.regs[r],
+            };
+        }
+        if reg == 0x12 {
+            let value = self.values.pop_front().unwrap_or(self.fallback);
+            let b = value.to_be_bytes();
+            buf.copy_from_slice(&b[1..1 + buf.len()]);
+            self.conversion_ready = false;
+            self.next_conversion_us = now + 25 * MS;
+        }
+        true
+    }
+
+    fn write(&mut self, now: i64, reg: u8, value: u8) -> bool {
+        if !self.reachable() {
+            return false;
+        }
+        self.advance(now);
+        self.writes.push((reg, value));
+        match reg {
+            0x00 if value & 0x01 != 0 => self.regs = [0; 32],
+            0x00 => {
+                self.regs[0] = value & !0x08;
+                if value & 0x02 != 0 && !self.no_pur {
+                    self.regs[0] |= 0x08;
+                }
+                if value & 0x10 != 0 {
+                    self.next_conversion_us = now + 25 * MS;
+                }
+            }
+            0x02 => {
+                self.regs[2] = value & !0x08;
+                if value & 0x04 != 0 {
+                    self.cal_done_us = Some(now + 50 * MS);
+                }
+            }
+            _ => self.regs[reg as usize] = value,
+        }
+        true
+    }
+}
 
 struct Mock {
     now: i64,
@@ -42,6 +157,7 @@ struct Mock {
     flash: Vec<u8>,
     erased: u32,
     commits: u32,
+    nau: Nau,
 }
 
 impl Mock {
@@ -66,6 +182,7 @@ impl Mock {
             flash: vec![0xFF; 64 * 1024],
             erased: 0,
             commits: 0,
+            nau: Nau::new(),
         }
     }
 }
@@ -138,6 +255,14 @@ impl Hw for Mock {
     fn pressure_raw(&mut self) -> Option<i16> {
         self.pressure_reads += 1;
         self.pressure_raw
+    }
+    fn scale_read(&mut self, reg: u8, buf: &mut [u8]) -> bool {
+        let now = self.now;
+        self.nau.read(now, reg, buf)
+    }
+    fn scale_write(&mut self, reg: u8, value: u8) -> bool {
+        let now = self.now;
+        self.nau.write(now, reg, value)
     }
     fn store_lockout(&mut self, active: bool) {
         self.lockout_stored.push(active);
@@ -2056,4 +2181,223 @@ fn pump_pct_over_100_never_reaches_the_pump() {
     let mut m = present();
     set(&mut m, 255, 500);
     assert!(m.hw.duty_writes.iter().all(|&d| d == 0));
+}
+
+// ------------------------------------------------------------------ scale
+
+/// Avance de `us` par pas de 1 ms, avec un tick du NAU7802 à chaque pas. Les
+/// transactions d'un tick sont comptées : aucun tick n'attend.
+fn run_scale(m: &mut Machine<Mock>, us: i64) -> u32 {
+    let mut max_ops = 0;
+    for _ in 0..us / MS {
+        m.hw.now += MS;
+        m.hw.nau.ops = 0;
+        m.tick_scale();
+        max_ops = max_ops.max(m.hw.nau.ops);
+    }
+    max_ops
+}
+
+fn scales(m: &Machine<Mock>) -> Vec<StatusScalePayload> {
+    m.hw.sent
+        .iter()
+        .filter_map(|f| match decoded(f) {
+            Message::StatusScale(p) => Some(p),
+            _ => None,
+        })
+        .collect()
+}
+
+fn req_scale(m: &mut Machine<Mock>, period_ms: u16) {
+    rx(
+        m,
+        Message::ReqStatus(ReqStatusPayload::new(MessageType::StatusScale, period_ms)),
+    );
+}
+
+/// Machine dont le NAU7802 est en marche, publication coupée.
+fn scale_running() -> Machine<Mock> {
+    let mut m = present();
+    run_scale(&mut m, 1500 * MS);
+    assert_eq!(m.scale.state(), ScaleState::Running);
+    m
+}
+
+#[test]
+fn scale_starts_without_blocking_and_follows_the_bench_sequence() {
+    let mut m = present();
+    let max_ops = run_scale(&mut m, 200 * MS);
+    // Reset, PUR, configuration : pas encore en marche, LDO à établir.
+    assert!(matches!(m.scale.state(), ScaleState::Settle { .. }));
+    assert!(max_ops <= 12, "{max_ops} transactions dans un tick");
+    assert_eq!(
+        m.hw.nau.writes,
+        vec![
+            (0x00, 0x01),
+            (0x00, 0x02),
+            (0x11, 0x10),
+            (0x01, 0x0F),
+            (0x02, 0x20),
+            (0x15, 0x30),
+            (0x1C, 0x80),
+            (0x00, 0x86),
+        ]
+    );
+    // 600 ms d'établissement : CS et CALS pas avant.
+    run_scale(&mut m, 300 * MS);
+    assert!(matches!(m.scale.state(), ScaleState::Settle { .. }));
+    run_scale(&mut m, 400 * MS);
+    assert!(m.hw.nau.writes.contains(&(0x00, 0x9E)));
+    assert!(m.hw.nau.writes.contains(&(0x02, 0x24)));
+    run_scale(&mut m, 600 * MS);
+    assert_eq!(m.scale.state(), ScaleState::Running);
+    // Six conversions jetées avant la marche.
+    assert!(m.scale.sequence() >= 6);
+}
+
+#[test]
+fn scale_never_writes_crsd() {
+    let mut m = present();
+    m.hw.nau.regs[0x11] = 0x80;
+    run_scale(&mut m, 1500 * MS);
+    assert!(
+        m.hw.nau
+            .writes
+            .iter()
+            .all(|&(r, v)| r != 0x11 || v & 0x80 == 0)
+    );
+    assert_eq!(m.hw.nau.regs[0x11] & 0x80, 0);
+    assert_ne!(m.hw.nau.regs[0x11] & 0x10, 0);
+}
+
+#[test]
+fn absent_scale_is_retried_every_5_s() {
+    let mut m = present();
+    m.hw.nau.present = false;
+    run_scale(&mut m, MS);
+    assert_eq!(m.hw.nau.ops, 1);
+    let retry = match m.scale.state() {
+        ScaleState::Absent { retry_at_us } => retry_at_us,
+        s => panic!("{s:?}"),
+    };
+    assert_eq!(retry, m.hw.now + 5 * S);
+    m.hw.nau.ops = 0;
+    assert_eq!(run_scale(&mut m, 4900 * MS), 0);
+    m.hw.nau.present = true;
+    assert!(run_scale(&mut m, 200 * MS) > 0);
+    run_scale(&mut m, 1500 * MS);
+    assert_eq!(m.scale.state(), ScaleState::Running);
+}
+
+#[test]
+fn scale_nack_while_running_goes_absent_then_recovers() {
+    let mut m = scale_running();
+    m.hw.nau.nack = true;
+    run_scale(&mut m, 100 * MS);
+    assert!(matches!(m.scale.state(), ScaleState::Absent { .. }));
+    m.hw.nau.nack = false;
+    run_scale(&mut m, 4800 * MS);
+    assert!(matches!(m.scale.state(), ScaleState::Absent { .. }));
+    run_scale(&mut m, 2500 * MS);
+    assert_eq!(m.scale.state(), ScaleState::Running);
+}
+
+#[test]
+fn scale_without_conversion_for_500_ms_goes_absent() {
+    let mut m = scale_running();
+    // Le NAU7802 répond mais ne convertit plus (CS retombé).
+    m.hw.nau.regs[0] = 0x8E;
+    m.hw.nau.conversion_ready = false;
+    run_scale(&mut m, 450 * MS);
+    assert_eq!(m.scale.state(), ScaleState::Running);
+    run_scale(&mut m, 100 * MS);
+    assert!(matches!(m.scale.state(), ScaleState::Absent { .. }));
+}
+
+#[test]
+fn scale_cal_err_and_pur_timeout_go_absent() {
+    let mut m = present();
+    m.hw.nau.cal_err = true;
+    run_scale(&mut m, 1500 * MS);
+    assert!(matches!(m.scale.state(), ScaleState::Absent { .. }));
+
+    let mut m = present();
+    m.hw.nau.no_pur = true;
+    run_scale(&mut m, 90 * MS);
+    assert!(matches!(m.scale.state(), ScaleState::PurWait { .. }));
+    run_scale(&mut m, 30 * MS);
+    assert!(matches!(m.scale.state(), ScaleState::Absent { .. }));
+}
+
+#[test]
+fn scale_is_published_with_sign_extension_and_a_25_ms_floor() {
+    let mut m = scale_running();
+    m.hw.nau
+        .values
+        .extend([-2, 0x7F_FFFF - 1, -0x80_0000, 123_456]);
+    // Période demandée sous le plancher : 25 ms.
+    req_scale(&mut m, 5);
+    m.hw.sent.clear();
+    run_scale(&mut m, 400 * MS);
+    let got = scales(&m);
+    assert_eq!(got[0].raw, -2);
+    assert_eq!(got[0].flags, StatusScalePayload::FLAG_VALID);
+    assert_eq!(got[1].raw, 0x7F_FFFF - 1);
+    assert_eq!(got[1].flags, StatusScalePayload::FLAG_VALID);
+    assert_eq!(got[2].raw, -0x80_0000);
+    assert_eq!(
+        got[2].flags,
+        StatusScalePayload::FLAG_VALID | StatusScalePayload::FLAG_SATURATED
+    );
+    assert_eq!(got[3].raw, 123_456);
+    assert!(
+        got.windows(2)
+            .all(|w| w[1].sequence == w[0].sequence.wrapping_add(1))
+    );
+    // 400 ms à 40 SPS : jamais plus d'une trame par conversion.
+    assert!(got.len() <= 16);
+    assert!(got.len() >= 10);
+    let frame =
+        m.hw.sent
+            .iter()
+            .find(|f| decoded(f).message_type() == MessageType::StatusScale);
+    assert_eq!(frame.unwrap().len, 6);
+}
+
+#[test]
+fn scale_requested_period_thins_the_conversions() {
+    let mut m = scale_running();
+    req_scale(&mut m, 200);
+    m.hw.sent.clear();
+    run_scale(&mut m, 2 * S);
+    let got = scales(&m);
+    assert!((8..=10).contains(&got.len()), "{}", got.len());
+    // Les conversions écartées se voient dans la séquence.
+    assert!(got[1].sequence.wrapping_sub(got[0].sequence) >= 7);
+
+    req_scale(&mut m, 0);
+    m.hw.sent.clear();
+    run_scale(&mut m, 2 * S);
+    assert!(scales(&m).is_empty());
+}
+
+#[test]
+fn absent_scale_sends_flags_zero_at_1_hz() {
+    let mut m = present();
+    m.hw.nau.present = false;
+    req_scale(&mut m, 25);
+    m.hw.sent.clear();
+    run_scale(&mut m, 3500 * MS);
+    let got = scales(&m);
+    assert_eq!(got.len(), 4);
+    assert!(got.iter().all(|p| p.flags == 0 && p.raw == 0));
+
+    // Tant que la mise en route n'est pas finie : même régime.
+    let mut m = present();
+    req_scale(&mut m, 25);
+    m.hw.sent.clear();
+    run_scale(&mut m, 500 * MS);
+    let got = scales(&m);
+    assert_eq!(got.len(), 1);
+    assert_eq!(got[0].flags, 0);
 }

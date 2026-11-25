@@ -64,6 +64,9 @@ use crate::machine::{self, Machine};
 use crate::ntc;
 use crate::sample_schedule::SampleSchedule;
 use crate::scace;
+use crate::scale_cell::{
+    Calibration, CalibrationNote, CalibrationStep, CellScale, Job, ScaleSource,
+};
 use crate::shot_summary::{ShotSample, ShotSampleMode, ShotSummaryBuilder};
 use crate::snapshot::{CycleState, FlashTarget, Freshness, NetworkState, Snapshot};
 use crate::thermal::{self, Controller, Flow};
@@ -90,6 +93,8 @@ const FLOW_SILENCE_MS: i64 = 3000;
 /// Pas de la tâche de télémétrie.
 pub const TELEMETRY_TICK_MS: u32 = 50;
 const SCALE_PRESENT_MS: i64 = 2000;
+/// Période demandée pour STATUS_SCALE : chaque conversion du NAU7802 (40 SPS).
+const SCALE_STATUS_PERIOD_MS: u16 = 25;
 const HF_CAPTURE_SCHEDULE: SampleSchedule = SampleSchedule::new(
     hf_capture::PERIOD_MS as i64 * 1000,
     TELEMETRY_TICK_MS as i64 * 1000 / 2,
@@ -161,6 +166,10 @@ pub enum Action {
     PurgePress,
     PurgeRelease,
     Tare,
+    /// Calibration de la cellule : zéro plateau vide. Réservée à l'UI.
+    ScaleCalibrateZero,
+    /// Calibration de la cellule : `SCALE_CALIBRATION_MASS_G` posés.
+    ScaleCalibrateMass,
     DismissSummary,
     StartFlash,
     /// Vidange chaudière : vanne seule, pompe à 0, pour 30 s au plus. Exige le
@@ -417,7 +426,10 @@ struct Timestamps {
     /// Réception du dernier PING/PONG des capteurs, base de leur uptime.
     sensors_identity_received_us: i64,
     last_flow_edge_received_us: i64,
+    /// Dernière pesée Acaia.
     scale_received_us: i64,
+    /// Dernière trame STATUS_SCALE avec FLAG_VALID.
+    cell_received_us: i64,
     /// Dernière trame SCACE avec température, 0 sinon.
     scace_received_us: i64,
 }
@@ -607,6 +619,7 @@ pub struct Core<S: ConfigStore> {
     presence: Presence,
     ble_active: bool,
     scale_writable: bool,
+    cell: CellScale,
     credentials_present: bool,
     wifi_enabled: bool,
     last_radio: Option<RadioRequest>,
@@ -622,6 +635,7 @@ impl<S: ConfigStore> Core<S> {
     /// première [`Output::Radio`].
     pub fn new(mut store: S, clock: Clock) -> Self {
         let (config, load_report) = ConfigManager::init(&mut store);
+        let calibration = Calibration::decode(store.read_scale_calibration().as_deref());
         let mut core = Self {
             store,
             events: EventLog::new(),
@@ -656,6 +670,7 @@ impl<S: ConfigStore> Core<S> {
             presence: Presence::new(clock.mono_us),
             ble_active: false,
             scale_writable: true,
+            cell: CellScale::new(calibration),
             credentials_present: true,
             wifi_enabled: true,
             last_radio: None,
@@ -899,10 +914,23 @@ impl<S: ConfigStore> Core<S> {
         }
     }
 
-    fn scale_present_raw(&self, now: i64) -> bool {
-        self.snapshot.scale_connected
+    /// Cellule de charge d'abord, puis Acaia connectée et fraîche.
+    fn scale_source(&self, now: i64) -> ScaleSource {
+        if self.t.cell_received_us != 0 && now - self.t.cell_received_us <= SCALE_PRESENT_MS * 1000
+        {
+            ScaleSource::Cell
+        } else if self.snapshot.scale_connected
             && self.t.scale_received_us != 0
             && now - self.t.scale_received_us <= SCALE_PRESENT_MS * 1000
+        {
+            ScaleSource::Acaia
+        } else {
+            ScaleSource::None
+        }
+    }
+
+    fn scale_present_raw(&self, now: i64) -> bool {
+        self.scale_source(now) != ScaleSource::None
     }
 
     fn tick_hf_capture(&mut self) {
@@ -945,9 +973,7 @@ impl<S: ConfigStore> Core<S> {
             self.hf.volume_ml_reference = s.volume_ml;
             self.hf.pump_displaced_ml_reference = s.pump_displaced_ml;
         }
-        let scale_flag = s.scale_connected
-            && self.t.scale_received_us != 0
-            && now - self.t.scale_received_us <= SCALE_PRESENT_MS * 1000;
+        let scale_flag = self.scale_present_raw(now);
         let boiler_fresh = s.boiler_temperature_valid
             && freshness(self.t.boiler_received_us, BOILER_PAIR_PERIOD_MS as u16, now)
                 == Freshness::Fresh;
@@ -1084,6 +1110,7 @@ impl<S: ConfigStore> Core<S> {
             self.send_request(MessageType::StatusHeating, HEATING_STATUS_PERIOD_MS);
             self.send_request(MessageType::StatusPressure, PRESSURE_STATUS_PERIOD_MS);
             self.send_request(MessageType::StatusEnclosure, ENCLOSURE_STATUS_PERIOD_MS);
+            self.send_request(MessageType::StatusScale, SCALE_STATUS_PERIOD_MS);
             self.profile_dirty = false;
             self.last_request_us = now;
         }
@@ -1129,6 +1156,9 @@ impl<S: ConfigStore> Core<S> {
             self.t.heating_deadline_us = 0;
             self.snapshot.heating_requested = false;
             self.send_heating(false, 0);
+        }
+        if self.cell.measuring() && self.scale_source(now) != ScaleSource::Cell {
+            self.cell.cancel_lost();
         }
         self.tick_machine();
         self.tick_thermal();
@@ -1358,6 +1388,7 @@ impl<S: ConfigStore> Core<S> {
             Message::StatusActuators(payload) => self.on_status_actuators(&payload),
             Message::StatusHeating(payload) => self.on_status_heating(&payload),
             Message::StatusEnclosure(payload) => self.on_status_enclosure(&payload),
+            Message::StatusScale(payload) => self.on_status_scale(&payload),
             Message::Log(payload) => self.on_log(&payload),
             Message::FlashCtrl(payload) => self.out.push(Output::SensorsFlashCtrl(payload)),
             _ => {}
@@ -1429,6 +1460,37 @@ impl<S: ConfigStore> Core<S> {
         if valid {
             self.snapshot.sensors_enclosure_temperature_c = payload.temperature_c();
             self.t.sensors_enclosure_received_us = now;
+        }
+    }
+
+    /// Une conversion de la cellule de charge. Sans NAU, les capteurs ne
+    /// publient qu'une trame flags=0 par seconde : elle n'annonce pas la
+    /// cellule.
+    fn on_status_scale(&mut self, payload: &protocol::messages::StatusScalePayload) {
+        use protocol::messages::StatusScalePayload as P;
+        let now = self.now();
+        self.t.last_sensors_message_us = now;
+        let valid = payload.flags & P::FLAG_VALID != 0;
+        let saturated = payload.flags & P::FLAG_SATURATED != 0;
+        if valid {
+            self.t.cell_received_us = now;
+        }
+        let done = self
+            .cell
+            .on_sample(payload.raw, payload.sequence, valid, saturated);
+        if valid {
+            let weight_g = self.cell.weight_g();
+            self.snapshot.weight_g = weight_g;
+            self.guided.on_weight(now, weight_g);
+        }
+        if let Some(calibration) = done {
+            self.persist_scale_calibration(calibration);
+        }
+    }
+
+    fn persist_scale_calibration(&mut self, calibration: Calibration) {
+        if !self.store.write_scale_calibration(&calibration.encode()) {
+            self.cell.set_note(CalibrationNote::StorageFailed);
         }
     }
 
@@ -1648,6 +1710,10 @@ impl<S: ConfigStore> Core<S> {
 
     pub fn update_scale_weight(&mut self, clock: Clock, weight_g: f32) {
         self.enter(clock);
+        // Tant que la cellule est la source, la Lunar ne compte pas.
+        if self.scale_source(self.now()) == ScaleSource::Cell {
+            return;
+        }
         self.snapshot.weight_g = weight_g;
         self.t.scale_received_us = self.now();
         self.guided.on_weight(self.now(), weight_g);
@@ -1936,6 +2002,24 @@ impl<S: ConfigStore> Core<S> {
                 return result(St::Unavailable);
             }
             return self.guided_action(clock, command.action);
+        }
+        if matches!(
+            command.action,
+            Action::ScaleCalibrateZero | Action::ScaleCalibrateMass
+        ) {
+            if source != ActionSource::Ui {
+                return result(St::Unavailable);
+            }
+            return self.calibrate_scale(command.action);
+        }
+        if command.action == Action::Tare && self.scale_source(self.now()) == ScaleSource::Cell {
+            // La tare de la cellule est locale : moyenne de 20 conversions,
+            // sans BLE ni NVS.
+            return result(if self.cell.begin(Job::Tare) {
+                St::Ok
+            } else {
+                St::Unavailable
+            });
         }
         if command.action == Action::Tare {
             let present = self.snapshot_now().scale_present;
@@ -2284,6 +2368,31 @@ impl<S: ConfigStore> Core<S> {
         }
     }
 
+    /// Lance une étape de calibration de la cellule, refusée pendant un
+    /// cycle ou si la cellule n'est pas la source.
+    fn calibrate_scale(&mut self, action: Action) -> ActionResult {
+        let status = if cycle_state(self.machine.state()).is_active() {
+            self.cell.set_note(CalibrationNote::CycleActive);
+            ActionStatus::CycleActive
+        } else if self.scale_source(self.now()) != ScaleSource::Cell {
+            self.cell.set_note(CalibrationNote::NotCell);
+            ActionStatus::Unavailable
+        } else {
+            let step = if action == Action::ScaleCalibrateZero {
+                CalibrationStep::Zero
+            } else {
+                CalibrationStep::Mass
+            };
+            if self.cell.begin(Job::Calibration(step)) {
+                ActionStatus::Ok
+            } else {
+                self.cell.set_note(CalibrationNote::Busy);
+                ActionStatus::Unavailable
+            }
+        };
+        ActionResult::of(status)
+    }
+
     /// Tare demandée par le guide ; un refus (balance absente ou non
     /// inscriptible) bloque le guide comme une balance perdue.
     fn guided_tare(&mut self, clock: Clock) -> bool {
@@ -2521,8 +2630,20 @@ impl<S: ConfigStore> Core<S> {
         result.sensors_alive =
             t.last_sensors_message_us != 0 && now - t.last_sensors_message_us <= 3 * 1000 * 1000;
         result.flow_last_edge_age_ms = age_ms(t.last_flow_edge_received_us, now);
-        result.scale_age_ms = age_ms(t.scale_received_us, now);
-        result.scale_present = self.scale_present_raw(now);
+        result.scale_source = self.scale_source(now);
+        result.scale_present = result.scale_source != ScaleSource::None;
+        result.scale_age_ms = age_ms(
+            if result.scale_source == ScaleSource::Cell {
+                t.cell_received_us
+            } else {
+                t.scale_received_us
+            },
+            now,
+        );
+        result.scale_raw = self.cell.raw();
+        result.scale_zero_raw = self.cell.zero_current();
+        result.scale_counts_per_g = self.cell.counts_per_g();
+        result.scale_calibration = self.cell.view();
         result.scace_age_ms = age_ms(t.scace_received_us, now);
         result.scace_valid = scace::is_valid(result.scace_connected, t.scace_received_us, now);
         if t.last_flow_edge_received_us == 0

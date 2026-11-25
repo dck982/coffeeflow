@@ -61,6 +61,21 @@ impl ConfigStore for CoreStore {
         })
         .ok
     }
+    fn read_scale_calibration(&mut self) -> Option<Vec<u8>> {
+        Self::exchange(nvs::Operation::Read {
+            namespace: "ui",
+            key: "scale",
+        })
+        .value
+    }
+    fn write_scale_calibration(&mut self, blob: &[u8]) -> bool {
+        Self::exchange(nvs::Operation::Write {
+            namespace: "ui",
+            key: "scale",
+            value: blob.to_vec(),
+        })
+        .ok
+    }
 }
 
 pub enum Operation {

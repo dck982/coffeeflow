@@ -250,6 +250,7 @@ async fn logic(machine: &'static mut Machine<Board>, mut led: led::Led) -> ! {
             next_tick_us = clock::now_us() + TICK_PERIOD_US;
         }
         machine.tick_pressure();
+        machine.tick_scale();
         watchdog::feed();
 
         match machine.take_action() {

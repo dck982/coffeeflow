@@ -1551,6 +1551,16 @@ pub trait ConfigStore {
     fn read_slot(&mut self, slot: Slot) -> Option<Vec<u8>>;
     /// Écrit et valide le blob ; `false` en cas d'erreur NVS.
     fn write_slot(&mut self, slot: Slot, blob: &[u8]) -> bool;
+    /// Calibration de la cellule de charge (voir
+    /// [`crate::scale_cell::Calibration`]), `None` si jamais écrite. Hors des
+    /// emplacements A/B : la configuration ne change pas de schéma.
+    fn read_scale_calibration(&mut self) -> Option<Vec<u8>> {
+        None
+    }
+    /// Écrit et valide la calibration ; `false` en cas d'erreur NVS.
+    fn write_scale_calibration(&mut self, _blob: &[u8]) -> bool {
+        false
+    }
 }
 
 /// Stockage en mémoire (tests, simulateur).
@@ -1561,6 +1571,8 @@ pub struct MemoryConfigStore {
     /// Si vrai, toute écriture échoue.
     pub fail_writes: bool,
     pub writes: u32,
+    /// Calibration de la cellule de charge.
+    pub scale: Option<Vec<u8>>,
 }
 
 impl ConfigStore for MemoryConfigStore {
@@ -1580,6 +1592,18 @@ impl ConfigStore for MemoryConfigStore {
             Slot::A => self.a = Some(blob.to_vec()),
             Slot::B => self.b = Some(blob.to_vec()),
         }
+        true
+    }
+
+    fn read_scale_calibration(&mut self) -> Option<Vec<u8>> {
+        self.scale.clone()
+    }
+
+    fn write_scale_calibration(&mut self, blob: &[u8]) -> bool {
+        if self.fail_writes {
+            return false;
+        }
+        self.scale = Some(blob.to_vec());
         true
     }
 }

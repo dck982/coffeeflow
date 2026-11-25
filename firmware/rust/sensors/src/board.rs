@@ -27,6 +27,8 @@ pub const HEATER_INACTIVE: Level = Level::Low;
 pub const TMP102_ADDR: u8 = 0x48;
 pub const TMP102_REG_TEMPERATURE: u8 = 0x00;
 /// ADS1115 de la carte (ADDR au +3V3).
+/// NAU7802 de la carte scale.
+pub const NAU7802_ADDR: u8 = sensors_logic::scale::NAU7802_ADDR;
 pub const ADS1115_ADDR: u8 = 0x49;
 pub const ADS1115_REG_CONVERSION: u8 = 0x00;
 pub const ADS1115_REG_CONFIG: u8 = 0x01;
@@ -144,6 +146,14 @@ impl Hw for Board {
             return None;
         }
         Some(i16::from_be_bytes(value))
+    }
+
+    fn scale_read(&mut self, reg: u8, buf: &mut [u8]) -> bool {
+        self.i2c.write_read(NAU7802_ADDR, &[reg], buf).is_ok()
+    }
+
+    fn scale_write(&mut self, reg: u8, value: u8) -> bool {
+        self.i2c.write(NAU7802_ADDR, &[reg, value]).is_ok()
     }
 
     fn store_lockout(&mut self, active: bool) {

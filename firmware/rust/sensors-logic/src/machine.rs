@@ -12,7 +12,7 @@ use protocol::messages::{
     FlashCtrlPayload, LogPayload, MaintenanceValvePayload, NodeIdentityPayload, ReqStatusPayload,
     SetHeatingPayload, SetHeatingPowerPayload, SetPayload, StatusActuatorsPayload,
     StatusEnclosurePayload, StatusFlowPayload, StatusHeatingPayload, StatusPressurePayload,
-    StatusPumpPayload,
+    StatusPumpPayload, StatusScalePayload,
 };
 use protocol::version::HEATING_PROTOCOL_CONFIRMATION_TOKEN;
 use protocol::{Dest, FIRMWARE_VERSION, Frame, LogCode, LogSeverity, Message, MessageType, Node};
@@ -23,6 +23,7 @@ use crate::flash_rx::{
 use crate::flow::FlowCounter;
 use crate::heating_pwm::HeatingPwm;
 use crate::pump::{TachCounter, pump_duty, pump_target_rpm};
+use crate::scale::Scale;
 
 pub use crate::pump::{PUMP_DUTY_BITS, PUMP_DUTY_FULL};
 
@@ -82,6 +83,14 @@ pub const PRESSURE_PERIOD_FLOOR_MS: u16 = 100;
 /// Plancher des publications `STATUS_ENCLOSURE` : le TMP102 convertit toutes
 /// les 250 ms.
 pub const ENCLOSURE_PERIOD_FLOOR_MS: u16 = 250;
+/// Plancher des publications `STATUS_SCALE` : le NAU7802 convertit à 40 SPS,
+/// une conversion toutes les 25 ms.
+pub const SCALE_PERIOD_FLOOR_MS: u16 = 25;
+/// Demi-intervalle de conversion à 40 SPS.
+pub const SCALE_PERIOD_TOLERANCE_US: i64 = 12_500;
+/// Sans conversion (NAU7802 absent ou en mise en route), une trame
+/// `flags = 0` par seconde tant que la publication est demandée.
+pub const SCALE_ABSENT_PERIOD_US: i64 = 1000 * 1000;
 /// Codes ADS1115 (±4,096 V, 125 µV par code) acceptés comme sortie d'une
 /// sonde XDB401 branchée sur J10, soit 0,279–2,60 V. En bas, −0,70 bar : au
 /// repos, la chaudière purgée chaude puis refroidie tire le circuit fermé
@@ -147,6 +156,11 @@ pub trait Hw: FlashSink {
     /// Dernier code de l'ADS1115 sur la sonde de pression (AIN1). `None`
     /// si la transaction échoue.
     fn pressure_raw(&mut self) -> Option<i16>;
+    /// Lit `buf.len()` octets du NAU7802 (0x2A) à partir du registre `reg`,
+    /// en une transaction. `false` si le NAU7802 ne répond pas.
+    fn scale_read(&mut self, reg: u8, buf: &mut [u8]) -> bool;
+    /// Écrit un registre du NAU7802. `false` si le NAU7802 ne répond pas.
+    fn scale_write(&mut self, reg: u8, value: u8) -> bool;
     /// Écrit le verrou 60 s en mémoire RTC persistante.
     fn store_lockout(&mut self, active: bool);
     /// `esp_ota_mark_app_valid_cancel_rollback` : l'image courante passe
@@ -254,6 +268,9 @@ pub struct Machine<H: Hw> {
     heating_last_sent_us: i64,
     enclosure_period_ms: u16,
     enclosure_last_sent_us: i64,
+    pub(crate) scale: Scale,
+    scale_period_ms: u16,
+    scale_last_sent_us: i64,
 
     twai_last_log_us: i64,
 
@@ -316,6 +333,9 @@ impl<H: Hw> Machine<H> {
             heating_last_sent_us: 0,
             enclosure_period_ms: 0,
             enclosure_last_sent_us: 0,
+            scale: Scale::new(),
+            scale_period_ms: 0,
+            scale_last_sent_us: 0,
             twai_last_log_us: 0,
             flash: FlashReceiver::new(),
             action: Action::None,
@@ -1033,6 +1053,14 @@ impl<H: Hw> Machine<H> {
                 };
                 self.enclosure_last_sent_us = 0;
             }
+            Some(MessageType::StatusScale) => {
+                self.scale_period_ms = if payload.period_ms == 0 {
+                    0
+                } else {
+                    payload.period_ms.max(SCALE_PERIOD_FLOOR_MS)
+                };
+                self.scale_last_sent_us = 0;
+            }
             _ => {}
         }
     }
@@ -1399,6 +1427,51 @@ impl<H: Hw> Machine<H> {
         }
         self.send_status_pump();
         self.pump_last_sent_us = t;
+    }
+
+    /// Fait avancer le NAU7802 d'un pas et publie `STATUS_SCALE` : en marche,
+    /// chaque nouvelle conversion part si la période demandée est écoulée
+    /// depuis le dernier envoi ; sinon une trame `flags = 0` par seconde.
+    pub fn tick_scale(&mut self) {
+        self.scale.tick(&mut self.hw);
+        let conversion = self.scale.take_conversion();
+        if self.scale_period_ms == 0 {
+            return;
+        }
+        let t = self.hw.now_us();
+        let since = t - self.scale_last_sent_us;
+        let payload = if self.scale.is_running() {
+            let Some(c) = conversion else { return };
+            // Les conversions sont lues avec la gigue de la boucle (10 ms) :
+            // la tolérance d'une demi-conversion garde chacune à la période
+            // plancher, au lieu d'en écarter une sur deux.
+            if since < i64::from(self.scale_period_ms) * 1000 - SCALE_PERIOD_TOLERANCE_US {
+                return;
+            }
+            // ±(2^23 − 1) : pleine échelle du convertisseur.
+            let saturated = c.raw.unsigned_abs() >= (1 << 23) - 1;
+            StatusScalePayload {
+                raw: c.raw,
+                sequence: c.sequence,
+                flags: StatusScalePayload::FLAG_VALID
+                    | if saturated {
+                        StatusScalePayload::FLAG_SATURATED
+                    } else {
+                        0
+                    },
+            }
+        } else {
+            if since < SCALE_ABSENT_PERIOD_US {
+                return;
+            }
+            StatusScalePayload {
+                raw: 0,
+                sequence: self.scale.sequence(),
+                flags: 0,
+            }
+        };
+        self.send_message(Message::StatusScale(payload), Dest::Screen);
+        self.scale_last_sent_us = t;
     }
 
     /// Publie `STATUS_PRESSURE` à la période demandée.

@@ -50,6 +50,9 @@ pub static LOST_EVENTS: AtomicU32 = AtomicU32::new(0);
 static COMMANDS: Channel<CriticalSectionRawMutex, (), 8> = Channel::new();
 static ENABLED: AtomicBool = AtomicBool::new(false);
 static PROBE_ENABLED: AtomicBool = AtomicBool::new(false);
+/// Faux quand la cellule de charge est la source du poids : la Lunar n'est
+/// ni cherchée ni gardée connectée.
+static SCALE_ENABLED: AtomicBool = AtomicBool::new(true);
 static CYCLE_ACTIVE: AtomicBool = AtomicBool::new(false);
 static PUBLISH_ALL: AtomicBool = AtomicBool::new(false);
 static SCANNING: AtomicBool = AtomicBool::new(false);
@@ -59,8 +62,9 @@ static TARGETS: critical_section::Mutex<RefCell<[Option<Address>; 2]>> =
     critical_section::Mutex::new(RefCell::new([None, None]));
 
 /// Pose l'état voulu à chaque pas du cœur : provisioning coupe les deux liens.
-pub fn configure(enabled: bool, probe_enabled: bool, cycle_active: bool) {
+pub fn configure(enabled: bool, scale_enabled: bool, probe_enabled: bool, cycle_active: bool) {
     ENABLED.store(enabled, Relaxed);
+    SCALE_ENABLED.store(scale_enabled, Relaxed);
     PROBE_ENABLED.store(probe_enabled, Relaxed);
     CYCLE_ACTIVE.store(cycle_active, Relaxed);
 }
@@ -170,7 +174,12 @@ impl EventHandler for ScanHandler {
 }
 
 fn wanted(dev: usize) -> bool {
-    ENABLED.load(Relaxed) && (dev == SCALE || PROBE_ENABLED.load(Relaxed))
+    ENABLED.load(Relaxed)
+        && if dev == SCALE {
+            SCALE_ENABLED.load(Relaxed)
+        } else {
+            PROBE_ENABLED.load(Relaxed)
+        }
 }
 
 fn scan_inputs() -> ble_policy::Inputs {

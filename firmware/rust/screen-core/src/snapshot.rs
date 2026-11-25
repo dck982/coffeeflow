@@ -4,6 +4,7 @@
 
 use crate::config::{BREW_TEMPERATURE_TOLERANCE_C, Config};
 use crate::guided;
+use crate::scale_cell::{CalibrationView, ScaleSource};
 use crate::shot_summary::ShotSummary;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -125,6 +126,15 @@ pub struct Snapshot {
     pub scale_connected: bool,
     pub scale_present: bool,
     pub scale_age_ms: u32,
+    /// Cellule de charge d'abord, puis Acaia ; `scale_present` vaut vrai
+    /// pour les deux.
+    pub scale_source: ScaleSource,
+    /// Dernière conversion de la cellule, 0 avant la première.
+    pub scale_raw: i32,
+    /// Zéro en service : celui de la NVS, ou celui de la dernière tare.
+    pub scale_zero_raw: i32,
+    pub scale_counts_per_g: f32,
+    pub scale_calibration: CalibrationView,
 
     /// Sonde SCACE (BLE, 10 Hz) : température de l'eau dans le panier.
     /// `scace_valid` exige une mesure correcte reçue depuis moins de 300 ms.
@@ -293,6 +303,14 @@ impl Default for Snapshot {
             scale_connected: false,
             scale_present: false,
             scale_age_ms: 0,
+            scale_source: ScaleSource::None,
+            scale_raw: 0,
+            scale_zero_raw: 0,
+            scale_counts_per_g: crate::scale_cell::DEFAULT_COUNTS_PER_G,
+            scale_calibration: CalibrationView {
+                measuring: false,
+                note: crate::scale_cell::CalibrationNote::Idle,
+            },
             scace_connected: false,
             scace_valid: false,
             scace_temperature_c: 0.0,

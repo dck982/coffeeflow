@@ -1,6 +1,6 @@
 # Profitec GO drip tray with a scale
 
-**Status (2026-11-16):** the firmware still reads the weight from the Acaia Lunar over BLE. The scale parts below are designed but not printed yet, and nothing in the firmware uses the load cell.
+**Status (2026-11-25):** the scale is mounted in the machine with the new 1 kg cell. From 0.5.16, `sensors` reads the NAU7802 at 40 SPS and publishes each conversion as STATUS_SCALE. The screen takes the weight from the cell when it sees it, from the Acaia Lunar otherwise, and stops searching for the Lunar while the cell is present. Zero and counts per gram are stored in the screen's NVS (1850.5 counts/g by default). Calibrate them from the diagnostic page: touch the "balance" tile, press "zéro (vide)" with the tray empty, then "100 g posés" with 100 g on it. Each step averages 2 s.
 
 This document covers two revisions of the Profitec GO drip tray assembly. Both revisions share the same metal lower plate. Only the tray and grille differ.
 

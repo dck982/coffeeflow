@@ -10,6 +10,7 @@ pub mod flow;
 pub mod heating_pwm;
 pub mod machine;
 pub mod pump;
+pub mod scale;
 
 #[cfg(test)]
 mod machine_tests;
@@ -18,4 +19,5 @@ pub use crate::machine::{Action, Config, Hw, Machine, TwaiCounters, lockout_afte
 pub use flash_rx::{FlashReceiver, FlashSink, image_header_ok};
 pub use flow::FlowCounter;
 pub use heating_pwm::HeatingPwm;
+pub use scale::{Scale, ScaleState};
 pub use pump::{PUMP_DUTY_BITS, PUMP_DUTY_FULL, TachCounter};

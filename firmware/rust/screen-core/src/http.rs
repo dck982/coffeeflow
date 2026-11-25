@@ -176,6 +176,10 @@ pub const TELEMETRY_KEYS: &[&str] = &[
     "scale.connected",
     "scale.present",
     "scale.age_ms",
+    "scale.source",
+    "scale.raw",
+    "scale.zero_raw",
+    "scale.counts_per_g",
     "brew.freshness",
     "brew.age_ms",
     "brew.valve_open",
@@ -353,6 +357,10 @@ pub fn encode_telemetry(
     scale.push_bool("connected", snapshot.scale_connected);
     scale.push_bool("present", snapshot.scale_present);
     push_age(&mut scale, "age_ms", snapshot.scale_age_ms);
+    scale.push_str("source", snapshot.scale_source.text());
+    scale.push_number("raw", f64::from(snapshot.scale_raw));
+    scale.push_number("zero_raw", f64::from(snapshot.scale_zero_raw));
+    scale.push_number("counts_per_g", num(snapshot.scale_counts_per_g));
     root.push("scale", scale);
 
     let mut brew = Json::object();

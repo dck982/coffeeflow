@@ -36,6 +36,7 @@ pub mod json;
 pub mod machine;
 pub mod ntc;
 pub mod sample_schedule;
+pub mod scale_cell;
 pub mod scace;
 pub mod shot_summary;
 pub mod snapshot;

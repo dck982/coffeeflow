@@ -8,6 +8,7 @@ use core::sync::atomic::Ordering::Relaxed;
 use screen::{ble, can, network, proxy_service, service};
 use screen_core::{
     core::{Clock, Core, Input, Output},
+    scale_cell::ScaleSource,
     snapshot::Snapshot,
 };
 
@@ -153,6 +154,7 @@ impl Runtime {
         network::configure(request);
         ble::configure(
             request.ble,
+            snapshot.scale_source != ScaleSource::Cell,
             self.core.config().scace_enabled,
             snapshot.cycle_state.is_active(),
         );

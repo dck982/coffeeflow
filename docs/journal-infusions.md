@@ -2414,8 +2414,9 @@ corrigé, rien ne change dans la machine), sensors 0.5.14, cible débit
 bague dans le mauvais sens, quatre chiffres plus gros que le matin au lieu
 de rester au 28. Consigne à
 92 °C, remplissage à 100 %. **ViCafé**, première infusion de ce café au
-Philos ; date de torréfaction non imprimée (seulement une date limite,
-MHD, au 10 août 2027), paquet ouvert le jour même. Single
+Philos ; **torréfié vers le 10 novembre** (15 jours) : le paquet ne porte
+que la date limite (MHD) du 10 août 2027, et le site de ViCafé la place
+9 mois après la torréfaction ; paquet ouvert le jour même. Single
 espresso, porte-filtre sans fond, transfert à l'envers puis WDT, **7,6 g
 de grains à l'entrée et 7,2 g sortis du moulin** : David a nettoyé le
 moulin au changement de café, et les 0,4 g retenus se voient parce
@@ -2528,7 +2529,7 @@ Bilan de cette infusion par rapport à l'attendu du 25/11 à 9 h 07 :
 
 | Point | Attendu | Mesuré |
 | --- | --- | --- |
-| Grains | ViCafé ; date de torréfaction et jour d'ouverture notés | ViCafé ; pas de date de torréfaction (MHD au 10 août 2027) ; ouvert le 25/11 |
+| Grains | ViCafé ; date de torréfaction et jour d'ouverture notés | ViCafé torréfié vers le 10/11 (MHD au 10 août 2027, moins 9 mois) ; ouvert le 25/11 |
 | Moulin | chiffre 28 ; grains et dose sortie du moulin pesés | **32**, bague tournée dans le mauvais sens ; 7,6 g de grains, 7,2 g sortis, moulin nettoyé |
 | Préparation | transfert à l'envers puis WDT, comme le 25/11 | inchangée |
 | Dose | 7,5 g sortis du moulin ; ratio = final / dose | **7,2 g** ; ratio 3,19 |

@@ -564,3 +564,4 @@ weight — this part is nowhere near its strength limit, see below.
   under a back face falling at 70.2°. 130.50 × 85.89 × 88.40 mm, checks clean bar one
   accepted sliver, 2 h 03 m / 84 g. Replaces the earlier rectangular electronics bay
   with four magnet towers, which predated the decision to carry the screen on a slope.
+- 2026-11-25 - Magnet wells follow `aimant_puit_press_fit` 0.10 -> 0.05 (the scale's Ø8.10 wells let their magnets go).

@@ -51,3 +51,4 @@ min_wall = 0.6
 
 - 2026-10-29 — Reconstruit pour la carte combined (l'ancien bac dimmer + SSR est dans git). 103,6 × 40,0 × 23 mm, checks clean.
 - 2026-10-29 — PCB à 4 mm du fond (inserts M2 de 3,6), murs 23 → 26 : les plugs HT396 restent sous le couvercle.
+- 2026-11-25 - Magnet wells follow `aimant_puit_press_fit` 0.10 -> 0.05 (the scale's Ø8.10 wells let their magnets go).

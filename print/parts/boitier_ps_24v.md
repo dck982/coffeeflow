@@ -65,3 +65,4 @@ min_wall = 0.6
 - 2026-11-03 — Back to the 22 mm north wall, the north wall 15 mm from the supply and two north slots; the channel version is dropped. Passages still include their muret, wells still 5 mm off the bay. 94.86 mm in Y.
 - 2026-11-03 — Passages include their muret (−3.36 mm in Y). 22 mm north wall replaced by a 4 mm muret and a full-height channel wall; closed 5 mm CAN channel with its two slots, a new east slot for the 24 V. North corbel moved onto the channel wall. Magnet wells 5 mm off the Wago bay. 98.22 → 101.54 mm in Y.
 - 2026-11-03 — First cut from David's sections: supply on edge west, two 221-415 east, four slots, two M2.5 corbels, two magnet wells.
+- 2026-11-25 - Magnet wells follow `aimant_puit_press_fit` 0.10 -> 0.05 (the scale's Ø8.10 wells let their magnets go).

@@ -251,3 +251,4 @@ The rear plate is a frame exactly the width of the seat pads (`rear_frame_margin
 - 2026-08-16: wording — solid skirt, not a separate internal wall.
 - 2026-08-16: solid border skirt and full-size glass frame restored.
 - 2026-08-16: first cut.
+- 2026-11-25 - Magnet wells follow `aimant_puit_press_fit` 0.10 -> 0.05 (the scale's Ø8.10 wells let their magnets go).

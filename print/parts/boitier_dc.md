@@ -48,3 +48,4 @@ min_wall = 0.6
 - 2026-10-29 — Entaille du mur sud au-dessus de J8 pour le verrou du plug HT396K.
 - 2026-10-29 — J7 tourné de 180° sur le PCB : entaille du mur sud aussi au-dessus de J7.
 - 2026-10-29 — Murs 27 → 30, inserts 9 → 8 mm, avec `boitier_ac`.
+- 2026-11-25 - Magnet wells follow `aimant_puit_press_fit` 0.10 -> 0.05 (the scale's Ø8.10 wells let their magnets go).

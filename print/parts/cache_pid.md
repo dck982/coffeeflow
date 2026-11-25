@@ -25,3 +25,4 @@ plaque = 1
 ## Don't
 
 ## Changelog
+- 2026-11-25 - Magnet wells follow `aimant_puit_press_fit` 0.10 -> 0.05 (the scale's Ø8.10 wells let their magnets go).

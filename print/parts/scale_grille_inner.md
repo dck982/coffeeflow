@@ -51,3 +51,4 @@ The cup grille: an 86 (X) x 94 (Y) plate, 2.5 thick, vertical corners chamfered 
 - 2026-11-17 - Push-out holes Ø1.5 -> Ø2.5, for a 2.5 mm screwdriver.
 - 2026-11-17 - Round drip ring (inner radius 27.1) for the round chimney of the flat tray; the slots now reach closer to it.
 - 2026-11-17 - Push-out holes removed: they were where the water runs. The magnets are permanent.
+- 2026-11-25 - Magnet wells +0.05 over the magnet's diameter (`aimant_puit_press_fit` 0.10 -> 0.05): once the tower's Ø8.05 wells held, the grille's Ø8.10 ones let go instead. On trial; a hole too tight is warmed to fit the magnet.

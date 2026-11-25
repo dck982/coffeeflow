@@ -29,10 +29,10 @@ L'historique des réglages avant le 4 novembre est dans
 
 | Réglage | Valeur | Depuis |
 | --- | --- | --- |
-| Firmware | écran et carte sensors **0.5.8** | 17 novembre, 14 h 30 (0.5.7 à 8 h 08 ; écran 0.5.4 et sensors 0.5.3 le 14 novembre, écran 0.4.28 au 11 novembre) |
+| Firmware | écran **0.5.15**, carte sensors **0.5.14** | 25 novembre, 14 h 12 pour l'écran (0.5.14 le 25 novembre à 9 h 07, 0.5.8 le 17 novembre à 14 h 30 ; écran 0.5.4 et sensors 0.5.3 le 14 novembre, écran 0.4.28 au 11 novembre) |
 | Pompe | **à engrenage MPB003**, validée au goût le 17 novembre, fuite interne ≈ 3,2 ml/s à 9 bar, plateau de 9 bar vers 66 à 71 % pour ≈ 1 ml/s ; Digmesa à 2 490 imp/L. Voir [pompe-engrenage.md](pompe-engrenage.md) | 14 novembre (vibratoire OLAB avant) |
 | Dose | **7,5 g**, pesée à chaque infusion | 30 octobre ; pesée depuis le 2 novembre |
-| Moulin et mouture | **Mazzer Philos** (single dose), bague au **chiffre 28** à partir de l'infusion qui suit le 24/11 à 14 h 18 (30 et 32 avant) ; Cozy Chocolate. Avant : ancien moulin, ≈ deux crans plus serré que le cran ViCafé du 10 novembre le 15, desserré de deux crans ensuite | 18 novembre, 14 h 42 (ancien moulin jusqu'à 8 h 16) |
+| Moulin et mouture | **Mazzer Philos** (single dose), bague au **chiffre 26** à partir de l'infusion qui suit le 25/11 à 14 h 12 (32 par erreur à 14 h 12, 28 le 25/11 à 9 h 07, 30 et 32 avant) ; ViCafé depuis le 25/11 à 14 h 12, Cozy Chocolate avant. Avant : ancien moulin, ≈ deux crans plus serré que le cran ViCafé du 10 novembre le 15, desserré de deux crans ensuite | 18 novembre, 14 h 42 (ancien moulin jusqu'à 8 h 16) |
 | Offset NTC | **−14 °C** (écran 0.4.4), mesuré au panier avec la SCACE ; −10,5 °C avant. Consigne bornée à 95 °C, coupure à 100 °C utilisateur (114 °C sonde) | 10 octobre |
 | Sonde de pression | XDB401 lu sur J10 de la carte sensors avec la calibration de A2, loi de chauffe inchangée | 23 octobre (A2 de l'écran depuis le 7 octobre) |
 | Précharge | 8 s à 90 % | 4 octobre |
@@ -2405,3 +2405,174 @@ consigne 92 °C, dose de 7,5 g et cible de 20 g ne changent pas.
 | Chauffe | tasse entre +0,1 et +4,6 °C ; perte de la NTC en pré-infusion notée |
 | Mesures | TDS si possible |
 | Tasse | channelling noté ; acidité et amertume au regard de la north star et du 25/11 (fade, un peu amer, sans acidité) |
+
+### 25 novembre, 14 h 12 — `261125-141735`
+
+**Contexte.** Écran **0.5.15** (affichage des critères de pré-infusion
+corrigé, rien ne change dans la machine), sensors 0.5.14, cible débit
+« aucune », pression seule à 9,0 bar, **Philos au chiffre 32** : David a tourné la
+bague dans le mauvais sens, quatre chiffres plus gros que le matin au lieu
+de rester au 28. Consigne à
+92 °C, remplissage à 100 %. **ViCafé**, première infusion de ce café au
+Philos ; date de torréfaction non imprimée (seulement une date limite,
+MHD, au 10 août 2027), paquet ouvert le jour même. Single
+espresso, porte-filtre sans fond, transfert à l'envers puis WDT, **7,6 g
+de grains à l'entrée et 7,2 g sortis du moulin** : David a nettoyé le
+moulin au changement de café, et les 0,4 g retenus se voient parce
+qu'aucun reste du café précédent n'est poussé dans la dose. Cible 20 g,
+anticipation de 1,0 g. Infusion guidée. Pas de TDS. Boîtier de l'écran à
+35,0 °C et 31,8 %.
+
+**Observé par David.** Infusion toujours très rapide, **gros
+channelling**, **galette en soupe** après l'infusion. David y voit un
+remplissage ou une pré-infusion qui détrempe la galette. **Goût plutôt
+amer, peu d'acidité**, peut-être masquée par l'amertume.
+
+**Routine** : guide ouvert à 89,08 °C ; rinçage de 5,03 s, 27,7 ml,
+27,2 g, pression maximale 0,28 bar. Minimum de 83,5 °C pendant l'attente,
+consigne atteinte à la fin du rinçage ; porte-filtre en place **902,1 s**
+après la consigne (338,1 s le matin) ; préparation de 136,5 s. Tasse de
+115,6 g. Balance perdue 17,3 s au total pendant le guide, jamais pendant
+la capture ; elle lit −0,1 g au début de la capture, −0,2 g pendant la
+pré-infusion.
+
+**Hydraulique.**
+
+| Phase | Début | Durée | Volume | Pression |
+| --- | ---: | ---: | ---: | --- |
+| Précharge | 0,00 s | 8,01 s | — | 0,24 → 0,32 bar |
+| Remplissage | 8,01 s | 8,17 s, sur la pression | 45,0 ml (5,50 ml/s) | 0,32 → 0,85 bar |
+| Pré-infusion | 16,18 s | **4,04 s, à l'échéance** | 7,6 ml (1,89 ml/s) | 0,85 → 1,28 bar |
+| Infusion | 20,22 s | 8,54 s | 31,3 ml | **3,97 bar max** |
+
+- **Rien ne traverse pendant la pré-infusion** : la balance reste à
+  −0,2 g jusqu'au début de l'infusion, à 1,28 bar.
+- **Première goutte (0,3 g) à 21,46 s, à 1,56 bar**, 54,6 ml, **1,24 s
+  après le début de l'infusion**.
+- **La pression n'atteint jamais 8 bar.** La rampe met la pompe à 100 %
+  à 22,9 s (+2,7 s) et l'y laisse jusqu'à l'arrêt : 4 336 à 4 394 tr/min,
+  ≈ 4,1 ml/s au Digmesa. La pression plafonne à **3,97 bar à 26,01 s**,
+  puis retombe à 3,64 bar à l'arrêt. `regulation` reste à `ramp` les
+  8,3 s de l'infusion : la consigne de 9 bar n'est jamais approchée.
+- **Résistance d'environ 1 bar·s/g.** Le script ne trouve pas de plateau.
+  Pression moyenne divisée par le débit en tasse, par seconde, estimée à
+  la main sur la capture : 2,9 à 3,1 bar·s/g pendant la montée (22 à
+  24 s), **1,05 à 1,23 bar·s/g de 24 à 28 s**, 0,78 la dernière seconde.
+  C'est 3,6 bar·s/g ce matin, 5,98 le 22/11 à 13 h 47, 6,20 pour la north
+  star.
+- **De 10 à 18 g : 2,12 s, soit 3,8 g/s** en tasse.
+- **19,2 g à l'arrêt de la pompe**, **23,0 g final**, **3,8 g de
+  gouttes**, ratio 3,19 sur 7,2 g. Pompe en marche 20,65 s ; 7,30 s de la
+  première goutte à l'arrêt.
+- **Après l'arrêt** (3,64 bar à 28,76 s) : tachymètre à 0 à 0,66 s,
+  2,10 bar à 0,66 s, puis 3,03 bar en fin de capture.
+- Arrivée en tasse, depuis le début de l'infusion :
+
+  | Infusion | 1 g | 5 g | 10 g | 18 g |
+  | --- | ---: | ---: | ---: | ---: |
+  | **25/11 14 h 12, ViCafé, Philos 32, 7,2 g** | 2,7 s | 4,5 s | 6,3 s | **8,4 s** |
+  | 25/11 9 h 07, Cozy Chocolate, Philos 28, 7,5 g | 1,8 s | 4,6 s | 7,0 s | 10,4 s |
+  | 22/11 13 h 47, Philos 30, 7,4 g | 3,0 s | 6,2 s | 9,9 s | 14,8 s |
+  | 20/11 7 h 47, Philos 32 | 3,7 s | 7,0 s | 10,8 s | 16,2 s |
+
+**Thermique.** NTC à 91,88 °C au départ, **+1,73 °C pendant le
+remplissage**, −0,14 °C pendant la pré-infusion ; 93,97 °C au début de
+l'infusion, 92,38 à 95,86 °C pompe en marche, 95,51 °C à l'arrêt. **Tasse
+: 95,48 °C, +3,48 °C sur la consigne**, dans la plage attendue mais la
+plus chaude depuis le 18/11. La NTC monte de 1,5 °C pendant l'infusion,
+chauffe coupée ; les infusions précédentes la voient baisser ou rester
+stable. Ce n'est pas expliqué : le débit de 4 ml/s, le double des
+infusions précédentes, brasse peut-être la chaudière vers la sonde,
+hypothèse non vérifiée.
+
+**Lecture.**
+
+- *Galette, mesuré.* Ce n'est pas une galette qui cède : elle n'oppose
+  presque rien dès le début. À 100 % de pompe, elle ne monte pas au-dessus
+  de 4 bar, à environ 1 bar·s/g, trois fois et demie moins que ce matin et
+  le niveau des turbo shots à 15 g du 26/10 (1,10 bar·s/g). La soupe et le
+  channelling suivent : une galette qui passe 3,8 g/s ne se tient pas.
+- *Mouillage, mesuré (hypothèse de David).* Le remplissage et la
+  pré-infusion sont ceux des galettes saines : même pression (0,85 →
+  1,28 bar, contre 0,93 → 1,32 bar pour la north star), même durée de
+  pré-infusion, et rien en tasse avant l'infusion. Les 45,0 ml de
+  remplissage sont dans la plage des infusions MPB003 (28,1 à 49,0 ml) ;
+  le 19/11 à 14 h 54 en a pris 42,2 et tenait 8,34 bar·s/g. Le mouillage
+  n'a donc rien de nouveau ; il ne détrempe une galette que si la mouture
+  est trop grosse pour tenir de toute façon. Rien ne mesure ici l'effet
+  d'un puck screen.
+- *Dose, estimé.* 7,2 g au lieu de 7,5 g, soit 4 % de moins. À résistance
+  proportionnelle à la dose, la règle du script, 7,5 g donneraient
+  ≈ 1,1 bar·s/g : la dose n'explique pas l'écart. Rien ne sépare non plus
+  ses effets de ceux du café, mais le café en pèse l'essentiel.
+- *Cran, déduit.* Trois choses changent à la fois depuis le matin : le
+  café, le cran (28 → 32) et la dose (7,5 → 7,2 g). Le cran suffit à
+  expliquer l'écart : de 3,6 à environ 1,0 bar·s/g sur quatre chiffres,
+  c'est ≈ ×1,4 par chiffre, proche du ×1,5 par cran de l'ancien moulin sur
+  le ViCafé (7,7 → 5,0 bar·s/g le 5/11). Au même chiffre 32, la north star
+  sur le Cozy Chocolate tenait 6,20 bar·s/g, avec des grains torréfiés
+  depuis 30 jours et un paquet ouvert depuis 2 jours. Rien ne sépare l'effet du café de celui du cran.
+- *Nettoyage du moulin, hypothèse non vérifiée.* Si les meules ont été
+  démontées, le zéro de la bague a pu bouger. Le changement de cran
+  suffit à expliquer la mesure sans cette hypothèse.
+- *Grains du Cozy Chocolate.* Le test prévu n'a pas eu lieu : le ViCafé
+  au chiffre 28 reste à faire. La règle « galette qui cède encore → 26 »
+  ne s'applique pas. À ×1,4 à 1,5 par chiffre, revenir de 32 à 28
+  multiplierait la résistance par 4 à 5, soit ≈ 4 à 5 bar·s/g si le
+  ViCafé se comporte comme le Cozy Chocolate ; c'est une estimation.
+- *Goût.* Amer, peu d'acidité, à 3,8 g/s et 95,5 °C en tasse. Le
+  channelling extrait trop sur quelques chemins et trop peu ailleurs ;
+  rien ne départage cela de la chauffe sans TDS.
+
+Bilan de cette infusion par rapport à l'attendu du 25/11 à 9 h 07 :
+
+| Point | Attendu | Mesuré |
+| --- | --- | --- |
+| Grains | ViCafé ; date de torréfaction et jour d'ouverture notés | ViCafé ; pas de date de torréfaction (MHD au 10 août 2027) ; ouvert le 25/11 |
+| Moulin | chiffre 28 ; grains et dose sortie du moulin pesés | **32**, bague tournée dans le mauvais sens ; 7,6 g de grains, 7,2 g sortis, moulin nettoyé |
+| Préparation | transfert à l'envers puis WDT, comme le 25/11 | inchangée |
+| Dose | 7,5 g sortis du moulin ; ratio = final / dose | **7,2 g** ; ratio 3,19 |
+| Balance | 0,0 g au début de la capture ; session guidée ou non | −0,1 g ; guidée ; perdue 17,3 s pendant le guide |
+| Remplissage | fin sur la pression vers 0,9 bar, ≈ 5,4 à 5,7 ml/s | 0,85 bar, 5,50 ml/s : atteint |
+| Pré-infusion | 4 s à l'échéance ; une fin sur le poids signale une galette qui laisse passer à 1,2 bar | 4,04 s à l'échéance : atteint |
+| Mouillage | première goutte à +2,0 à +3,7 s ; avant +1,8 s, la galette a cédé | **+1,24 s** |
+| Pression | plateau de 8,6 à 8,9 bar ; pic sous 9,4 bar | **3,97 bar au plus, jamais 8 bar** |
+| Résistance | 5,5 bar·s/g ou plus pour une galette saine ; 7 à 7,5 visés | **≈ 1,0 à 1,2 bar·s/g**, estimée sans plateau |
+| Débit | 1,1 à 1,2 g/s depuis 8 bar visés | **3,8 g/s de 10 à 18 g** |
+| Arrêt | 6,1 à 6,8 bar à 0,5 s, fermeture entre 0,4 et 0,75 s | sans objet, arrêt à 3,64 bar ; tachymètre à 0 à 0,66 s |
+| Rendement | 19,0 à 19,3 g à l'arrêt, 20,5 à 21,7 g final | 19,2 g à l'arrêt, **23,0 g final** (3,8 g de gouttes) |
+| Arrivée | 18 g entre 18,5 et 21 s après le début de l'infusion | **8,4 s** |
+| Chauffe | tasse entre +0,1 et +4,6 °C ; perte de la NTC en pré-infusion notée | +3,48 °C ; −0,14 °C en pré-infusion |
+| Mesures | TDS si possible | pas de TDS |
+| Tasse | channelling noté ; acidité et amertume au regard de la north star et du 25/11 | **gros channelling, galette en soupe** ; amer, peu d'acidité |
+
+**Décision** (David). **Chiffre 26** à la prochaine infusion, ViCafé,
+préparation inchangée. David veut partir d'une mouture trop fine pour
+ouvrir ensuite : une infusion lente se règle plus facilement qu'une
+galette sans résistance. Écran 0.5.15, sensors 0.5.14, pression seule à
+9,0 bar, consigne 92 °C, dose de 7,5 g et cible de 20 g ne changent pas.
+
+Attendus estimés : de 32 à 26, six chiffres à ×1,4 à 1,5 chacun
+multiplient la résistance par 7,5 à 11, soit environ 7 à 11 bar·s/g depuis
+≈ 1,0. Au plateau de 8,6 à 8,9 bar, cela donne 0,8 à 1,2 g/s.
+
+**Prochaine infusion** : ViCafé, Philos 26, 7,5 g, le reste inchangé.
+
+| Point | Attendu (prochaine infusion, écran 0.5.15, sensors 0.5.14, pression seule à 9,0 bar, ViCafé, Philos 26) |
+| --- | --- |
+| Moulin | chiffre 26 ; grains et dose sortie du moulin pesés ; rétention attendue proche de 0 maintenant que le moulin est amorcé au ViCafé |
+| Préparation | transfert à l'envers puis WDT |
+| Dose | 7,5 g sortis du moulin ; ratio = final / dose |
+| Balance | 0,0 g au début de la capture ; session guidée ou non |
+| Remplissage | fin sur la pression vers 0,9 bar, ≈ 5,4 à 5,7 ml/s |
+| Pré-infusion | 4 s à l'échéance |
+| Mouillage | première goutte à +2,0 à +4,0 s ; avant +1,8 s, la galette a cédé |
+| Pression | 8 bar atteint ; plateau de 8,6 à 8,9 bar ; pic sous 9,4 bar |
+| Résistance | 7 à 11 bar·s/g estimés ; au-dessus de 7,5, la mouture est trop fine comme voulu et s'ouvre ensuite ; sous 5,5, la galette a cédé ou le ViCafé demande encore plus fin |
+| Débit | 0,8 à 1,2 g/s depuis 8 bar |
+| Arrêt | 6,1 à 6,8 bar à 0,5 s, fermeture entre 0,4 et 0,75 s |
+| Rendement | 19,0 à 19,3 g à l'arrêt, 20,5 à 21,7 g final |
+| Arrivée | 18 g entre 18 et 26 s après le début de l'infusion (8,4 s le 25/11 à 14 h 12) |
+| Chauffe | tasse entre +0,1 et +4,6 °C |
+| Mesures | TDS si possible |
+| Tasse | channelling et état de la galette notés ; amertume et acidité au regard du 25/11 à 14 h 12 (amer, peu d'acidité) |

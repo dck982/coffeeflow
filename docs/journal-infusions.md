@@ -48,8 +48,8 @@ ramène aussi à la dose du profil, proportionnellement à la dose.
 
 ## Réglages en cours
 
-Profil actif « single espresso » : Cozy Chocolate depuis le 15 novembre
-(ViCafé du 29 octobre au 11 novembre), panier LM1 41 mm, **porte-filtre
+Profil actif « single espresso » : **ViCafé neuf** à partir de l'infusion qui suit le 25 novembre à 9 h 07 (Cozy Chocolate du 15 au 25 novembre,
+ViCafé du 29 octobre au 11 novembre), panier LM1 41 mm, **porte-filtre
 sans fond**. Dernière configuration sauvegardée : `configs/261031-154935.json`
 (schéma 13) ; les changements suivants sont lus dans les captures. Le profil
 « turbo shot » et ses essais sont dans [turboshot.md](turboshot.md).
@@ -3144,3 +3144,169 @@ Bilan de cette infusion par rapport à l'attendu de 12 h 59 le 23/11 :
 | Chauffe | tasse entre +0,1 et +4,6 °C ; perte de la NTC en pré-infusion notée | +1,90 °C ; −0,65 °C en pré-infusion |
 | Mesures | TDS relevé ; extraction au regard des 21,4 % de 12 h 59 | 7,65 %, **21,1 %** |
 | Tasse | channelling noté ; amertume au regard de 12 h 59, goût à la north star | **un peu d'amertume**, moins qu'à 12 h 59 ; pas de channelling signalé |
+
+### 25 novembre, 9 h 07 — `261125-091246`
+
+**Contexte.** Écran et sensors **0.5.14**, cible débit « aucune »,
+pression seule à 9,0 bar, **Philos au chiffre 28**, deux crans plus fin
+que le 24/11. Consigne à 92 °C, remplissage à 100 %, Cozy Chocolate
+torréfié le **21 octobre** (35 jours), paquet ouvert le 18 novembre avec
+le Philos (7 jours), single espresso, porte-filtre sans fond, **7,55 g de
+grains à l'entrée et 7,5 g sortis du moulin**, cible 20 g, anticipation
+de 1,0 g. Infusion guidée. Pas de TDS. Boîtier de l'écran à 33,6 °C et
+37,6 %.
+
+**Préparation.** Depuis les infusions avec channelling, David transfère
+la mouture avec un accessoire de sa conception qui centre le
+porte-filtre, l'entonnoir et la coupelle du moulin : le porte-filtre se
+pose à l'envers sur la coupelle et l'ensemble se retourne. Avant, la
+coupelle était vidée dans le panier. WDT ensuite dans les deux cas.
+
+**Observé par David.** Les premières secondes sont propres, puis le
+filet se décale d'un coup, **un peu de vapeur sort** et un **gros
+channelling** suit. **Goût un peu fade, un peu amer, aucune acidité.**
+
+**Routine** : guide ouvert à 92,29 °C ; rinçage de 5,04 s, 27,7 ml,
+31,8 g, pression maximale **0,23 bar**. Minimum de 87,0 °C pendant
+l'attente, consigne déjà atteinte à la fin du rinçage ; porte-filtre en
+place 338,1 s après la consigne ; préparation de 144,3 s. Tasse de
+117,6 g. Balance perdue 15,1 s au total pendant le guide, jamais pendant
+la capture ; elle lit 0,0 g au début de la capture.
+
+**Hydraulique.**
+
+| Phase | Début | Durée | Volume | Pression |
+| --- | ---: | ---: | ---: | --- |
+| Précharge | 0,00 s | 8,04 s | — | 0,13 → 0,31 bar |
+| Remplissage | 8,04 s | 7,11 s, sur la pression | 38,6 ml (5,42 ml/s) | 0,31 → 0,90 bar |
+| Pré-infusion | 15,15 s | **3,16 s, sur le poids** | 6,4 ml (2,03 ml/s) | 0,90 → 1,24 bar |
+| Infusion | 18,31 s | 10,86 s | 31,7 ml | 8,53 bar max |
+
+- **Le poids arrive pendant la pré-infusion** : 0,1 g au début de
+  l'infusion, à 1,24 bar, qui arrête la pré-infusion avant ses 4 s.
+- **Première goutte (0,3 g) à 18,92 s, à 1,35 bar**, 46,2 ml, **0,61 s
+  après le début de l'infusion**, avec le 22/11 à 13 h 33 (+0,57 s) la
+  plus précoce de la série.
+- **Résistance faible dès la première seconde.** Pression divisée par le
+  débit en tasse sur une seconde glissante : 2,0 à 2,8 bar·s/g pendant la
+  montée (1,4 à 6,3 bar), 3,0 à 4,4 de +6 à +10 s. Sur la même lecture,
+  la north star est à 5 à 8 bar·s/g dès +3 s, le 22/11 à 13 h 47 à 5 à 7,
+  et le 23/11 à 12 h 59 à 4 à 6. Aucune phase de forte résistance ne
+  précède une rupture.
+- **Seuil de 8 bar à 25,68 s**, 7,37 s après le début de l'infusion, avec
+  11,4 g en tasse ; maximum de 8,53 bar à 28,79 s. La rampe dure 4,5 s,
+  la pression seule 5,4 s ; jamais `flow` ni `flow_floor`.
+- **Plateau** (de 27,68 à 28,97 s) : 8,46 ± 0,05 bar, 2,33 g/s,
+  2,18 ml/s, pompe à 82–83 %, 3 288 tr/min, glissement 3,29 ml/s :
+  **3,63 bar·s/g**. Du seuil de 8 bar à l'arrêt : **2,35 g/s** en tasse,
+  2,42 ml/s en amont.
+- **19,6 g à l'arrêt de la pompe**, **21,6 g final**, **2,0 g de
+  gouttes**, ratio 2,88 sur 7,5 g. Pompe en marche 21,08 s ; **10,25 s de
+  la première goutte à l'arrêt**.
+- **Après l'arrêt** (8,50 bar à 29,17 s) : 1 496 tr/min à 0,18 s,
+  tachymètre à 0 à 0,48 s, **6,47 bar à 0,48 s**, puis 6,75 bar à 1,1 s
+  et 9,31 bar en fin de capture, chaudière fermée.
+- Arrivée en tasse, depuis le début de l'infusion :
+
+  | Infusion | 1 g | 5 g | 10 g | 18 g |
+  | --- | ---: | ---: | ---: | ---: |
+  | **25/11 9 h 07, Philos 28, 7,5 g, channelling** | 1,8 s | 4,6 s | 7,0 s | **10,4 s** |
+  | 24/11 14 h 18, Philos 30, débit 1,40 g/s | 2,6 s | 5,7 s | 8,9 s | 14,5 s |
+  | 22/11 13 h 47, Philos 30, 7,4 g | 3,0 s | 6,2 s | 9,9 s | 14,8 s |
+  | 20/11 7 h 47, Philos 32 | 3,7 s | 7,0 s | 10,8 s | 16,2 s |
+
+**Thermique.** NTC à 91,77 °C au départ, +0,06 °C pendant le
+remplissage, **−1,14 °C pendant la pré-infusion** ; 91,38 °C au début de
+l'infusion, 91,06 à 93,12 °C pompe en marche ; 91,15 °C à l'arrêt.
+**Tasse : 91,69 °C, −0,31 °C sous la consigne.** La vapeur vue par
+David ne vient pas d'une surchauffe : un jet de channelling sous un
+porte-filtre sans fond se pulvérise et fume.
+
+**Lecture.**
+
+- *Galette, mesuré.* Elle laisse passer dès le mouillage, à 1,2 bar, et
+  ne monte jamais au-dessus de 4,4 bar·s/g. La rupture vue au milieu de
+  l'infusion est l'élargissement d'un chemin ouvert dès le départ, pas une
+  galette serrée qui lâche sous 9 bar : un cran trop fin retarderait la
+  première goutte et ferait monter la pression vite, c'est l'inverse.
+- *Même défaut à trois crans, mesuré.* 22/11 13 h 33 au 32 (+0,57 s,
+  2,14 g/s), 23/11 9 h 08 au 30 (+0,88 s, 2,09 g/s, channelling), ce
+  matin au 28 (+0,61 s, 2,33 g/s). Le cran ne le cause pas, et deux crans
+  plus fin ne l'ont pas empêché.
+- *Grains, déduit.* Torréfiés il y a 35 jours, paquet ouvert et refermé à
+  chaque dose depuis 7 jours. La première goutte avance d'infusion en
+  infusion depuis le 20/11 (+2,90, +2,03, +2,52, +2,70, +1,77, +2,13,
+  +1,32, +1,12 s, hors ratés), et la résistance au 30 est passée de 6,4 à
+  9,2 bar·s/g les 18 et 19/11 à 5,2 les 22 et 23/11. Un café qui dégaze
+  moins gonfle moins au mouillage. Mais au même cran, des galettes saines
+  (22/11 13 h 47, +2,13 s, 1,48 g/s) alternent avec des ratés, ce qu'une
+  dérive de l'âge seul n'explique pas. Seul un paquet neuf au même cran
+  départage.
+- *Préparation, déduit.* Le transfert à l'envers est le seul changement
+  de préparation qui coïncide avec les ratés. Le WDT doit en effacer
+  l'effet, mais rien ne le vérifie encore ; alterner les deux méthodes à
+  grains égaux le départagerait.
+- *Rodage du moulin, observé par David.* Au premier réglage au 32 puis au
+  30, un léger frottement, comme des meules à la limite du contact ; au
+  28, aucun. Les meules se rodent et le zéro se déplace : un même chiffre
+  moud plus gros qu'au début, ce qui va dans le sens de la baisse de
+  résistance au 30. Le cran final pourrait finir vers 22 à 24.
+- *Goût.* Fade, un peu amer, sans acidité : 2,33 g/s, nettement au-dessus
+  des 1,7 g/s où les tasses de la Profitec GO devenaient plates. Pas de
+  TDS pour dire si l'extraction a baissé.
+
+Bilan de cette infusion par rapport à l'attendu du 24/11 à 14 h 18 :
+
+| Point | Attendu | Mesuré |
+| --- | --- | --- |
+| Firmware | 0.5.14 ; `regulation` à `pressure` après la montée, jamais `flow` ni `flow_floor` | 0.5.14 ; rampe 4,5 s puis pression 5,4 s : atteint |
+| Moulin | chiffre 28 ; grains et dose sortie du moulin pesés | 28 ; 7,55 g de grains, 7,5 g sortis |
+| Dose | 7,5 g sortis ; ratio = final / dose | 7,5 g ; ratio 2,88 |
+| Balance | 0,0 g au début ; session guidée ou non | 0,0 g ; guidée ; perdue 15,1 s pendant le guide |
+| Remplissage | fin sur la pression vers 0,9 bar, ≈ 5,4 à 5,7 ml/s | 0,90 bar, 5,42 ml/s : atteint |
+| Mouillage | première goutte à +2,0 à +3,7 s ; avant +1,8 s, la galette a cédé | **+0,61 s : la galette a cédé** |
+| Pression | plateau de 8,6 à 8,9 bar ; pic sous 9,4 bar | **8,46 bar**, pic à 8,53 bar |
+| Résistance | 7 à 7,5 bar·s/g, 6 à 9 possibles ; sous 5,5, la galette a cédé | **3,63 bar·s/g : la galette a cédé** |
+| Débit | 1,1 à 1,2 g/s depuis 8 bar | **2,35 g/s** |
+| Arrêt | 6,1 à 6,8 bar à 0,5 s, fermeture entre 0,4 et 0,75 s | 6,47 bar à 0,48 s ; tachymètre à 0 à 0,48 s : atteint |
+| Rendement | 19,0 à 19,3 g à l'arrêt, 20,5 à 21,7 g final | **19,6 g** à l'arrêt, 21,6 g final |
+| Arrivée | 18 g entre 18,5 et 21 s | **10,4 s** |
+| Chauffe | tasse entre +0,1 et +4,6 °C ; perte de la NTC en pré-infusion notée | **−0,31 °C** ; −1,14 °C en pré-infusion |
+| Mesures | TDS ; extraction au regard des 21,1 % du 24/11 et de la north star | pas de TDS |
+| Tasse | amertume et acidité au regard de la north star et du 19/11 à 14 h 54 ; channelling noté | **gros channelling** ; fade, un peu amer, aucune acidité |
+
+**Décision** (David). On départage d'abord les grains : **ViCafé neuf**
+à la prochaine infusion, au **chiffre 28**, avec le même transfert à
+l'envers et le même WDT. Firmware 0.5.14, pression seule à 9,0 bar,
+consigne 92 °C, dose de 7,5 g et cible de 20 g ne changent pas.
+
+- *Galette saine* (première goutte à +1,8 s ou plus tard, résistance au
+  plateau de 5,5 bar·s/g ou plus) : les vieux grains expliquaient les
+  ratés. Le débit se lit alors au regard de 1,1 à 1,2 g/s ; le 28 se juge
+  sur deux ou trois infusions avant de bouger le cran.
+- *Galette qui cède encore* (première goutte avant +1,8 s ou résistance
+  sous 5,5 bar·s/g) : les grains sont écartés, et l'infusion suivante
+  passe au **chiffre 26**, ViCafé et préparation inchangés, pour la piste
+  du rodage. Le transfert reste à départager ensuite.
+
+**Prochaine infusion** : ViCafé neuf, Philos 28, le reste inchangé.
+
+| Point | Attendu (prochaine infusion, écran et sensors 0.5.14, pression seule à 9,0 bar, ViCafé neuf, Philos 28) |
+| --- | --- |
+| Grains | ViCafé ; date de torréfaction et jour d'ouverture notés |
+| Moulin | chiffre 28 ; grains et dose sortie du moulin pesés |
+| Préparation | transfert à l'envers puis WDT, comme le 25/11 |
+| Dose | 7,5 g sortis du moulin ; ratio = final / dose |
+| Balance | 0,0 g au début de la capture ; session guidée ou non |
+| Remplissage | fin sur la pression vers 0,9 bar, ≈ 5,4 à 5,7 ml/s |
+| Pré-infusion | 4 s à l'échéance ; une fin sur le poids signale une galette qui laisse passer à 1,2 bar |
+| Mouillage | première goutte à +2,0 à +3,7 s ; avant +1,8 s, la galette a cédé |
+| Pression | plateau de 8,6 à 8,9 bar ; pic sous 9,4 bar |
+| Résistance | 5,5 bar·s/g ou plus pour une galette saine ; 7 à 7,5 visés |
+| Débit | 1,1 à 1,2 g/s depuis 8 bar visés ; au-dessus de 1,4 g/s à galette saine, le 28 ouvre trop pour ce café |
+| Arrêt | 6,1 à 6,8 bar à 0,5 s, fermeture entre 0,4 et 0,75 s |
+| Rendement | 19,0 à 19,3 g à l'arrêt, 20,5 à 21,7 g final |
+| Arrivée | 18 g entre 18,5 et 21 s après le début de l'infusion (10,4 s le 25/11) |
+| Chauffe | tasse entre +0,1 et +4,6 °C ; perte de la NTC en pré-infusion notée |
+| Mesures | TDS si possible |
+| Tasse | channelling noté ; acidité et amertume au regard de la north star et du 25/11 (fade, un peu amer, sans acidité) |

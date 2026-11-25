@@ -585,6 +585,47 @@ impl StatusPumpPayload {
     }
 }
 
+/// STATUS_SCALE (0x26) : une conversion du NAU7802 de la carte scale, sur
+/// le bus I2C des capteurs. Le brut part tel quel : l'écran lui applique son
+/// zéro et ses comptes par gramme.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct StatusScalePayload {
+    /// Conversion 24 bits signée, étendue à 32 bits ; 0 sans NAU7802.
+    pub raw: i32,
+    /// Numéro de la conversion, 16 bits bas : l'écran voit les conversions
+    /// perdues ou répétées.
+    pub sequence: u16,
+    /// Bit 0 NAU7802 présent et en conversion, bit 1 conversion saturée
+    /// (±(2^23 − 1)).
+    pub flags: u8,
+}
+
+impl StatusScalePayload {
+    pub const DLC: u8 = 6;
+    pub const FLAG_VALID: u8 = 0x01;
+    pub const FLAG_SATURATED: u8 = 0x02;
+
+    pub fn pack(&self) -> [u8; 8] {
+        let mut f = [0u8; 8];
+        f[0..3].copy_from_slice(&self.raw.to_le_bytes()[..3]);
+        put_u16(&mut f, 3, self.sequence);
+        f[5] = self.flags;
+        f
+    }
+
+    pub fn unpack(p: &[u8]) -> Result<Self, DecodeError> {
+        need(p, 6)?;
+        // Extension du signe du bit 23 : décalage dans les 8 bits hauts.
+        let raw = i32::from_le_bytes([0, p[0], p[1], p[2]]) >> 8;
+        Ok(Self {
+            raw,
+            sequence: get_u16(p, 3),
+            flags: p[5],
+        })
+    }
+}
+
 /// STATUS_ACTUATORS (0x22) : accusé de réception d'un SET.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
@@ -875,6 +916,7 @@ pub enum Message {
     StatusPump(StatusPumpPayload),
     StatusHeating(StatusHeatingPayload),
     StatusEnclosure(StatusEnclosurePayload),
+    StatusScale(StatusScalePayload),
     Log(LogPayload),
     FlashCtrl(FlashCtrlPayload),
     FlashData(FlashDataPayload),
@@ -900,6 +942,7 @@ impl Message {
             Self::StatusPump(_) => MessageType::StatusPump,
             Self::StatusHeating(_) => MessageType::StatusHeating,
             Self::StatusEnclosure(_) => MessageType::StatusEnclosure,
+            Self::StatusScale(_) => MessageType::StatusScale,
             Self::Log(_) => MessageType::Log,
             Self::FlashCtrl(_) => MessageType::FlashCtrl,
             Self::FlashData(_) => MessageType::FlashData,
@@ -924,6 +967,7 @@ impl Message {
             Self::StatusPump(_) => StatusPumpPayload::DLC,
             Self::StatusHeating(_) => StatusHeatingPayload::DLC,
             Self::StatusEnclosure(_) => StatusEnclosurePayload::DLC,
+            Self::StatusScale(_) => StatusScalePayload::DLC,
             Self::Log(_) => LogPayload::DLC,
             Self::FlashCtrl(p) => p.dlc(),
             Self::FlashData(p) => p.dlc(),
@@ -958,7 +1002,8 @@ impl Message {
             | Self::StatusActuators(_)
             | Self::StatusPump(_)
             | Self::StatusHeating(_)
-            | Self::StatusEnclosure(_) => (Node::Sensors, Dest::Screen),
+            | Self::StatusEnclosure(_)
+            | Self::StatusScale(_) => (Node::Sensors, Dest::Screen),
             Self::Log(_) => (Node::Sensors, Dest::Broadcast),
             Self::FlashCtrl(FlashCtrlPayload::BlockAck { .. }) => (Node::Sensors, Dest::Screen),
             Self::FlashCtrl(_) => (Node::Screen, Dest::Sensors),
@@ -989,6 +1034,7 @@ impl Message {
             Self::StatusPump(p) => p.pack(),
             Self::StatusHeating(p) => p.pack(),
             Self::StatusEnclosure(p) => p.pack(),
+            Self::StatusScale(p) => p.pack(),
             Self::Log(p) => p.pack(),
             Self::FlashCtrl(p) => p.pack(),
             Self::FlashData(p) => p.pack(),
@@ -1046,6 +1092,7 @@ impl Message {
             MessageType::StatusEnclosure => {
                 Self::StatusEnclosure(StatusEnclosurePayload::unpack(p)?)
             }
+            MessageType::StatusScale => Self::StatusScale(StatusScalePayload::unpack(p)?),
             MessageType::Log => Self::Log(LogPayload::unpack(p)?),
             MessageType::FlashCtrl => Self::FlashCtrl(FlashCtrlPayload::unpack(p)?),
             MessageType::FlashData => Self::FlashData(FlashDataPayload::unpack(p)?),

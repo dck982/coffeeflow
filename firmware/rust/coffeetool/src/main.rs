@@ -239,6 +239,8 @@ enum StatusTarget {
     Heating,
     #[value(name = "status_pump")]
     Pump,
+    #[value(name = "status_scale")]
+    Scale,
 }
 
 impl Target {
@@ -329,6 +331,7 @@ fn cmd_send(
                 StatusTarget::Actuators => MessageType::StatusActuators,
                 StatusTarget::Heating => MessageType::StatusHeating,
                 StatusTarget::Pump => MessageType::StatusPump,
+                StatusTarget::Scale => MessageType::StatusScale,
             };
             (
                 "reqstatus",

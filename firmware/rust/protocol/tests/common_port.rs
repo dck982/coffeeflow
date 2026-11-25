@@ -245,6 +245,22 @@ fn status_pump_payload_roundtrip() {
 }
 
 #[test]
+fn status_scale_payload_roundtrip_and_sign() {
+    for raw in [0, 1, -1, 185_002, -485_500, (1 << 23) - 1, -(1 << 23)] {
+        let original = StatusScalePayload {
+            raw,
+            sequence: 65_535,
+            flags: StatusScalePayload::FLAG_VALID,
+        };
+        assert_eq!(StatusScalePayload::unpack(&original.pack()), Ok(original));
+    }
+    let frame = Message::StatusScale(StatusScalePayload::default()).encode();
+    assert_eq!(frame.len, StatusScalePayload::DLC);
+    assert!(matches!(Message::decode(&frame), Ok(Message::StatusScale(_))));
+    assert_eq!(StatusScalePayload::unpack(&[0; 5]), Err(DecodeError::BadLength));
+}
+
+#[test]
 fn status_actuators_payload_roundtrip() {
     let original = StatusActuatorsPayload {
         valve_open: true,

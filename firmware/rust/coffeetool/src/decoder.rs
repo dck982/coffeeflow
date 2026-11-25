@@ -43,6 +43,7 @@ pub fn type_name(t: MessageType) -> &'static str {
         MessageType::StatusHeating => "STATUS_HEATING",
         MessageType::StatusEnclosure => "STATUS_ENCLOSURE",
         MessageType::StatusPump => "STATUS_PUMP",
+        MessageType::StatusScale => "STATUS_SCALE",
         MessageType::Log => "LOG",
         MessageType::FlashCtrl => "FLASH_CTRL",
         MessageType::FlashData => "FLASH_DATA",
@@ -260,6 +261,12 @@ fn format_payload(message_type: MessageType, frame: &Frame) -> String {
             p.tach_pulses,
             p.rpm,
             bin_flags(p.flags, 3)
+        ),
+        Message::StatusScale(p) => format!(
+            "brut={} sequence={} flags={}",
+            p.raw,
+            p.sequence,
+            bin_flags(p.flags, 2)
         ),
         Message::StatusEnclosure(p) => format!(
             "boitier={:.2}°C flags={}",

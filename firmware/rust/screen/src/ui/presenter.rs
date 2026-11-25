@@ -243,6 +243,27 @@ fn memory_size(bytes: u32) -> String {
 /// Valeur de `choice` pour le choix du profil, hors des numéros de réglage.
 const CHOICE_PROFILE: usize = 200;
 
+/// Sorties de pré-infusion dans l'ordre des choix affichés. Les bits ne se
+/// suivent pas (le poids est le bit 2), d'où l'indirection.
+const PREINFUSION_CHOICES: [(&str, PreinfusionMode); 2] = [
+    ("temps", PreinfusionMode::TIME),
+    ("poids", PreinfusionMode::WEIGHT),
+];
+
+/// Critères actifs joints par « + », « aucune » si aucun.
+fn preinfusion_label(mode: PreinfusionMode) -> String {
+    let names: Vec<&str> = PREINFUSION_CHOICES
+        .iter()
+        .filter(|&&(_, m)| mode.has(m))
+        .map(|&(n, _)| n)
+        .collect();
+    if names.is_empty() {
+        "aucune".into()
+    } else {
+        names.join(" + ")
+    }
+}
+
 // L'ordre est celui des six tuiles par page, pas celui du document HTTP.
 const EDITS: [[usize; 6]; 4] = [
     [0, 2, 10, 9, 4, 14],
@@ -562,8 +583,8 @@ impl Presenter {
             }
             17 => {
                 let mut c = c.clone();
-                if i < 2 {
-                    c.preinfusion_mode = PreinfusionMode(c.preinfusion_mode.0 ^ (1 << i));
+                if let Some(&(_, mode)) = PREINFUSION_CHOICES.get(i) {
+                    c.preinfusion_mode = PreinfusionMode(c.preinfusion_mode.0 ^ mode.0);
                 }
                 Some(UiRequest::Core(Input::PutConfig(c)))
             }
@@ -1330,13 +1351,7 @@ impl Presenter {
                 0..=14 => tile(NAMES[e], tile_value(c, e), "", true, 0),
                 100 => tile(
                     "critères pré-inf.",
-                    match c.preinfusion_mode.0 {
-                        1 => "temps",
-                        2 => "poids",
-                        3 => "temps + poids",
-                        _ => "aucune",
-                    }
-                    .into(),
+                    preinfusion_label(c.preinfusion_mode),
                     "",
                     true,
                     0,
@@ -1383,16 +1398,15 @@ impl Presenter {
             sync(app.get_choices(), choices, |m| app.set_choices(m));
         } else if self.page == 6 {
             app.set_editor_title("pré-infusion".into());
-            let choices = ["temps", "poids"]
+            let choices = PREINFUSION_CHOICES
                 .iter()
-                .enumerate()
-                .map(|(i, n)| {
+                .map(|&(n, mode)| {
                     tile(
                         n,
                         String::new(),
                         "",
                         true,
-                        i32::from(c.preinfusion_mode.0 & (1 << i) != 0),
+                        i32::from(c.preinfusion_mode.has(mode)),
                     )
                 })
                 .collect();
@@ -1442,6 +1456,29 @@ mod tests {
                 ..
             })))
         ));
+    }
+    #[test]
+    fn preinfusion_choices_follow_mode_bits() {
+        assert_eq!(preinfusion_label(PreinfusionMode::NONE), "aucune");
+        assert_eq!(preinfusion_label(PreinfusionMode::WEIGHT), "poids");
+        assert_eq!(
+            preinfusion_label(PreinfusionMode::TIME | PreinfusionMode::WEIGHT),
+            "temps + poids"
+        );
+        let mut p = Presenter::default();
+        let s = ready();
+        let c = Config::default();
+        assert_eq!(c.preinfusion_mode, PreinfusionMode::TIME);
+        p.settings_page = 1;
+        p.command(13, "1", 0, &s, &c);
+        let Some(UiRequest::Core(Input::PutConfig(next))) = p.command(17, "1", 0, &s, &c) else {
+            panic!("le choix « poids » doit produire une configuration");
+        };
+        assert_eq!(
+            next.preinfusion_mode,
+            PreinfusionMode::TIME | PreinfusionMode::WEIGHT
+        );
+        assert_eq!(config::validate(&next), None);
     }
     #[test]
     fn integer_overflow_cannot_wrap_to_valid_pump() {

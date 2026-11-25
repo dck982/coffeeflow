@@ -1189,7 +1189,8 @@ de 10 à 20 s, débits pris sur le plateau :
 
 Capture `261115-214106`, single espresso inchangé, galette serrée
 (9,05 bar·s/g). L'analyse complète est dans
-[journal-infusions.md](journal-infusions.md#15-novembre-21-h-41--261115-214106).
+`git show 2c2f8c2:docs/journal-infusions.md`, résumée dans
+[journal-infusions.md](journal-infusions.md#du-15-au-18-novembre--pompe-à-engrenage-mpb003-arrêt-de-la-vanne).
 
 - **Plateau** : 9 bar tenus à ± 0,05 bar par 66 à 71 %, 2 550 tr/min,
   1,08 ml/s au Digmesa, fuite de 3,17 ml/s : les plateaux contre l'OPV
@@ -1205,7 +1206,8 @@ Capture `261115-214106`, single espresso inchangé, galette serrée
 
 Capture `261117-143024`, écran et sensors 0.5.8, single espresso, Cozy
 Chocolate, 7,6 g pesés. L'analyse complète est dans
-[journal-infusions.md](journal-infusions.md#17-novembre-14-h-30--261117-143024).
+`git show 2c2f8c2:docs/journal-infusions.md`, résumée dans
+[journal-infusions.md](journal-infusions.md#du-15-au-18-novembre--pompe-à-engrenage-mpb003-arrêt-de-la-vanne).
 **David valide la MPB003 au goût**, après cinq infusions depuis le
 15 novembre.
 

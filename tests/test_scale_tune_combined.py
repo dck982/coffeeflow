@@ -27,8 +27,10 @@ from machine import I2C, Pin
 # Masse posée pour l'étalonnage, en grammes
 MASS_G = 100.0
 # Comptes par gramme, mesurés par une étape 2 précédente ; None relance
-# l'étalonnage. Cellule B (provisoire) : 670
-COUNTS_PER_G = None
+# l'étalonnage. Cellule B (provisoire) : 670. Cellule du 25/11 : 185 002 et
+# 185 049 comptes pour 100 g sur deux lancements de test_nau7802_combined.py,
+# même réglage du NAU7802 qu'ici
+COUNTS_PER_G = 1850.5
 # Au-delà, la cellule de 1 kg sort de sa charge nominale : l'affichage le crie
 OVERLOAD_G = 1200
 

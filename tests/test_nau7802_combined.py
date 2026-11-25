@@ -6,7 +6,9 @@ puis passe au gain 128 et enchaîne trois phases minutées, chacune annoncée :
 
   1. repos   : la cellule ne doit pas être saturée, ni figée, ni bruyante
   2. appui   : appuyer franchement sur la barre, le brut doit bouger
-  3. relâche : lâcher, le brut doit revenir près du zéro de la phase 1
+  3. relâche : lâcher, le brut doit revenir près du zéro de la phase 1 ;
+     le retour est suivi pendant 20 s, par demi-seconde, pour voir s'il
+     rebondit, revient lentement ou reste décalé
 
 Après chaque phase, une lecture de l'ADS1115 (AIN0 = +3V3) et du TMP102
 vérifie que le bus partagé n'est pas bloqué.
@@ -49,7 +51,9 @@ V3V3_MAX = 3.5
 
 REST_S = 3
 PRESS_S = 6
-RELEASE_S = 3
+RELEASE_S = 20
+# Le zéro retrouvé se juge sur les dernières secondes du retour
+RELEASE_TAIL_S = 3
 
 i2c = I2C(0, sda=Pin(5), scl=Pin(6), freq=100_000)
 failures = []
@@ -216,11 +220,23 @@ if check(abs(delta) > PRESS_MIN, "la cellule répond à l'appui (> {} comptes)".
 bus_check("après l'appui")
 
 print()
-countdown("== 3. Relâche ({} s) — lâcher ou retirer la masse dans…".format(RELEASE_S), 2)
-conversions(SPS // 2)
-back = mean(conversions(RELEASE_S * SPS))
-drift = back - zero
-print("  retour={:.0f}  écart au zéro={:+.0f}".format(back, drift))
+countdown("== 3. Relâche ({} s) — lâcher ou retirer la masse dans…".format(RELEASE_S))
+# Par demi-seconde : moyenne, plus bas et plus haut des 5 lectures, en écart
+# au zéro de la phase 1. À 10 SPS, une vibration au-delà de 5 Hz ne se voit
+# pas, mais un rebond lent ou un retour qui traîne, si
+release = []
+half = SPS // 2
+print("     t   moyenne     min     max")
+for k in range(RELEASE_S * 2):
+    block = [v - zero for v in conversions(half)]
+    release += block
+    print("  {:>4.1f}  {:>+8.0f} {:>+7.0f} {:>+7.0f}".format(
+        (k + 1) / 2, mean(block), min(block), max(block)))
+tail = release[-RELEASE_TAIL_S * SPS:]
+drift = mean(tail)
+after_1s = release[SPS:]
+print("  écart au zéro : à 1 s={:+.0f}  {} dernières s={:+.0f}  plage après 1 s={:+.0f}..{:+.0f}".format(
+    mean(release[SPS:2 * SPS]), RELEASE_TAIL_S, drift, min(after_1s), max(after_1s)))
 check(abs(drift) < RETURN_MAX, "retour au zéro (< {} comptes)".format(RETURN_MAX))
 bus_check("à la fin")
 

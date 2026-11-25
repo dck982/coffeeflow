@@ -11,6 +11,14 @@ OVERSHOOT = 1.0
 # their recesses in the floor.
 NUT_WALL = 1.2
 PAD_PLAY = 0.2
+# The trench under the cell: floor left under it, and where it starts along
+# X, east of the adapter's flat (109.5) so the stop screw at X 92 still lands
+# on the full floor. The resin on the cell starts at about X 118.
+TRENCH_FLOOR = 1.0
+TRENCH_X0 = 110.0
+# How much wider than the cell the pad, and the trench in line with it, are
+# each side.
+PAD_MARGIN = 3.0
 
 
 def block(x0, x1, y0, y1, z0, z1):
@@ -123,7 +131,17 @@ def _cable_saddle(layout, notch_width, draft):
 def _pad(layout):
     """Raised pad under the cell's fixed end."""
     b, c = layout.base, layout.cell
-    return block(b.pad_x0, c.x1 + 2.0, c.y0 - 3.0, c.y1 + 3.0, b.floor_top - 0.5, c.z0)
+    return block(b.pad_x0, c.x1 + 2.0, c.y0 - PAD_MARGIN, c.y1 + PAD_MARGIN, b.floor_top - 0.5, c.z0)
+
+
+def _cell_trench(layout):
+    """The floor thinned to `TRENCH_FLOOR` under the cell, from `TRENCH_X0`
+    to the pad, as wide as the pad: the resin over the
+    gauges stands about 1 mm proud of the cell's underside, the 1 mm the cell
+    stands over the floor, and touched it at rest."""
+    b, c = layout.base, layout.cell
+    return block(TRENCH_X0, b.pad_x0, c.y0 - PAD_MARGIN, c.y1 + PAD_MARGIN,
+                 TRENCH_FLOOR, b.floor_top + OVERSHOOT)
 
 
 def _countersinks(layout):
@@ -268,6 +286,7 @@ def scale_base(
     body += _tie_towers(layout)
     for boss in _nut_bosses(layout, draft):
         body += boss
+    body -= _cell_trench(layout)
     for cutter in _countersinks(layout) + _screw_holes(layout) + _pad_recesses(layout):
         body -= cutter
     return scale_frame(body)

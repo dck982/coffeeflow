@@ -203,3 +203,15 @@ on cell B on November 23, 2026 at 670 counts/g: ±0.03 g at rest.
    5 to 6 kg. Stop at −1 200 g if no plateau has shown: the bar is too high,
    and the fix is on the lid (the M4 grub screw kept as an option on its
    card), not a harder pull.
+
+### Firmware 0.5.16, cell bare in the machine (November 25, 2026)
+
+`sensors` reads the NAU7802 at 40 SPS, and the screen calibrates from its
+diagnostic page (the "balance" tile: "zéro (vide)", then "100 g posés").
+Cell bare on the machine, read from `/telemetry`:
+
+- Zero: 51 310 counts.
+- 100 g: 236 410 counts, so 1 850.94 counts/g against 1 850.5 on the bench at
+  10 SPS: 0.02 % apart. The firmware reads the cell as the scripts do.
+- Once the adapter, tower and grille are mounted, only the zero is redone;
+  100 g on the grille should then read 100.0 g without calibrating again.

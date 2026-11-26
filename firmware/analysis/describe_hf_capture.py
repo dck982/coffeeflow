@@ -1193,7 +1193,8 @@ def journal_measures(capture: dict[str, Any], target_pressure_bar: float = 9.0,
     Arrêt de la pompe : premier échantillon hors infusion après la phase
     d'infusion. Seuil : consigne − 1 bar. Poids final : maximum des poids
     valides après l'arrêt. Temps « depuis l'infusion » : depuis le premier
-    échantillon en mode infusion.
+    échantillon en mode infusion. Première goutte : premier poids ≥ 0,3 g à
+    partir du remplissage ; avant, la balance revient encore de la tare.
     """
     nan = float("nan")
     samples: list[dict[str, Any]] = capture["samples"]
@@ -1243,7 +1244,9 @@ def journal_measures(capture: dict[str, Any], target_pressure_bar: float = 9.0,
     if first is not None and last is not None:
         reached = next((index for index in range(first, last + 1)
                         if math.isfinite(pressures[index]) and pressures[index] >= threshold), None)
-    drop = next((index for index, weight in enumerate(weights) if weight >= 0.3), None)
+    pump_start = next((index for index, sample in enumerate(samples)
+                       if SHOT_MODES.get(str(sample.get("mode"))) == "filling"), 0)
+    drop = next((index for index in range(pump_start, len(weights)) if weights[index] >= 0.3), None)
     peak = None
     if first is not None and last is not None:
         valid_peak = [index for index in range(first, last + 1) if math.isfinite(pressures[index])]

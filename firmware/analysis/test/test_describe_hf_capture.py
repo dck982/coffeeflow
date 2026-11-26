@@ -347,6 +347,15 @@ def test_journal_measures_follow_the_journal_definitions():
     assert m["dose_source"] == "profil" and abs(m["ratio"] - 22.0 / 7.0) < 1e-9
 
 
+def test_journal_first_drop_ignores_the_tare_settling_before_filling():
+    from describe_hf_capture import journal_measures
+
+    capture = _journal_capture()
+    capture["samples"][0]["weight_g"] = 0.45
+    m = journal_measures(capture)
+    assert abs(m["drop"]["t_s"] - 9.3) < 1e-9
+
+
 def test_journal_dose_option_overrides_the_profile_dose():
     from describe_hf_capture import journal_measures
 

@@ -54,6 +54,18 @@ def _bar(layout, top):
     return block(x.bar_x0, x.bar_x1, _skirt_inner_y(layout), roof_y1, c.z1 + x.bar_gap, top)
 
 
+def _resin_pocket(layout, top, depth, margin):
+    """Pocket in the roof's underside over the resin on the cell's top, from
+    the bar's east face out through the roof's east end: the roof keeps its
+    full thickness only at the bar, and the resin, which spills over the
+    cell's edges, gets `margin` of room each side in Y."""
+    x, c = layout.box, layout.cell
+    x1 = max(tower[1] for tower in lid_pads(layout))
+    underside = top - x.lid_roof
+    return block(x.bar_x1, x1 + OVERSHOOT, c.y0 - margin, c.y1 + margin,
+                 underside - OVERSHOOT, underside + depth)
+
+
 def _towers(layout, top):
     """The two nut towers, from the pads standing in the base's recesses up
     to the lid's top: as printed, they rise straight from the bed."""
@@ -106,7 +118,7 @@ def _roof_corners(body, layout):
 
 
 @part
-def scale_lid(fit_gap=None, slot_height=4.0, draft=False):
+def scale_lid(fit_gap=None, slot_height=4.0, resin_pocket_depth=0.4, resin_pocket_margin=3.0, draft=False):
     """Cap over the scale's PCB box: a plate with a skirt that slips over the
     box walls, and a roof over the load cell with a bar under it, the cell's
     upward stop. Two hollow towers hold the nuts of the base's two east
@@ -114,6 +126,8 @@ def scale_lid(fit_gap=None, slot_height=4.0, draft=False):
 
     fit_gap: gap between the box walls and the skirt, per side (default: layout lid_play)
     slot_height: how far the wire slots rise above the box's wall notch bottom
+    resin_pocket_depth: how much thinner the roof is over the resin on the cell (whole 0.2 mm layers)
+    resin_pocket_margin: room the pocket leaves each side of the cell for resin spilling over its edges
     """
     layout = scale_layout()
     x = layout.box
@@ -133,6 +147,7 @@ def scale_lid(fit_gap=None, slot_height=4.0, draft=False):
         body += tower
     if not draft:
         body = polish(body, _roof_corners(body, layout), CHAMFER)
+    body -= _resin_pocket(layout, top, resin_pocket_depth, resin_pocket_margin)
     for cutter in _nut_wells(layout, top):
         body -= cutter
     return scale_flip(scale_frame(body))

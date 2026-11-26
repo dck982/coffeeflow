@@ -193,9 +193,12 @@ on cell B on November 23, 2026 at 670 counts/g: ±0.03 g at rest.
    for counts per gram. A cell true to its sheet gives 1 950 to 2 360
    counts/g; at 2 150 the conversion saturates at about +3.9 kg and
    −3.7 kg from the zero.
-2. Set the downward stop screw (decision 5 in `../../docs/tray-with-scale.md`):
-   find the cell's deflection under a known mass, turn the screw in until
-   the reading moves, then back it off by the deflection at about 1.2 kg.
+2. Check the downward stop (decision 5 in `../../docs/tray-with-scale.md`):
+   since 2026-11-26 it is a landing printed in `scale_base`, 0.8 mm under
+   the cell's nose, about 1.25 kg. Check that 100 g reads 100 g at the
+   centre and at the edge of the cup grille: an off-centre reading that
+   comes out low means the nose touches. The set screw it replaces crept
+   down in use and touched the floor.
 3. Check the upward stop (the bar of `scale_lid`): lift the adapter gently
    until the negative reading stops falling; that plateau is the force at
    which the bar takes over. The lid's card estimates it near 7.5 kg

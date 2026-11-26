@@ -343,10 +343,10 @@ These settle the former open points. Values are the modelling defaults; each is 
 
 4. **Cell fixing**, with the screws in stock (M4 × 10 countersunk, M4 × 8 set screws).
    - Fixed end: two M4 × 10 countersunk from under `scale_base`, through the 5 mm pad, so 5 mm of thread in the cell. The cell is mounted on the bench before the base goes into the machine.
-   - Loaded end: one M4 × 10 countersunk from above, in the inner hole (X = 102), holds `scale_adapter`. The adapter straddles the cell's sides, so one screw is enough to keep it square. The outer hole (X = 92) is kept for the stop below.
+   - Loaded end: one M4 × 10 countersunk from above, in the inner hole (X = 102), holds `scale_adapter`. The adapter straddles the cell's sides, so one screw is enough to keep it square. The outer hole (X = 92) stays empty: the hex key hole of the adapter above it takes the tower's dowel.
 
 5. **Overload stops.** The 1 kg cell is the weak part: pressing on the grille with a hand exceeds 1 kg easily.
-   - **Down:** an M4 × 8 set screw in the loaded end's outer hole, socket up, standing about 1 mm proud under the cell, above a landing on `scale_base`. The hole is at the cell's tip, where the travel is largest. The screw is reached with a 2 mm hex key through a Ø3 hole in the adapter, tray and tower off. Setting, using the scale as its own indicator: turn the screw in until the reading moves (contact), then back it off by the cell's deflection at about 1.2 kg (M4 pitch 0.7 mm: 0.1 mm is 51°). The deflection is found the same way, once, with a known weight on the adapter. A drop of varnish holds the setting. A fixed printed gap would not do: the deflection is a few tenths of a millimetre, of the order of the print tolerance. The fixing screw and the set screw cannot share one hole: about 7 mm of each do not fit in 12.7 mm.
+   - **Down:** a landing on `scale_base`, one 0.2 mm layer proud of the floor under the cell's loaded end, leaves 0.8 mm of travel: the cell lands at about 1.25 kg centred (0.64 mm/kg at the tip hole, `scale_cellule_fleche`). The gap is four layers within one print, so it prints as drawn. It replaced (2026-11-26) an M4 × 8 set screw in the tip hole, set by the display: the screw crept down in use, touched the floor and took part of the load (an off-centre 100 g read 65 g; bare on the base, 320 counts/g then −32 g). Locking it would have needed threadlocker bought for the purpose and a new setting each time; changing the landing is a reprint.
    - **Up:** a bridge, part of `scale_base`, crosses over the cell at X = 116 to 119, just clear of the tower's foot (which reaches X = 115 and sits lower than the beam's top), with a 0.3 mm gap (0.1 did not let the cell in on a coupon): a whole number of 0.2 mm layers from the pad's top, so the slicer prints it as drawn. The cell slides under it lengthwise at assembly. It is the cell's real upward protection: the tower-to-adapter magnets are estimated to hold over 2 kg (to be measured), more than the cell's rating, so they cannot be relied on to let go first. The force at which the beam takes over is read on the scale itself: lift the adapter gently until the negative reading stops falling.
 
 6. **Magnets.** Both joints seat plastic on plastic; the magnets never touch.
@@ -473,13 +473,13 @@ The forward stop, left open here on 2026-11-17, was briefly the outer grille's c
 
 ### Assembly
 
-Hardware: three M4 × 10 countersunk screws, one M4 × 8 set screw, three M3 × 10 flat-head screws and three M3 nylon-insert locknuts, two M2 × 3 heat-set inserts, two M2 × 5 screws, four Ø5 × 2 and four Ø8 × 3 magnets, three cable ties 2.5 mm wide.
+Hardware: three M4 × 10 countersunk screws, three M3 × 10 flat-head screws and three M3 nylon-insert locknuts, two M2 × 3 heat-set inserts, two M2 × 5 screws, four Ø5 × 2 and four Ø8 × 3 magnets, three cable ties 2.5 mm wide.
 
 On the bench:
 
 1. `scale_base`: set the two M2 inserts in the box's bosses.
 2. Slide the load cell in from the right, under the bridge, its wires at the fixed end (right) and its arrow pointing down at the left. Fix it with two M4 × 10 from under the base.
-3. Turn the M4 × 8 set screw into the cell's outermost hole at the loaded end, socket up, until it stands about 1 mm proud under the cell.
+3. Leave the cell's outermost hole at the loaded end empty: the landing under the cell's nose is its downward stop.
 4. Put `scale_adapter` over the loaded end and fix it with one M4 × 10 from above, in the inner hole.
 5. Press the magnets in: two Ø5 × 2 in the adapter's top, two in the tower's foot, so that the two parts attract; two Ø8 × 3 in the tower's top, two under the inner grille, likewise. A drop of varnish over each.
 6. Screw the PCB in the box, J1 at the right end, toward the cell's fixed end. Run the cell's wires along the box to J2 at the left end, tie them to the two arches between box and cell, and wire them to J2.
@@ -489,7 +489,7 @@ On the machine:
 7. Pass the four wires from the combined board through the right bumper hole, crimp the ferrules.
 8. Set the base on the base plate, its three holes over the plate's holes, and drop an M3 nut in each hex pocket. Tip the machine, push a `scale_washer` into each of those three plate holes from below, collar first, and drive an M3 × 10 through each into its nut, holding the nut with a finger from above if it lifts.
 9. Lay the wires in the saddle (the notched post at the base's rear edge, which holds them clear of the rear lip's edge) and tie them to it through its window. Wire them to J1 and press `scale_lid` on.
-10. Set the overload stop (decision 5), with the tower and a known weight on the adapter. Bench results so far, the calibration and stop procedure and its script are in `../pcb/scale/scale_design.md`, "Bench results".
+10. Check the scale (decision 5): zero, then 100 g at the centre of the cup grille and at its west edge, both reading 100 g; a lower reading off-centre means something under the cell touches. Bench results so far, the calibration and stop procedure and its script are in `../pcb/scale/scale_design.md`, "Bench results".
 11. Push `scale_chimney` over the tray's kerb and `scale_bumper` on the tray's right tower. Slide the tray in until its west brace meets the left bumper, then lower the outer grille between the cheeks until its lugs drop into the rails' notches, then the tower and the inner grille.
 
 ### Settled with the owner (2026-11-16)

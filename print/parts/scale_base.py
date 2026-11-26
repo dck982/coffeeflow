@@ -12,8 +12,8 @@ OVERSHOOT = 1.0
 NUT_WALL = 1.2
 PAD_PLAY = 0.2
 # The trench under the cell: floor left under it, and where it starts along
-# X, east of the adapter's flat (109.5) so the stop screw at X 92 still lands
-# on the full floor. The resin on the cell starts at about X 118.
+# X, east of the adapter's flat (109.5), clear of the nose landing. The resin
+# on the cell starts at about X 118.
 TRENCH_FLOOR = 1.0
 TRENCH_X0 = 110.0
 # How much wider than the cell the pad, and the trench in line with it, are
@@ -132,6 +132,16 @@ def _pad(layout):
     """Raised pad under the cell's fixed end."""
     b, c = layout.base, layout.cell
     return block(b.pad_x0, c.x1 + 2.0, c.y0 - PAD_MARGIN, c.y1 + PAD_MARGIN, b.floor_top - 0.5, c.z0)
+
+
+def _nose_landing(layout, travel, length):
+    """The cell's downward stop: a landing on the floor under the cell's loaded
+    end, from 1 mm past its tip over `length` toward the fixed end, as wide as
+    the pad, its top `travel` under the cell. The cell comes down onto it at
+    about 1.25 kg (0.64 mm/kg at the tip hole) with 0.8 of travel."""
+    b, c = layout.base, layout.cell
+    return block(c.x0 - 1.0, c.x0 - 1.0 + length, c.y0 - PAD_MARGIN, c.y1 + PAD_MARGIN,
+                 b.floor_top - 0.5, c.z0 - travel)
 
 
 def _cell_trench(layout):
@@ -267,21 +277,26 @@ def scale_base(
     ledge_length=10.0,
     rib_outside=2.0,
     saddle_groove_width=5.0,
+    nose_travel=0.8,
+    nose_landing_length=12.0,
     draft=False,
 ):
     """Base of the drip tray scale: floor on the base plate, pad for the load
-    cell, the PCB box and the cable saddle. Prints upright. The cell's upward
-    stop is the lid's bar.
+    cell, the landing under the cell's nose (its downward stop), the PCB box
+    and the cable saddle. Prints upright. The cell's upward stop is the lid's bar.
 
     ledge_depth: how far the PCB's rest ledge and the two ribs reach under the board
     ledge_length: length of the ledge and of each rib, centred on the PCB
     rib_outside: how far each rib under a terminal block extends past the board's edge
     saddle_groove_width: width of the groove across the cable saddle's top
+    nose_travel: how far the cell's loaded end can go down before it lands (whole 0.2 mm layers under the cell's 1 mm)
+    nose_landing_length: how far the landing under the cell's nose reaches from its tip toward the fixed end
     """
     layout = scale_layout()
     body = _floor_plate(layout, draft)
     body += _cable_saddle(layout, saddle_groove_width, draft)
     body += _pad(layout)
+    body += _nose_landing(layout, nose_travel, nose_landing_length)
     body += _pcb_box(layout, ledge_depth, ledge_length, rib_outside, draft)
     body += _tie_towers(layout)
     for boss in _nut_bosses(layout, draft):

@@ -170,7 +170,11 @@ def scale_grille_inner(slot_width=3.0, slot_web=2.5, max_slot_length=25.0,
                   corner_chamfer, underside_chamfer, draft)
 
     # Seat boss under the plate, with the strong magnets flush in its lower face.
+    # A square neck as wide as the seat's base carries the plate `seat_neck`
+    # above the seat's base plane.
     boss = scale_seat(tower.top_seat_z, seat.height, up=False)
+    boss += Pos(axis_x, axis_y, tower.top_seat_z) * Box(
+        seat.base, seat.base, underside - tower.top_seat_z + 0.01, align=(Align.CENTER, Align.CENTER, Align.MIN))
     boss_bottom = tower.top_seat_z - seat.height
     magnet_height = measured("aimant_hauteur")
     for well_x, well_y in tower.strong_magnets:

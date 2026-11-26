@@ -1193,18 +1193,25 @@ def scale_layout():
 
     # The cup grille is a rectangle, longer along Y like the chimney's lens, so
     # it only drops into its cut-out the right way round or turned half a turn,
-    # and both are the same grille. Turned a quarter, its 94 meets a 90 opening.
-    grille_inner = SimpleNamespace(width=86.0, length=94.0, top=50.0, thickness=2.5,
+    # and both are the same grille. Turned a quarter, its 92 meets a 90 opening.
+    # Its plate stands `seat_neck` over the seat's base plane, so its top is
+    # 2 mm over the outer grille's: on the machine it came out flush at 1 mm.
+    grille_inner = SimpleNamespace(width=86.0, length=92.0, top=51.0, thickness=2.5,
+                                   seat_neck=1.0,
                                    # Radial gap between the chimney's outer face and the ring.
                                    drip_ring_clearance=2.5, drip_ring_wall=1.6,
                                    drip_ring_bottom=43.0,
                                    finger_hole_diameter=16.0, finger_hole_border=4.0)
+    # Gap round the cup grille in the outer grille's cut-out: 2 mm along X,
+    # 3 mm along Y, where the tray's place against its bumpers varies by about
+    # a millimetre (it stood 0.5 mm further out than drawn, 2026-11-26).
     cutout_gap = 2.0
+    cutout_gap_y = 3.0
     # 3 mm thick for stiffness; its top, and the tray's rim with it, stays
     # 2 mm under the mouth's ceiling so the tray goes in easily.
     grille_outer = SimpleNamespace(top=49.0, thickness=3.0,
                                    cutout_width=grille_inner.width + 2.0 * cutout_gap,
-                                   cutout_length=grille_inner.length + 2.0 * cutout_gap,
+                                   cutout_length=grille_inner.length + 2.0 * cutout_gap_y,
                                    purge_diameter=16.0, purge_y=-8.0,
                                    play=0.3,
                                    # Along its front the grille comes down in one
@@ -1218,12 +1225,14 @@ def scale_layout():
                                    lug_y=70.0, lug_length=5.0, lug_width=2.0,
                                    lug_height=1.0, lug_play=0.3)
     grille_inner_underside = grille_inner.top - grille_inner.thickness
+    # Base plane of the grille's seat, under the neck that carries its plate.
+    seat_z = grille_inner_underside - grille_inner.seat_neck
 
     tower = SimpleNamespace(
         radius=18.0,
         bottom=adapter.top,
-        top=grille_inner_underside - 0.5,
-        top_seat_z=grille_inner_underside,   # base plane of the grille's seat
+        top=seat_z - 0.5,
+        top_seat_z=seat_z,   # base plane of the grille's seat
         strong_magnets=((axis[0] - 5.0, axis[1]), (axis[0] + 5.0, axis[1])),
         strong_magnet_gap=1.5,
     )

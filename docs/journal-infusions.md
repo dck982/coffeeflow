@@ -29,11 +29,11 @@ L'historique des réglages avant le 4 novembre est dans
 
 | Réglage | Valeur | Depuis |
 | --- | --- | --- |
-| Firmware | écran et carte sensors **0.5.16** | 26 novembre, 14 h 03 (écran 0.5.15 et sensors 0.5.14 le 25 novembre à 14 h 12, écran 0.5.14 le 25 novembre à 9 h 07, 0.5.8 le 17 novembre à 14 h 30 ; écran 0.5.4 et sensors 0.5.3 le 14 novembre, écran 0.4.28 au 11 novembre) |
+| Firmware | écran et carte sensors **0.5.17** à partir de l'infusion qui suit le 26/11 à 14 h 03 (départ du guide sur une balance stable à zéro, goutte de pré-infusion comptée depuis la pré-infusion) | 26 novembre, 14 h 03 pour 0.5.16 (écran 0.5.15 et sensors 0.5.14 le 25 novembre à 14 h 12, écran 0.5.14 le 25 novembre à 9 h 07, 0.5.8 le 17 novembre à 14 h 30 ; écran 0.5.4 et sensors 0.5.3 le 14 novembre, écran 0.4.28 au 11 novembre) |
 | Pompe | **à engrenage MPB003**, validée au goût le 17 novembre, fuite interne ≈ 3,2 ml/s à 9 bar, plateau de 9 bar vers 66 à 71 % pour ≈ 1 ml/s ; Digmesa à 2 490 imp/L. Voir [pompe-engrenage.md](pompe-engrenage.md) | 14 novembre (vibratoire OLAB avant) |
 | Balance | **cellule du bac** (NAU7802, 1 kg), voir [tray-with-scale.md](tray-with-scale.md) ; Acaia Lunar avant | 26 novembre, 14 h 03 |
 | Dose | **7,5 g**, pesée à chaque infusion | 30 octobre ; pesée depuis le 2 novembre |
-| Moulin et mouture | **Mazzer Philos** (single dose), bague au **chiffre 26** à partir de l'infusion qui suit le 25/11 à 14 h 12 (32 par erreur à 14 h 12, 28 le 25/11 à 9 h 07, 30 et 32 avant) ; ViCafé depuis le 25/11 à 14 h 12, Cozy Chocolate avant. Avant : ancien moulin, ≈ deux crans plus serré que le cran ViCafé du 10 novembre le 15, desserré de deux crans ensuite | 18 novembre, 14 h 42 (ancien moulin jusqu'à 8 h 16) |
+| Moulin et mouture | **Mazzer Philos** (single dose), bague au **chiffre 27** à partir de l'infusion qui suit le 26/11 à 14 h 03 (26 le 26/11 à 14 h 03, 32 par erreur à 14 h 12, 28 le 25/11 à 9 h 07, 30 et 32 avant) ; ViCafé depuis le 25/11 à 14 h 12, Cozy Chocolate avant. Avant : ancien moulin, ≈ deux crans plus serré que le cran ViCafé du 10 novembre le 15, desserré de deux crans ensuite | 18 novembre, 14 h 42 (ancien moulin jusqu'à 8 h 16) |
 | Offset NTC | **−14 °C** (écran 0.4.4), mesuré au panier avec la SCACE ; −10,5 °C avant. Consigne bornée à 95 °C, coupure à 100 °C utilisateur (114 °C sonde) | 10 octobre |
 | Sonde de pression | XDB401 lu sur J10 de la carte sensors avec la calibration de A2, loi de chauffe inchangée | 23 octobre (A2 de l'écran depuis le 7 octobre) |
 | Précharge | 8 s à 90 % | 4 octobre |
@@ -2724,3 +2724,51 @@ Bilan de cette infusion par rapport à l'attendu du 25/11 à 14 h 12 :
 | Chauffe | tasse entre +0,1 et +4,6 °C | +0,37 °C : atteint |
 | Mesures | TDS si possible | pas de TDS |
 | Tasse | channelling et état de la galette notés ; amertume et acidité au regard du 25/11 à 14 h 12 | aucun channelling ; **bien plus acide, sans amertume** |
+
+**Décision** (David). **Chiffre 27** à la prochaine infusion, ViCafé,
+préparation inchangée. **Tasse pesée à la cuisine** en fin d'infusion,
+pour valider la cellule. **Écran 0.5.17** (commit `b1dd2e7`) :
+
+- le guide ne lance l'infusion qu'une fois la balance stable à zéro
+  (une seconde entre −0,3 et +0,3 g, étendue de 0,2 g au plus). Faute de
+  quoi, il refait une tare 3 s après la première, puis lance quand même
+  3 s plus tard ;
+- la première goutte de la pré-infusion (+0,1 g, seuil inchangé) compte
+  depuis le début de la pré-infusion, plus depuis le début du
+  remplissage ;
+- la fenêtre de stabilité du guide passe de 32 à 128 pesées : à 40 Hz,
+  32 pesées ne couvraient que 0,8 s, et la tare à vide après le retrait de
+  la tasse ne pouvait pas partir avec la cellule (lu dans le code, pas
+  vérifié sur la machine).
+
+Une nouvelle grille de tasse, plus éloignée de la grille extérieure, est
+en impression. Si le saut de poids revient, on s'y intéressera. Consigne
+92 °C, pression seule à 9,0 bar, dose de 7,5 g, cible de 20 g et
+anticipation de 1,0 g ne changent pas. Deux choses changent à la fois, le
+cran et la pré-infusion : la pré-infusion se lit sur sa durée et sur la
+première goutte, le cran sur la résistance au plateau.
+
+Attendus estimés : de 26 à 27, ÷1,4 à 1,5 sur 10,36 bar·s/g, soit 6,9 à
+7,4 bar·s/g. Au plateau de 8,9 bar, cela donne 1,2 à 1,3 g/s.
+
+**Prochaine infusion** : ViCafé, Philos 27, 7,5 g, écran 0.5.17.
+
+| Point | Attendu (prochaine infusion, écran 0.5.17, pression seule à 9,0 bar, ViCafé, Philos 27) |
+| --- | --- |
+| Moulin | chiffre 27 ; grains et dose sortie du moulin pesés |
+| Préparation | transfert à l'envers puis WDT |
+| Dose | 7,5 g sortis du moulin ; ratio = poids de la tasse pesée à la cuisine / dose |
+| Départ | infusion lancée moins de 6,5 s après « démarrer » ; poids à ±0,3 g au début de la capture ; nombre de tares noté |
+| Remplissage | fin sur la pression vers 0,9 bar, ≈ 5,4 à 5,7 ml/s |
+| Pré-infusion | **4 s à l'échéance**, sans fin sur le poids ; une fin sur le poids avec moins de 0,3 g en tasse veut dire que le bruit la termine encore |
+| Mouillage | première goutte à +2,0 à +4,0 s du début de l'infusion |
+| Pression | 8 bar atteint ; plateau de 8,6 à 8,9 bar ; pic sous 9,4 bar |
+| Résistance | 6,9 à 7,4 bar·s/g estimés ; sous 5,5, la galette a cédé |
+| Débit | 1,1 à 1,3 g/s depuis 8 bar |
+| Arrêt | 6,1 à 6,8 bar à 0,5 s, fermeture entre 0,4 et 0,75 s |
+| Rendement | 19,0 à 19,3 g lus à l'arrêt ; tasse pesée entre 20,5 et 21,7 g de café ; la lecture de la cellule en fin de capture à ±0,5 g de la pesée |
+| Balance | pas d'accélération de la lecture avant l'arrêt, ni de chute après (nouvelle grille) |
+| Arrivée | 18 g entre 19 et 23 s après le début de l'infusion (27,6 s le 26/11) |
+| Chauffe | tasse entre +0,1 et +4,6 °C |
+| Mesures | TDS si possible |
+| Tasse | channelling et galette notés ; acidité au regard du 26/11 à 14 h 03 (bien plus acide, sans amertume) |

@@ -18,7 +18,7 @@ Solid Ø36 column on the tower axis, Z 18.7 to 47.0. Its flat bottom stands on t
 
 - Modelled in the machine frame and ends with `scale_frame`.
 - Lower joint: flat on flat. Well depth = magnet height + `weak_magnet_gap` - adapter magnet recess (0.2) = 3.3 at the default gap of 1.5 (1.0 felt far too strong on the first print); the magnet is pushed to the well's end. The parameter defaults to the layout value; raise it to weaken the joint (two pairs on purpose: one pair would need a second dowel against rotation). Under each lower magnet, a Ø2.5 push-out hole (`push_out_hole`) runs up to the upper socket's floor (22 mm): a pin about 25 mm long, pushed down from the socket, gets the magnet out, so a trial gap does not cost magnets.
-- Dowel hole: Ø4.8 (`dowel.tower_hole`, 0.10 under the dowel), 4 mm deep, over the adapter's key hole at (92, 54). A dowel pushed home stands 1 mm proud. One dowel 5 mm off the axis sets the position; the magnet pairs turn the tower into line. The dowel's short, coned engagement lets the tower tip off the weak magnets when the grille is lifted.
+- Dowel hole: Ø4.8 (`dowel.tower_hole`, 0.10 under the dowel), 4 mm deep, over the adapter's key hole at (92, 54). A dowel pushed home stands 2.5 mm proud, down to 0.5 mm over the cell. One dowel 5 mm off the axis sets the position; the magnet pairs turn the tower into line. The grille is pulled straight up, so the tower does not tip off the weak magnets (2026-11-26).
 - The upper socket is `scale_seat` with the seat height plus the socket clearance (0.5), so its flanks coincide with the grille's boss and its floor stays 0.5 clear.
 - Upper joint: wells in the socket floor going down, depth = magnet height + `strong_magnet_gap` - socket clearance (0.5) = 4.0 at the default gap of 1.5, the magnet pushed to the well's end; the grille's are flush in its boss. Under each, a Ø2.5 push-out hole from the bottom face (21 mm); under the west one (92, 54) it runs through the dowel's bore, which is why the dowel is hollow.
 - Each lower well ends in a 45° cone from Ø5.05 down to the Ø2.5 push-out hole (`push_out_hole_cutter` in `system.py`, 1.3 mm tall) instead of a flat end: printed upright, the end was a ring bridged over the well, and it came out as spaghetti that stopped the magnet short of the gap. The magnet stops on the cone's rim, so the gap is unchanged.
@@ -31,7 +31,6 @@ Solid Ø36 column on the tower axis, Z 18.7 to 47.0. Its flat bottom stands on t
 ## Don't
 
 - Do not put a bottom socket back: its ceiling was a 20 mm bridge broken by the well mouths, and it sagged (2026-11-17).
-- Do not lengthen the dowel's reach into the adapter: past about 1 mm the tower can only come off straight up the dowel's axis.
 - Do not chamfer the socket edges or flanks, nor the bottom face: they mate.
 - Do not hollow it out.
 - Do not give the lower wells a flat end back: printed upright it is a ring bridged over the well, which turned to spaghetti and stopped the magnet short (2026-11-17).

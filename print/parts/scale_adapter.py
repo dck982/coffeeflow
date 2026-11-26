@@ -79,8 +79,8 @@ def scale_adapter(
         cell.clamp_x, axis_y, cell.z1 - 0.01, adapter.top - head_recess, adapter.top,
         clamp_hole_diameter, measured("vis_fraisee_m4_tete"))
 
-    # Hex key access to the stop screw in the cell's tip hole; the tower's dowel
-    # drops into it, 1 mm deep, which lets the tower tip off the magnets.
+    # Hole over the cell's tip hole, through to the cell; the tower's dowel
+    # drops into it down to `scale_layout().dowel` clearance over the cell.
     key_radius = adapter.key_hole / 2.0
     body -= Pos(cell.stop_x, axis_y, cell.z1 - 0.01) * Cylinder(
         key_radius, adapter.top - cell.z1 + 0.02, align=CMIN)

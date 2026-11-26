@@ -25,9 +25,17 @@ def _l_prism(catch, inset, z0, z1):
     return Pos(0, 0, z0) * extrude(outline, z1 - z0)
 
 
-def _tub(catch):
-    """The L-shaped tub: walls and floor."""
-    return _l_prism(catch, 0.0, 0.0, catch.rim) - _l_prism(catch, catch.wall, catch.floor, catch.rim + 1.0)
+def _tub(catch, screw_notch):
+    """The L-shaped tub: walls and floor, with the west leg's north-east
+    corner cut away over its full height to clear a screw in the machine's
+    face. The walls close round the notch, so the tub still holds water to
+    the weir."""
+    notch_x0, notch_y1 = screw_notch
+    notch = _block(notch_x0, catch.leg_x1 + 1.0, catch.y0 - 1.0, notch_y1, -1.0, catch.rim + 1.0)
+    around_notch = _block(notch_x0 - catch.wall, catch.leg_x1 + 1.0, catch.y0 - 1.0,
+                          notch_y1 + catch.wall, -1.0, catch.rim + 2.0)
+    cavity = _l_prism(catch, catch.wall, catch.floor, catch.rim + 1.0) - around_notch
+    return _l_prism(catch, 0.0, 0.0, catch.rim) - cavity - notch
 
 
 def _overflow_tower(catch, spill_height):
@@ -48,8 +56,14 @@ def _weir_head(catch):
     return 1000.0 * (OVERFLOW_FLOW / (WEIR_COEFFICIENT * length)) ** (2.0 / 3.0)
 
 
-def _refuse_misfit(layout, spill_height):
+def _refuse_misfit(layout, spill_height, screw_notch):
     catch, tray = layout.catch, layout.tray
+    notch_x0, notch_y1 = screw_notch
+    if notch_x0 - catch.wall < catch.x0 + catch.wall + 5.0:
+        reject("the screw notch leaves under 5 mm of the west leg's north end",
+               param="screw_notch_from_west")
+    if notch_y1 + catch.wall > catch.tower_y0 - catch.wall:
+        reject("the screw notch reaches into the overflow tower", param="screw_notch_reach")
     head = _weir_head(catch)
     if spill_height + head > catch.rim - RIM_FREEBOARD:
         reject(f"at 10 ml/s the water stands {head:.1f} mm over the weir at {spill_height}, within "
@@ -79,18 +93,22 @@ def _polish_edges(body):
 
 
 @part
-def scale_catch_tray(spill_height=15.0, edge_chamfer=1.0, draft=False):
+def scale_catch_tray(spill_height=15.0, screw_notch_from_west=40.0, screw_notch_reach=10.0,
+                     edge_chamfer=1.0, draft=False):
     """
     L-shaped catch tray standing loose on the base plate under the drip tray: it takes the drip tray's overflow and spills its own into a bottomless tower over three of the plate's holes.
 
     spill_height: height of the weir into the overflow tower, above the plate; the catch tray holds water up to it
+    screw_notch_from_west: where the notch for the screw in the machine's face starts, from the tray's west edge; it runs east to the west leg's end
+    screw_notch_reach: how far the notch reaches out from the machine's face
     edge_chamfer: size of the 45° chamfer on the exposed edges
     """
     layout = scale_layout()
     catch = layout.catch
-    _refuse_misfit(layout, spill_height)
+    screw_notch = (catch.x0 + screw_notch_from_west, screw_notch_reach)
+    _refuse_misfit(layout, spill_height, screw_notch)
     tower, cuts = _overflow_tower(catch, spill_height)
-    body = _tub(catch) + tower - cuts
+    body = _tub(catch, screw_notch) + tower - cuts
     if not draft:
         body = polish(body, _polish_edges(body), edge_chamfer)
     return scale_frame(body)

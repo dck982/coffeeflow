@@ -57,9 +57,14 @@ const REFUSAL_US: i64 = 5_000_000;
 const MAX_STEP_US: i64 = 250_000;
 /// Marge sous la consigne à partir de laquelle un rinçage est possible.
 const RINSE_MARGIN_C: f32 = 5.0;
-/// Pesées gardées pour juger de la stabilité : plus d'une seconde à 40 Hz
-/// (cellule), 12,8 s à 10 Hz (Lunar).
-const WEIGHT_WINDOW: usize = 128;
+/// Pesées gardées pour juger de la stabilité, espacées d'au moins
+/// [`WINDOW_SPACING_US`] : 2,4 à 3,2 s, que la balance publie à 40 Hz
+/// (cellule) ou à 10 Hz (Lunar). La fenêtre vit dans le cœur, construit sur
+/// la pile au démarrage : elle ne grossit pas avec la cadence.
+const WEIGHT_WINDOW: usize = 32;
+/// Écart minimal entre deux pesées gardées. Sous les 100 ms de la Lunar, qui
+/// les garde toutes malgré la gigue ; une sur trois ou quatre à 40 Hz.
+const WINDOW_SPACING_US: i64 = 75_000;
 /// Écart au poids de la tasse pesée au rinçage sous lequel la tasse revenue
 /// est reconnue. Fixe plutôt que proportionnel : il couvre les gouttes
 /// d'une tasse rincée, quelle que soit la tasse.
@@ -460,7 +465,18 @@ impl Guided {
         }
     }
 
+    /// La dernière pesée est toujours gardée : elle remplace la plus récente
+    /// tant que celle-ci est à moins de [`WINDOW_SPACING_US`] de la
+    /// précédente.
     fn push_window(&mut self, reading: Reading) {
+        if self.window_len >= 2 {
+            let newest = (self.window_next + WEIGHT_WINDOW - 1) % WEIGHT_WINDOW;
+            let previous = self.window[(self.window_next + WEIGHT_WINDOW - 2) % WEIGHT_WINDOW];
+            if self.window[newest].at_us - previous.at_us < WINDOW_SPACING_US {
+                self.window[newest] = reading;
+                return;
+            }
+        }
         self.window[self.window_next] = reading;
         self.window_next = (self.window_next + 1) % WEIGHT_WINDOW;
         self.window_len = (self.window_len + 1).min(WEIGHT_WINDOW);
@@ -872,5 +888,22 @@ mod tests {
         }
         assert!(g.weight_stable(now_us));
         assert!(g.settled_at_zero(now_us));
+    }
+
+    /// Une seule pesée hors de la fenêtre suffit à la rendre instable, même
+    /// arrivée moins de 75 ms après la précédente.
+    #[test]
+    fn the_latest_reading_always_counts() {
+        let mut g = Guided::new();
+        g.active = true;
+        let mut now_us = 0;
+        for _ in 0..80 {
+            now_us += 25_000;
+            g.on_weight(now_us, 24.0);
+        }
+        assert!(g.weight_stable(now_us));
+        now_us += 25_000;
+        g.on_weight(now_us, -120.0);
+        assert!(!g.weight_stable(now_us));
     }
 }

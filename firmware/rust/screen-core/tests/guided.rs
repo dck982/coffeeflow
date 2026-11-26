@@ -491,7 +491,7 @@ fn early_removals_are_counted_and_the_setpoint_time_is_kept() {
     assert!(b.view().active);
     assert!(b.view().cup_recognized);
     assert!(!b.rig.snapshot().cycle_state.is_active());
-    b.weigh(0.0, 300);
+    b.weigh(0.0, 1200);
     let tare = b
         .log
         .iter()
@@ -542,6 +542,65 @@ fn another_cup_is_not_recognized_but_still_starts() {
     assert_eq!(b.act(Action::GuidedNext), ActionStatus::Ok);
     b.weigh(CUP_BACK + 1.7, 300);
     assert!(!b.view().cup_recognized);
+}
+
+/// Écran 2, tasse reconnue, **démarrer** actif.
+fn ready_to_start() -> Bench {
+    let mut b = Bench::new();
+    b.through_rinse();
+    b.rig.boiler_user_c = 90.0;
+    b.weigh(RINSE_WATER, 12_000);
+    b.swap_cup();
+    b.weigh(CUP_BACK, 500);
+    assert!(b.view().button_enabled);
+    b
+}
+
+#[test]
+fn start_waits_for_a_second_of_readings_at_zero() {
+    let mut b = ready_to_start();
+    assert_eq!(b.act(Action::GuidedNext), ActionStatus::Ok);
+    // Tare absorbée, mais la balance dérive encore : rien ne part.
+    b.weigh(-0.6, 1000);
+    b.weigh(-0.2, 500);
+    assert!(!b.rig.snapshot().cycle_state.is_active());
+    // Une seconde à zéro, étendue sous 0,2 g : l'infusion part.
+    b.weigh(0.0, 500);
+    b.weigh(0.1, 500);
+    assert!(!b.rig.snapshot().cycle_state.is_active());
+    b.weigh(0.1, 300);
+    assert!(b.rig.snapshot().cycle_state.is_active());
+}
+
+#[test]
+fn a_scale_still_off_zero_is_tared_again_then_the_brew_starts() {
+    let mut b = ready_to_start();
+    let tares = b.tares();
+    assert_eq!(b.act(Action::GuidedNext), ActionStatus::Ok);
+    assert_eq!(b.tares(), tares + 1);
+    b.weigh(-0.6, 2900);
+    assert_eq!(b.tares(), tares + 1);
+    assert!(!b.rig.snapshot().cycle_state.is_active());
+    // 3 s sans stabilité : une seconde tare, une seule.
+    b.weigh(-0.6, 200);
+    assert_eq!(b.tares(), tares + 2);
+    b.weigh(-0.6, 2700);
+    assert!(!b.rig.snapshot().cycle_state.is_active());
+    // 3 s de plus : l'infusion part telle quelle.
+    b.weigh(-0.6, 400);
+    assert_eq!(b.tares(), tares + 2);
+    assert!(b.rig.snapshot().cycle_state.is_active());
+}
+
+#[test]
+fn a_second_tare_that_settles_starts_the_brew() {
+    let mut b = ready_to_start();
+    let tares = b.tares();
+    assert_eq!(b.act(Action::GuidedNext), ActionStatus::Ok);
+    b.weigh(-0.6, 3100);
+    assert_eq!(b.tares(), tares + 2);
+    b.weigh(0.0, 1200);
+    assert!(b.rig.snapshot().cycle_state.is_active());
 }
 
 #[test]
@@ -605,7 +664,7 @@ fn scale_loss_is_accumulated() {
     b.weigh(CUP_BACK, 500);
     b.rig.boiler_user_c = 90.0;
     assert_eq!(b.act(Action::GuidedNext), ActionStatus::Ok);
-    b.weigh(0.0, 300);
+    b.weigh(0.0, 1200);
     let s = *b.rig.core.hf_capture_session().unwrap();
     assert!(
         (1_800_000..2_600_000).contains(&s.scale_lost_us),
@@ -791,7 +850,7 @@ fn a_later_capture_erases_the_attached_session() {
     b.swap_cup();
     b.weigh(CUP_BACK, 500);
     assert_eq!(b.act(Action::GuidedNext), ActionStatus::Ok);
-    b.weigh(0.0, 300);
+    b.weigh(0.0, 1200);
     assert!(b.rig.core.hf_capture_session().is_some());
     b.weigh(0.0, 1000);
     b.act(Action::StopBrew);

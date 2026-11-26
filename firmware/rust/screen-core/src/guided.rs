@@ -36,6 +36,16 @@ const TARE_SETTLE_US: i64 = 2_000_000;
 /// Fenêtre et amplitude de la stabilité du poids avant de tarer.
 const STABLE_WINDOW_US: i64 = 1_000_000;
 const STABLE_SPREAD_G: f32 = 0.5;
+/// Après la tare de **démarrer**, l'infusion attend une seconde de pesées à
+/// moins de cette distance de zéro...
+const START_ZERO_BAND_G: f32 = 0.3;
+/// ... et de cette étendue : le poids de départ de l'infusion est pris sur
+/// une balance revenue à zéro, pas sur une balance qui dérive encore.
+const START_SPREAD_G: f32 = 0.2;
+/// Attente de cette stabilité après chaque tare. La première échéance
+/// relance une tare (prise sur un transitoire, la tare dérive) ; la seconde
+/// lance l'infusion telle quelle.
+const START_STABLE_TIMEOUT_US: i64 = 3_000_000;
 /// Délai entre l'arrêt d'un rinçage et la lecture du poids gagné.
 const WEIGHT_READ_DELAY_US: i64 = 2_000_000;
 /// Abandon sans appui.
@@ -47,8 +57,9 @@ const REFUSAL_US: i64 = 5_000_000;
 const MAX_STEP_US: i64 = 250_000;
 /// Marge sous la consigne à partir de laquelle un rinçage est possible.
 const RINSE_MARGIN_C: f32 = 5.0;
-/// Pesées gardées pour juger de la stabilité (plusieurs secondes à 10 Hz).
-const WEIGHT_WINDOW: usize = 32;
+/// Pesées gardées pour juger de la stabilité : plus d'une seconde à 40 Hz
+/// (cellule), 12,8 s à 10 Hz (Lunar).
+const WEIGHT_WINDOW: usize = 128;
 /// Écart au poids de la tasse pesée au rinçage sous lequel la tasse revenue
 /// est reconnue. Fixe plutôt que proportionnel : il couvre les gouttes
 /// d'une tasse rincée, quelle que soit la tasse.
@@ -309,8 +320,13 @@ pub struct Guided {
     tare_blocked: bool,
     blocked_saw_absence: bool,
     refusal: Option<(ActionStatus, i64)>,
-    /// **Démarrer** est pressé : l'infusion part quand la tare est absorbée.
+    /// **Démarrer** est pressé : l'infusion part quand la tare est absorbée
+    /// et la balance stable à zéro.
     start_pending: bool,
+    /// Instant de la dernière tare envoyée.
+    tare_sent_us: i64,
+    /// La tare de **démarrer** a déjà été relancée une fois.
+    start_retared: bool,
 }
 
 impl Default for Guided {
@@ -347,6 +363,8 @@ impl Guided {
             blocked_saw_absence: false,
             refusal: None,
             start_pending: false,
+            tare_sent_us: 0,
+            start_retared: false,
         }
     }
 
@@ -452,6 +470,22 @@ impl Guided {
     /// pesée dans la fenêtre et une pesée plus ancienne qui en prouve la
     /// durée.
     fn weight_stable(&self, now_us: i64) -> bool {
+        self.window_range(now_us)
+            .is_some_and(|(min, max)| max - min <= STABLE_SPREAD_G)
+    }
+
+    /// Balance revenue à zéro après la tare de **démarrer** : une seconde de
+    /// pesées à [`START_ZERO_BAND_G`] de zéro, étendue sous [`START_SPREAD_G`].
+    fn settled_at_zero(&self, now_us: i64) -> bool {
+        self.window_range(now_us).is_some_and(|(min, max)| {
+            max - min <= START_SPREAD_G && min >= -START_ZERO_BAND_G && max <= START_ZERO_BAND_G
+        })
+    }
+
+    /// Minimum et maximum de la dernière seconde, pesée plus ancienne
+    /// comprise ; `None` sans pesée récente ou sans pesée plus ancienne qui
+    /// prouve la durée.
+    fn window_range(&self, now_us: i64) -> Option<(f32, f32)> {
         let mut min = f32::INFINITY;
         let mut max = f32::NEG_INFINITY;
         let mut recent = false;
@@ -463,10 +497,10 @@ impl Guided {
             if reading.at_us >= now_us - STABLE_WINDOW_US {
                 recent = true;
             } else {
-                return recent && max - min <= STABLE_SPREAD_G;
+                return recent.then_some((min, max));
             }
         }
-        false
+        None
     }
 
     fn last_weight_of(&self, s: &Snapshot) -> Option<Reading> {
@@ -479,6 +513,7 @@ impl Guided {
     /// Une tare vient de partir.
     pub fn tare_sent(&mut self, now_us: i64) {
         self.settling_since_us = Some(now_us);
+        self.tare_sent_us = now_us;
         self.window_len = 0;
         self.window_next = 0;
         if self.cup == Cup::Removed {
@@ -521,6 +556,7 @@ impl Guided {
     /// La tare de **démarrer** est partie : l'infusion suivra.
     pub fn start_requested(&mut self) {
         self.start_pending = true;
+        self.start_retared = false;
     }
 
     /// La tasse revenue pèse, à [`CUP_MATCH_G`] près, celle pesée au
@@ -709,7 +745,19 @@ impl Guided {
             self.step_wait(step, s, c);
         }
         if self.start_pending && self.settling_since_us.is_none() {
-            return Some(Request::Start);
+            // Sans balance, rien à attendre : l'infusion part sans cible de
+            // poids, comme avant.
+            if !self.scale_ok(s) || self.settled_at_zero(now_us) {
+                return Some(Request::Start);
+            }
+            if now_us - self.tare_sent_us >= START_STABLE_TIMEOUT_US {
+                if self.start_retared {
+                    return Some(Request::Start);
+                }
+                self.start_retared = true;
+                return Some(Request::Tare);
+            }
+            return None;
         }
         // Tare d'ouverture : le plateau compte pour vide. Une tasse déjà
         // posée lit alors près de zéro ; la soulever passe sous le seuil de
@@ -804,5 +852,25 @@ fn ntc_of(s: &Snapshot) -> f32 {
         s.boiler_temperature_c
     } else {
         f32::NAN
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// La cellule publie à 40 Hz : la fenêtre doit couvrir plus d'une
+    /// seconde de ses pesées pour juger de la stabilité.
+    #[test]
+    fn stability_is_judged_on_forty_hertz_readings() {
+        let mut g = Guided::new();
+        g.active = true;
+        let mut now_us = 0;
+        for _ in 0..48 {
+            now_us += 25_000;
+            g.on_weight(now_us, 0.05);
+        }
+        assert!(g.weight_stable(now_us));
+        assert!(g.settled_at_zero(now_us));
     }
 }

@@ -661,7 +661,9 @@ Les essais de seuil et de puissance de pré-infusion sont suivis dans
 [journal-infusions.md](journal-infusions.md).
 
 **Pré-infusion.** Elle se termine au temps, ou dès la première goutte
-(+0,1 g depuis le début du remplissage). La sortie par pression a été retirée
+(+0,1 g depuis le début de la pré-infusion, écran 0.5.17 ; depuis le début
+du remplissage avant : la vibration du remplissage à 100 % décalait la
+cellule du bac de +0,6 g le 26/11 et sautait la pré-infusion). La sortie par pression a été retirée
 (schéma 8) : la pression n'a jamais dépassé 1,26 bar en pré-infusion. Le
 défaut de `preinfusion.pump_pct`, 35 %, est une pause sous le seuil de débit
 de la pompe, vanne ouverte. La rampe part de

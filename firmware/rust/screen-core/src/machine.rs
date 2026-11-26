@@ -448,7 +448,6 @@ impl Machine {
         };
         self.finished_ms = 0;
         self.starting_weight_g = input.weight_g;
-        self.preinfusion_start_weight_g = input.weight_g;
         self.filling_pressure_since_ms = 0;
         self.weight_goal = input.scale_present;
         self.effective_preinfusion_mode = self.config.preinfusion_mode;
@@ -692,7 +691,6 @@ impl Machine {
             self.started_ms = now_ms;
             self.phase_started_ms = now_ms;
             self.starting_weight_g = input.weight_g;
-            self.preinfusion_start_weight_g = input.weight_g;
         }
 
         if self.weight_goal {
@@ -752,6 +750,13 @@ impl Machine {
             } else {
                 self.state = State::Preinfusion;
                 self.phase_started_ms = now_ms;
+                // Référence de la goutte prise ici, pas au départ de la
+                // pompe : la vibration du remplissage à pleine puissance peut
+                // décaler la cellule de plusieurs dixièmes de gramme (+0,6 g
+                // le 26/11), assez pour finir la pré-infusion aussitôt. Une
+                // goutte tombée pendant le remplissage continue de peser et
+                // la termine dans la foulée.
+                self.preinfusion_start_weight_g = input.weight_g;
             }
         }
 

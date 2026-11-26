@@ -122,8 +122,13 @@ ressort ensuite de la plage :
 **retirée puis replacée depuis la consigne atteinte** (poids > 30 g après
 la tare à vide), et que la consigne est atteinte au moment de l'appui.
 L'appui tare la balance ; l'infusion part une fois la tare absorbée
-(lecture entre −2 et +2 g, ou 2 s au plus), car la machine retient le poids
-au départ comme référence. Le bouton est inactif entre-temps. L'écran
+(lecture entre −2 et +2 g, ou 2 s au plus) **et la balance stable à zéro** :
+une seconde de pesées entre −0,3 et +0,3 g, d'étendue 0,2 g au plus, car la
+machine retient le poids au départ comme référence. Sans cette stabilité
+3 s après la tare, le guide tare une seconde fois (la première a pu être
+prise sur un transitoire) ; 3 s après cette seconde tare, l'infusion part
+telle quelle. Au pire, elle part donc ≈ 6,5 s après l'appui. Sans balance,
+elle part dès la tare absorbée. Le bouton est inactif entre-temps. L'écran
 d'infusion habituel prend alors le relais.
 
 Le retrait est exigé après la consigne : sans lui, la tasse encore pleine

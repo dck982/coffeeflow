@@ -303,6 +303,30 @@ fn first_drop_ends_weight_preinfusion() {
 }
 
 #[test]
+fn a_scale_shift_during_filling_does_not_end_the_preinfusion() {
+    let mut c = config();
+    c.preinfusion_mode = PreinfusionMode::TIME | PreinfusionMode::WEIGHT;
+    let mut machine = Machine::new();
+    let mut i = input(-0.5, true, 0.0);
+    assert!(machine.start(1000, &c, &i));
+    assert_eq!(machine.tick(1100, &i).pump_pct, 100);
+    // La cellule saute de +0,6 g au départ de la pompe, rien en tasse.
+    i.weight_g = 0.1;
+    assert_eq!(machine.tick(1500, &i).pump_pct, 100);
+    assert_eq!(machine.state(), State::Filling);
+    // La référence de la goutte est prise à l'entrée en pré-infusion.
+    assert_eq!(machine.tick(2000, &i).pump_pct, 35);
+    assert_eq!(machine.state(), State::Preinfusion);
+    i.weight_g = 0.19;
+    assert_eq!(machine.tick(2100, &i).pump_pct, 35);
+    assert_eq!(machine.state(), State::Preinfusion);
+    // La première goutte compte depuis le début de la pré-infusion.
+    i.weight_g = 0.2;
+    machine.tick(2200, &i);
+    assert_eq!(machine.state(), State::Brew);
+}
+
+#[test]
 fn weight_goal_stops_ahead_of_the_target_by_the_stop_lead() {
     let c = config();
     let mut weighted = Machine::new();

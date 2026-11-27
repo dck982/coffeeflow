@@ -14,10 +14,9 @@ SCAN_STEP = 0.1                # sampling step along a row before the ends are r
 def _ring_radii(layout):
     """(inner, outer) radius of the drip ring.
 
-    The chimney's outer face is the kerb grown by the tube wall (its grip
-    only shrinks it by a tenth); the ring follows it at a constant gap."""
-    tray, chimney, grille = layout.tray, layout.chimney, layout.grille_inner
-    inner = tray.window_diameter / 2.0 + tray.kerb_wall + chimney.wall + grille.drip_ring_clearance
+    The ring follows the tray kerb's outer face at a constant gap."""
+    tray, grille = layout.tray, layout.grille_inner
+    inner = tray.window_diameter / 2.0 + tray.kerb_wall + grille.drip_ring_clearance
     return inner, inner + grille.drip_ring_wall
 
 
@@ -141,8 +140,8 @@ def _plate(axis, width, length, z0, thickness, corner_chamfer, edge_chamfer, dra
 
 
 def _drip_ring(layout, underside):
-    """Ring under the plate, around the chimney's top, so water running
-    under the plate falls outside the chimney."""
+    """Ring under the plate, around the kerb's top, so water running
+    under the plate falls outside the kerb."""
     grille = layout.grille_inner
     inner, outer = _ring_radii(layout)
     outline = scale_circle(outer) - scale_circle(inner)
@@ -153,7 +152,7 @@ def _drip_ring(layout, underside):
 def scale_grille_inner(slot_width=3.0, slot_web=2.5, max_slot_length=25.0,
                        corner_chamfer=4.0, underside_chamfer=1.0, draft=False):
     """
-    Cup grille that sits on the tower's magnets; solid over the chimney, rows of drain slots around it.
+    Cup grille that sits on the tower's magnets; solid over the kerb, rows of drain slots around it.
 
     slot_width: width of each drain slot
     slot_web: solid strip between two slots, side by side or end to end

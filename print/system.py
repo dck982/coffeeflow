@@ -1193,14 +1193,14 @@ def scale_layout():
         bore=2.5,
     )
 
-    # The cup grille is a rectangle, longer along Y like the chimney's lens, so
+    # The cup grille is a rectangle, longer along Y, so
     # it only drops into its cut-out the right way round or turned half a turn,
     # and both are the same grille. Turned a quarter, its 92 meets a 90 opening.
     # Its plate stands `seat_neck` over the seat's base plane, so its top is
     # 2 mm over the outer grille's: on the machine it came out flush at 1 mm.
     grille_inner = SimpleNamespace(width=86.0, length=92.0, top=51.0, thickness=2.5,
                                    seat_neck=1.0,
-                                   # Radial gap between the chimney's outer face and the ring.
+                                   # Radial gap between the kerb's outer face and the ring.
                                    drip_ring_clearance=2.5, drip_ring_wall=1.6,
                                    drip_ring_bottom=43.0,
                                    finger_hole_diameter=16.0, finger_hole_border=4.0)
@@ -1272,7 +1272,10 @@ def scale_layout():
         underside=20.0,
         rim_top=grille_outer.top,
         rail_top=grille_outer.top - grille_outer.thickness, rail_width=3.0,
-        window_diameter=42.0, kerb_wall=2.0, kerb_top=35.5,
+        # The window's kerb is part of the tray and rises above the highest
+        # water level, so no joint under water leads to the load cell; its
+        # top stands inside the cup grille's drip ring, which overhangs it.
+        window_diameter=42.0, kerb_wall=2.0, kerb_top=45.0,
         # In front of the machine face the tray takes the plate's full inner
         # width, less side_play per wall; behind wide_y0 it narrows to the
         # mouth. wide_y0 clears the screw heads standing out of the machine
@@ -1323,7 +1326,7 @@ def scale_layout():
         # from the land's edge two faces fall at 45°, `splitter_heading`
         # degrees either side of due south, and meet along a ridge running
         # south over the slope, so the water leaves it south-west and
-        # south-east and passes either side of the chimney.
+        # south-east and passes either side of the window's kerb.
         purge=(centre_x, measured("scale_purge_y")),
         splitter_heading=45.0,
         # Overflow: a rectangular tube against the west wall, from the side
@@ -1342,9 +1345,6 @@ def scale_layout():
     tray.notch_y0 = grille_outer.lug_y - notch_half_length
     tray.notch_y1 = grille_outer.lug_y + notch_half_length
     tray.notch_bottom = tray.rail_top - grille_outer.lug_height - grille_outer.lug_play
-
-    chimney = SimpleNamespace(top=45.0, wall=1.6,
-                              bottom=tray.underside + tray.floor)
 
     # Catch tray: an L-shaped tub standing loose on the base plate under the
     # drip tray, west and south of the plate's holes, catching the drip
@@ -1377,7 +1377,7 @@ def scale_layout():
         plate_thickness=measured("scale_tole_epaisseur"),
         hole_diameter=measured("scale_tole_trou_diametre"),
         cell=cell, base=base, box=box, seat=seat, adapter=adapter, dowel=dowel, tower=tower,
-        tray=tray, chimney=chimney, grille_inner=grille_inner, grille_outer=grille_outer,
+        tray=tray, grille_inner=grille_inner, grille_outer=grille_outer,
         catch=catch,
     )
 
@@ -1410,7 +1410,7 @@ def scale_seat(z_base, height, up=True):
 
 
 def scale_circle(radius):
-    """Outline of the tray window, its kerb, the chimney and the cup grille's
+    """Outline of the tray window, its kerb and the cup grille's
     drip ring: a circle of this radius on the tower axis. Returns a face in
     the XY plane, machine frame."""
     return Pos(*scale_layout().axis) * Circle(radius)

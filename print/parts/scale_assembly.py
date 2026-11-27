@@ -123,7 +123,6 @@ def scale_assembly(explode=0.0, show_machine=True):
         lifted(scale_flip(use("scale_adapter")), 1),
         lifted(use("scale_tray"), 2),
         lifted(_bumper_in_place(layout), 2),
-        lifted(scale_flip(use("scale_chimney")), 3),
         lifted(use("scale_tower"), 4),
         lifted(_dowel_in_place(layout), 4),
         lifted(scale_flip(use("scale_grille_outer")), 4),

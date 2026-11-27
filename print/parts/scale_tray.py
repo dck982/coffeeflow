@@ -385,7 +385,7 @@ def _refuse_misfit(layout):
                "shorten the tower")
     _refuse_slope_inside_out(layout)
     _refuse_splitter_off_jet(layout)
-    _refuse_sleeve_off_floor(layout)
+    _refuse_kerb_off_floor(layout)
     _refuse_overflow_misfit(layout)
 
 
@@ -420,16 +420,16 @@ def _refuse_splitter_off_jet(layout):
                f"edge ({_land_edge_y(tray)}) or the slope's foot ({_slope_foot_y(tray)})")
 
 
-def _refuse_sleeve_off_floor(layout):
-    """The chimney's sleeve over the kerb must stand on the flat floor,
-    clear of the slope, the splitter and the side walls."""
+def _refuse_kerb_off_floor(layout):
+    """The window's kerb must stand on the flat floor, clear of the slope,
+    the splitter and the side walls."""
     tray = layout.tray
-    reach = _kerb_radius(tray) + layout.chimney.wall
+    reach = _kerb_radius(tray)
     axis_x, axis_y = layout.axis
     flat_rear = max(_slope_foot_y(tray), _purge_splitter(tray).bounding_box().max.Y)
     inner_x0, inner_x1 = tray.x0 + tray.wall, tray.x1 - tray.wall
     if axis_y - reach < flat_rear or axis_x - reach < inner_x0 or axis_x + reach > inner_x1:
-        reject(f"the chimney's sleeve (radius {reach} on the axis) leaves the floor's flat "
+        reject(f"the window's kerb (radius {reach} on the axis) leaves the floor's flat "
                f"(X {inner_x0}..{inner_x1}, Y from {flat_rear})")
 
 
@@ -502,7 +502,7 @@ def _polish_edges(body, tray, plate_width):
 @part
 def scale_tray(edge_chamfer=1.0, draft=False):
     """
-    Drip tray of the scale: one flat floor over the scale, a 45° rear slope open underneath for the cable, a ridge splitting the purge either side of the chimney, rails for the outer grille.
+    Drip tray of the scale: one flat floor over the scale, a 45° rear slope open underneath for the cable, a ridge splitting the purge either side of the window's kerb, rails for the outer grille.
 
     edge_chamfer: size of the 45° chamfer on the exposed outer edges
     """

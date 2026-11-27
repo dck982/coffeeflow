@@ -134,7 +134,7 @@ pub async fn run(
     mut ui: Ui,
     fb: *mut Rgb565Pixel,
     mut touch: Option<Gt911<Device>>,
-    mut runtime: crate::runtime::Runtime,
+    mut runtime: Box<crate::runtime::Runtime>,
 ) -> ! {
     let mut pressed: Option<slint::LogicalPosition> = None;
     let mut iteration = 0u32;

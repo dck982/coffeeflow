@@ -4,6 +4,7 @@ use crate::{
     board::{ads1115, sht40},
     ui::{Ui, presenter::UiRequest},
 };
+use alloc::boxed::Box;
 use core::sync::atomic::Ordering::Relaxed;
 use screen::{ble, can, network, proxy_service, service};
 use screen_core::{
@@ -29,19 +30,25 @@ fn clock() -> Clock {
 impl Runtime {
     /// Le stockage du cœur 1 est déjà lancé ; les lectures synchrones du
     /// démarrage peuvent donc attendre NVS sans masquer les interruptions.
+    ///
+    /// En boîte, sur le tas PSRAM du cœur 0, et jamais en ligne. Construit par
+    /// valeur dans `main`, le cœur gonflait la trame de la tâche, qui reste au
+    /// fond de la pile du cœur 0 pendant toute la boucle de rendu, et l'état de
+    /// sa future, statique en SRAM : la pile du cœur 0 prend ce qui reste.
     #[allow(
         clippy::large_stack_frames,
-        reason = "construction du cœur estimée à 11 Ko ; la pile du cœur 0 est bornée à au moins 16 Ko par le linker"
+        reason = "construction du cœur estimée à 11 Ko, une fois au démarrage, avant la boucle de rendu"
     )]
-    pub fn new(touch_ready: bool) -> Self {
+    #[inline(never)]
+    pub fn new(touch_ready: bool) -> Box<Self> {
         let mut core = Core::new(service::CoreStore::new(), clock());
         core.set_touch_ready(touch_ready);
-        Self {
+        Box::new(Self {
             core,
             next_tick_us: 0,
             ads_samples: 0,
             sht_samples: 0,
-        }
+        })
     }
 
     pub fn touch_press(&mut self) {

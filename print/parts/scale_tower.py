@@ -1,6 +1,10 @@
+import math
+
 from nurb import *
 
-from system import CMIN, magnet_well_cutter, push_out_hole_cutter, small_magnet_well_cutter, scale_frame, scale_layout, scale_seat
+from system import (CMIN, magnet_well_cutter, push_out_hole_cutter, scale_frame,
+                    scale_grille_inner_stud_tip_z, scale_grille_inner_studs, scale_layout,
+                    scale_seat, small_magnet_well_cutter)
 
 LIGHT_JOINT_GAP = scale_layout().adapter.weak_magnet_gap
 STRONG_JOINT_GAP = scale_layout().tower.strong_magnet_gap
@@ -14,9 +18,22 @@ def _top_rim(body, top):
         and edge.bounding_box().size.X > 2.0 * scale_layout().tower.radius - 0.1)
 
 
+def _stud_notches(layout, clearance):
+    """Room in the tower's top for the sheet cup grille's studs and nuts: a
+    round notch round each stud, as wide as the nut's corners plus
+    `clearance`, from under the stud's lowest tip up through the top, open
+    to the outside."""
+    radius = measured("ecrou_m3_plats") / math.sqrt(3.0) + clearance
+    bottom = scale_grille_inner_stud_tip_z(layout) - clearance
+    height = layout.tower.top - bottom + 1.0
+    return sum((Pos(x, y, bottom) * Cylinder(radius, height, align=CMIN)
+                for x, y in scale_grille_inner_studs(layout)), start=Compound([]))
+
+
 @part
 def scale_tower(weak_magnet_gap=LIGHT_JOINT_GAP, strong_magnet_gap=STRONG_JOINT_GAP,
-                adapter_magnet_recess=0.2, push_out_hole=2.5, draft=False):
+                adapter_magnet_recess=0.2, push_out_hole=2.5, stud_notches=False,
+                stud_clearance=0.5, draft=False):
     """
     Column that carries the cup grille's load down to the adapter through the tray window.
     Its flat bottom stands on the adapter's flat top; a dowel pressed into it sets its place.
@@ -25,6 +42,8 @@ def scale_tower(weak_magnet_gap=LIGHT_JOINT_GAP, strong_magnet_gap=STRONG_JOINT_
     strong_magnet_gap: distance between the paired magnets of the upper joint, with the grille's boss seated
     adapter_magnet_recess: how far the adapter's magnets sit below its top face (same value as the adapter's)
     push_out_hole: hole on each magnet's axis from the far face, to push the magnet out with a pin
+    stud_notches: notches in the top for the studs and nuts of the sheet cup grille's mount
+    stud_clearance: air round each nut and under each stud tip in those notches
     """
     layout = scale_layout()
     axis_x, axis_y = layout.axis
@@ -65,5 +84,8 @@ def scale_tower(weak_magnet_gap=LIGHT_JOINT_GAP, strong_magnet_gap=STRONG_JOINT_
         body -= magnet_well_cutter(well_x, well_y, well_bottom - floor_gap, height=strong_well_depth)
         body -= Pos(well_x, well_y, tower.bottom - 1.0) * Cylinder(
             push_out_hole / 2.0, well_bottom - tower.bottom + 1.01, align=CMIN)
+
+    if stud_notches:
+        body -= _stud_notches(layout, stud_clearance)
 
     return scale_frame(body)

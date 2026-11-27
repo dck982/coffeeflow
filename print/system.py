@@ -1033,7 +1033,7 @@ def polish_couvercle(body, wall, rim_depth):
 
 from types import SimpleNamespace
 
-from nurb import Circle, Pos, Rectangle, Rot, loft
+from nurb import Circle, Pos, Rectangle, Rot, SlotOverall, loft
 
 
 def _scale_plate_holes(axis):
@@ -1229,6 +1229,13 @@ def scale_layout():
                                    # printed one, which lugs under it did not.
                                    notch_depth=3.0, notch_length=5.0,
                                    tab_height=1.0, tab_play=0.3)
+    # The cup grille in 1 mm 304 sheet (to be made by JLCCNC): its top where
+    # the printed grille's is, four FHS-M3 studs flush in it, their
+    # shanks down through a printed mount under it that carries the drip
+    # ring and the seat boss, an M3 nut and washer on each. The studs stand
+    # on the axes through the tower axis, off the middle of each side of the
+    # seat's neck, far enough out that a nut driver clears the neck.
+    grille_inner_sheet = SimpleNamespace(thickness=1.0, stud_radius=16.5)
     grille_inner_underside = grille_inner.top - grille_inner.thickness
     # Base plane of the grille's seat, under the neck that carries its plate.
     seat_z = grille_inner_underside - grille_inner.seat_neck
@@ -1375,7 +1382,8 @@ def scale_layout():
         plate_thickness=measured("scale_tole_epaisseur"),
         hole_diameter=measured("scale_tole_trou_diametre"),
         cell=cell, base=base, box=box, seat=seat, adapter=adapter, dowel=dowel, tower=tower,
-        tray=tray, grille_inner=grille_inner, grille_outer=grille_outer,
+        tray=tray, grille_inner=grille_inner, grille_inner_sheet=grille_inner_sheet,
+        grille_outer=grille_outer,
         catch=catch,
     )
 
@@ -1531,3 +1539,173 @@ def scale_grille_outer_slots(layout, slot_width, slot_web):
     slots += [(x, (y0 + y1) / 2.0, y1 - y0, True)
               for x in _scale_grille_outer_slot_centres(x0, x1, axis_x, pitch, slot_width)]
     return slots
+
+
+# Cup grille: drip ring, drain slots and finger holes, shared by the printed
+# grille (scale_grille_inner), its sheet version and the part under the sheet.
+
+# Clearances around the drain slots, mm.
+_SCALE_SLOT_RING_CLEARANCE = 1.0      # from the drip ring's outer face
+_SCALE_SLOT_EDGE_BORDER = 3.0         # solid border to the plate's edge
+_SCALE_SLOT_FINGER_CLEARANCE = 2.5    # from the finger holes
+_SCALE_SLOT_SCAN_STEP = 0.1                # sampling step along a row before the ends are refined
+
+
+def scale_grille_inner_ring_radii(layout):
+    """(inner, outer) radius of the drip ring.
+
+    The ring follows the tray kerb's outer face at a constant gap."""
+    tray, grille = layout.tray, layout.grille_inner
+    inner = tray.window_diameter / 2.0 + tray.kerb_wall + grille.drip_ring_clearance
+    return inner, inner + grille.drip_ring_wall
+
+
+def _scale_grille_inner_slot_room(grille, corner_chamfer, slot_width, slot_web):
+    """Predicate on a slot's centre line point (x, y), relative to the axis, and
+    the side ("east-west" or "north-south") whose rows may use it."""
+    half_x, half_y = grille.width / 2.0, grille.length / 2.0
+    _, ring_radius = scale_grille_inner_ring_radii(scale_layout())
+    ring_reach = ring_radius + _SCALE_SLOT_RING_CLEARANCE + slot_width / 2.0
+    border = _SCALE_SLOT_EDGE_BORDER + slot_width / 2.0
+    finger_x, finger_y = scale_grille_inner_finger_holes(grille)
+    finger_reach = grille.finger_hole_diameter / 2.0 + _SCALE_SLOT_FINGER_CLEARANCE + slot_width / 2.0
+    # The diagonal from each plate corner splits the east-west rows from the
+    # north-south ones; each keeps half a web from it.
+    mitre = half_y - half_x
+    mitre_margin = (slot_width + slot_web) / 2.0 * math.sqrt(2.0)
+
+    def allowed(x, y, side):
+        ax, ay = abs(x), abs(y)
+        if ax > half_x - border or ay > half_y - border:
+            return False
+        if ax + ay > half_x + half_y - corner_chamfer - border * math.sqrt(2.0):
+            return False
+        if side == "east-west" and ay - ax > mitre - mitre_margin:
+            return False
+        if side == "north-south" and ay - ax < mitre + mitre_margin:
+            return False
+        if (ax - finger_x) ** 2 + (ay - finger_y) ** 2 < finger_reach ** 2:
+            return False
+        return x * x + y * y > ring_reach * ring_reach
+
+    return allowed
+
+
+def _scale_slot_runs(free, start, stop):
+    """Intervals of [start, stop] where `free(t)` holds, ends refined by bisection."""
+    def edge(inside, outside):
+        for _ in range(30):
+            middle = (inside + outside) / 2.0
+            inside, outside = (middle, outside) if free(middle) else (inside, middle)
+        return inside
+
+    steps = int((stop - start) / _SCALE_SLOT_SCAN_STEP)
+    samples = [start + k * (stop - start) / steps for k in range(steps + 1)]
+    runs, run_start, previous = [], None, None
+    for t in samples:
+        if free(t) and run_start is None:
+            run_start = t if previous is None else edge(t, previous)
+        elif not free(t) and run_start is not None:
+            runs.append((run_start, edge(previous, t)))
+            run_start = None
+        previous = t
+    if run_start is not None:
+        runs.append((run_start, stop))
+    return runs
+
+
+def _scale_slot_split(run, slot_width, slot_web, max_slot_length):
+    """A run of centre line cut into slots no longer than `max_slot_length`
+    overall, with a web between them. Returns (centre, overall length) pairs."""
+    first, last = run
+    overall = last - first + slot_width
+    count = math.ceil((overall + slot_web) / (max_slot_length + slot_web))
+    length = (overall - (count - 1) * slot_web) / count
+    return [(first - slot_width / 2.0 + length / 2.0 + k * (length + slot_web), length) for k in range(count)]
+
+
+def scale_grille_inner_slots(grille, corner_chamfer, slot_width, slot_web, max_slot_length):
+    """Rows of slots parallel to each side, from the border inward, as many as
+    reach past the drip ring. Returns (x, y, length, along_y) per slot, relative
+    to the axis; the layout is mirror symmetric in X and in Y."""
+    allowed = _scale_grille_inner_slot_room(grille, corner_chamfer, slot_width, slot_web)
+    pitch = slot_width + slot_web
+    slots = []
+    for side, half_across, half_along in (("east-west", grille.width / 2.0, grille.length / 2.0),
+                                          ("north-south", grille.length / 2.0, grille.width / 2.0)):
+        along_y = side == "east-west"
+        offset = half_across - _SCALE_SLOT_EDGE_BORDER - slot_width / 2.0
+        while offset > 0.0:
+            def free(t, offset=offset):
+                return allowed(offset, t, side) if along_y else allowed(t, offset, side)
+            for run in _scale_slot_runs(free, -half_along, half_along):
+                if run[1] - run[0] < 2.0 * slot_width:
+                    continue
+                for centre, length in _scale_slot_split(run, slot_width, slot_web, max_slot_length):
+                    for sign in (-1.0, 1.0):
+                        x, y = (sign * offset, centre) if along_y else (centre, sign * offset)
+                        slots.append((x, y, length, along_y))
+            offset -= pitch
+    if not slots:
+        reject(f"slot_width {slot_width} leaves no room for a slot between the drip ring and the border",
+               param="slot_width")
+    return slots
+
+
+def scale_grille_inner_slot_cutters(axis, z_bottom, height, slot_width, slots):
+    cutters = None
+    for x, y, length, along_y in slots:
+        slot = extrude(SlotOverall(length, slot_width), amount=height)
+        slot = Pos(x, y, 0) * Rot(0, 0, 90.0 if along_y else 0.0) * slot
+        cutters = slot if cutters is None else cutters + slot
+    return Pos(axis[0], axis[1], z_bottom) * cutters
+
+
+def scale_grille_inner_finger_holes(grille):
+    """(x, y) distance of the finger holes' centres from the axis, so each hole
+    keeps `finger_hole_border` of solid to both plate edges of its corner."""
+    inset = grille.finger_hole_border + grille.finger_hole_diameter / 2.0
+    return grille.width / 2.0 - inset, grille.length / 2.0 - inset
+
+
+def scale_grille_inner_drip_ring(layout, underside):
+    """Ring under the plate, around the kerb's top, so water running
+    under the plate falls outside the kerb."""
+    grille = layout.grille_inner
+    inner, outer = scale_grille_inner_ring_radii(layout)
+    outline = scale_circle(outer) - scale_circle(inner)
+    return Pos(0, 0, grille.drip_ring_bottom) * extrude(outline, amount=underside - grille.drip_ring_bottom)
+
+
+def scale_grille_inner_seat_boss(layout, underside):
+    """The seat boss that drops into the tower's top socket, with the strong
+    magnets flush in its lower face, on a square neck as wide as the seat's
+    base that carries the plate above it from the seat's base plane up to
+    `underside`."""
+    axis_x, axis_y = layout.axis
+    seat, tower = layout.seat, layout.tower
+    boss = scale_seat(tower.top_seat_z, seat.height, up=False)
+    boss += Pos(axis_x, axis_y, tower.top_seat_z) * Box(
+        seat.base, seat.base, underside - tower.top_seat_z + 0.01, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    boss_bottom = tower.top_seat_z - seat.height
+    for well_x, well_y in tower.strong_magnets:
+        boss -= magnet_well_cutter(
+            well_x, well_y, boss_bottom - measured("aimant_puit_fond"), height=measured("aimant_hauteur"))
+    return boss
+
+
+def scale_grille_inner_studs(layout):
+    """(x, y) of the four studs under the sheet cup grille: on the X and Y
+    axes through the tower axis, `stud_radius` out."""
+    axis_x, axis_y = layout.axis
+    radius = layout.grille_inner_sheet.stud_radius
+    return [(axis_x + radius, axis_y), (axis_x - radius, axis_y),
+            (axis_x, axis_y + radius), (axis_x, axis_y - radius)]
+
+
+def scale_grille_inner_stud_tip_z(layout):
+    """Lowest Z a PEM stud's tip under the sheet cup grille can reach: PEM's
+    length runs from under the flush head, which lies within the sheet, so
+    at most from the sheet's underside."""
+    underside = layout.grille_inner.top - layout.grille_inner_sheet.thickness
+    return underside - measured("pem_fhp_m3_longueur")

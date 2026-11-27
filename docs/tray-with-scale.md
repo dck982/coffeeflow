@@ -404,6 +404,41 @@ The grilles are printed for now. This records what was found so the question doe
 - Threads and tapped holes: a drawing (PDF, DWG, DXF, JPG or PNG) checked by a person. Nothing to send for a grille without them. PEM studs, as on the inner grille, would go through the same route.
 - "Submit request": the quote comes back by e-mail in 3 to 4 h on working days. No price is shown before that.
 
+**The order, 2026-11-27.** The form now prices a part directly, with no quote, when it has no threads: 8.76 USD for the outer grille and 4.85 USD for the inner grille before its studs, one of each. Settings for the outer grille: 304, 1.0 mm, finish brushing, threads "No", quantity 1. The inner grille also needs threads "Yes" and the drawing `print/build/scale_grille_inner_sheet_pem.pdf` (`print/drawing_scale_grille_inner_sheet.py`); without them the price leaves the studs out. Upload the STEPs freshly exported from `print/build/`: the viewer kept showing a 21 November upload until the files were sent again.
+
+The customs product description ("Product Desc") has a category and, under "others", a text of 30 characters at most:
+
+| Part | Category | Text under "others" |
+|---|---|---|
+| `scale_grille_outer_sheet` | Sheet Metal Bending/Welding Category → others | `Stainless steel drip grille` |
+| `scale_grille_inner_sheet` | Sheet Metal Flat Category → others | `Stainless steel cup grille` |
+
+None of the listed products (bracket, guide rail, connector, plate…) is a grille; all of them map to HS 7326.90, as "others" does for these.
+
+Remark, outer grille:
+
+```
+Brushed on the top face (outside of the fold). Deburr all edges and slots.
+Bend per STEP; standard tooling radius is fine.
+Keep the two 3x5 mm edge notches as drawn.
+Food contact part: no oil or coating left on it.
+```
+
+Remark, inner grille:
+
+```
+Brushed on the top face. Deburr all edges and slots.
+4x FHS-M3-6 (your fasteners chart) per attached drawing, heads flush
+on the brushed top face.
+Food contact part: no oil or coating left on it.
+```
+
+Ordered 2026-11-27 as W2026112721316564: both grilles, 13.61 USD before the studs' price from the file review, plus 26.84 USD shipping.
+
+The tray waits for the outer grille: its fold's real radius and angle, its width between the guide faces and the notches over the tabs are measured on the part, and the PETG tray is adjusted and printed again before the nylon order (owner). Ordering it with the grilles would have saved one shipping (26.84 USD) against a 70 USD tray whose kerb and rail tabs have not been printed yet (owner: no, 2026-11-27).
+
+Found 2026-11-27, to fix before the PETG reprint: the sheet grille's fold, rounded inside, meets the square top front edge of the tray's front wall (Y 143 to 144, Z 45 to 46 in the machine frame, the whole width between the cheeks). The overlap is 36 mm³ at the modelled 1 mm inside radius, 145 at 2 mm and 314 at 3 mm, and it lifts the grille off the rails by about 0.4 × the radius. A 45° chamfer of size c on that edge clears a fold of inside radius up to about 1.7 c; 3 mm clears up to 5 mm, and the printed grille's solid corner only leaves a small gap over it. A ±1° error in the fold's angle moves the front wall's foot ±0.45 mm, against 0.3 mm of play each way between the notches and the tabs.
+
 **Inner grille: 304 plate with PEM studs, the rest printed (owner, 2026-11-17).**
 
 - A flat 304 plate, laser cut: the 86 × 92 outline, the slots and the finger holes. The slots (pitch 5.5) and webs stay wider than the sheet, which is what laser cutting needs.
@@ -412,11 +447,13 @@ The grilles are printed for now. This records what was found so the question doe
   - FH4 (400-series) installs in 304, but PEM rules it out for anything exposed to corrosion or above 149 °C. Hot water and coffee rule it out here.
   - FHP (precipitation-hardened stainless, for stainless sheet up to HRB 92, "foodservice" in PEM's words) is the one. FHP-M3: sheet 1 to 2.4 mm, hole Ø3.0 +0.08 (that, not 3.3, is what the STEP carries), head Ø4.6 flush, at least 5.6 mm from the hole's centre to any edge (slots and finger holes included), unthreaded up to 2.1 mm under the head, lengths 6 / 8 / 10 / 12 / 15 / 18 / 20 / 25 (the last figure of the reference, e.g. FHP-M3-8). The attached part takes holes up to Ø3.3.
   - On the top face the head stays visible as a flush disc with PEM's small dimple. Underneath, FH4/FHP press against an anvil with a raised ring, which leaves a ring mark around the shank.
-  - JLCCNC publishes no hardware catalogue. Give the reference and the side in a PDF drawing ("threads and tapped holes" in the form), e.g. "3× PEM FHP-M3-8, insert from the top face, head flush, no substitution with FHS / FH4", and repeat it in the order notes. If they only have equivalents (FHS-type clones are the common ones in China), the quote has to say so before ordering.
+  - **Ordered with FHS-M3-6 (owner, 2026-11-27).** JLCCNC installs only the studs of its [fasteners chart](https://jlccnc.com/help/article/sheet-metal-fasteners-chart) (their sheet-metal desk, 2026-11-27): in stainless, FHS only, M3 lengths 6 / 7 / 8 / 10 / 11 / 12 / 14 / 15 / 16 / 18 / 20 / 25 / 35 / 40, with the same hole (Ø3.0), head (Ø4.6), least edge distance (5.6) and least sheet (1 mm) as FHP-M3, so the STEP is unchanged. Against PEM's HRB 70 limit the clinch in 304 may be weaker, and a stud may turn under its nut; the loads are a PETG disc clamped by four lightly tightened M3 nuts, and the test is on receipt: tighten each nut gently and watch the stud. If one turns, order the same sheet without studs and press in genuine FHP-M3-6, whose hole is the same. Fasteners are priced after a person reviews the drawing; the cart shows the sheet alone until then.
+  - Before that answer: JLCCNC publishes no hardware catalogue. Give the reference and the side in a PDF drawing ("threads and tapped holes" in the form), e.g. "4× PEM FHP-M3-6, insert from the top face, head flush, no substitution with FHS / FH4", and repeat it in the order notes. If they only have equivalents (FHS-type clones are the common ones in China), the quote has to say so before ordering.
   - Finish order: ask in the request. If the studs go in after brushing, the heads keep their own finish, as small discs in the brushed face. If they go in before, the heads are brushed with the sheet, but the shanks stand out under the sheet as it is brushed.
 - A printed PETG part under it carries the seat boss with the strong magnets and the round drip ring, held by nuts on the studs. No glue, no weld, and it comes apart for cleaning.
+- Modelled 2026-11-27: `scale_grille_inner_sheet` (1 mm, owner: Profitec's own grille is 1 mm and stiff enough), `scale_grille_inner_mount` (the PETG part) and `scale_grille_inner_sheet_assembly`. Four FHS-M3-6 studs (FHP-M3-6 planned, see above), 16.5 mm out on the X and Y axes through the tower axis, just off the seat's neck: close to the drip ring for a flat clamp, with a plain M3 washer and ISO 4032 nut each, driven with a standard 5.5 driver (owner). Their tips and nuts go into the tower's top, so the tower takes notches round them (`scale_tower_studs`). Details on the parts' cards.
 - Rejected: welding the drip ring under the plate. The ring needs a rolled strip that the online offer does not make, and the weld bead on a 1.5 mm sheet would mark or warp the face the cup stands on. A rectangular skirt would avoid the rolling (three press-brake bends and a seam) but not the weld under the cup face; it would also be a 4.5 mm band, very short for a press brake, and a rectangle around the round ring takes back the band of slots it frees (decision 8). Machining the whole grille from a 304 block is possible at JLCCNC but far dearer.
-- Mass of the plate alone, about 6 400 mm² of metal at 7.9 g/cm³: 51 g at 1.0 mm, 76 g at 1.5, 102 g at 2.0. With 1.5 mm and the printed part, about 130 g on the cell, against about 72 g for the all-PETG grille, tower and adapter. With a 200 g cup and 100 g of coffee the cell then carries about 430 g, well inside the 1 kg cell; the tare takes out the fixed part.
+- Mass of the plate alone: 48 g at 1.0 mm as modelled (6.0 cm³), 72 at 1.5, 95 at 2.0. With 1 mm, the 7 g mount, studs and nuts, about 60 g for the grille; with 1.5 mm and the printed part it was estimated at about 130 g on the cell, against about 72 g for the all-PETG grille, tower and adapter. With a 200 g cup and 100 g of coffee the cell then carries about 430 g, well inside the 1 kg cell; the tare takes out the fixed part.
 - The plate is thinner than the 2.5 mm PETG grille. The inner grille's top must stay at Z 51.0, 2.0 above the outer grille (decision 2): the printed part under the sheet takes up the difference.
 
 **Outer grille: a 304 plate with one bend.**

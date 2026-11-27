@@ -1604,3 +1604,43 @@ how = "user 2026-11-16 : écrou M3 autobloquant (bague nylon) de l'atelier, mesu
 value = 4.0
 unit = "mm"
 how = "user 2026-11-16 : hauteur du même écrou autobloquant, bague nylon comprise."
+
+[pem_fhp_m3_longueur]
+value = 6.0
+unit = "mm"
+how = "PEM FH bulletin (fhdata.pdf, read 2026-11-27): FHP-M3, shortest length L, measured under the head. Lengths 6 / 8 / 10 / 12 / 15 / 18 / 20 / 25."
+
+[pem_fhp_m3_trou_tole]
+value = 3.0
+unit = "mm"
+how = "PEM FH bulletin: FHP-M3 hole in the sheet, 3.0 +0.08, sheet 1 to 2.4 mm."
+
+[pem_fhp_m3_tete]
+value = 4.6
+unit = "mm"
+how = "PEM FH bulletin: FHP-M3 head diameter H (±0.4), flush in the sheet's top face."
+
+[pem_fhp_m3_trou_piece]
+value = 3.3
+unit = "mm"
+how = "PEM FH bulletin: FHP-M3 largest hole in the attached part."
+
+[pem_fhp_m3_bord_min]
+value = 5.6
+unit = "mm"
+how = "PEM FH bulletin: FHP-M3 least distance from the hole's centre to any edge of the sheet, openings included."
+
+[rondelle_m3_diametre]
+value = 7.0
+unit = "mm"
+how = "ISO 7089 / DIN 125 M3 plain washer, outer diameter."
+
+[rondelle_m3_epaisseur]
+value = 0.5
+unit = "mm"
+how = "ISO 7089 / DIN 125 M3 plain washer, thickness."
+
+[rondelle_m3_trou]
+value = 3.2
+unit = "mm"
+how = "ISO 7089 / DIN 125 M3 plain washer, bore."

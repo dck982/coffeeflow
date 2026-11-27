@@ -93,7 +93,7 @@ def _polish_edges(body):
 
 
 @part
-def scale_catch_tray(spill_height=15.0, screw_notch_from_west=40.0, screw_notch_reach=10.0,
+def scale_catch_tray(spill_height=15.0, screw_notch_from_west=40.0, screw_notch_reach=6.5,
                      edge_chamfer=1.0, draft=False):
     """
     L-shaped catch tray standing loose on the base plate under the drip tray: it takes the drip tray's overflow and spills its own into a bottomless tower over three of the plate's holes.

@@ -29,7 +29,7 @@ L'historique des réglages avant le 4 novembre est dans
 
 | Réglage | Valeur | Depuis |
 | --- | --- | --- |
-| Firmware | **écran 0.5.18 et sensors 0.5.17** depuis le 27/11 à 10 h 22 (départ du guide sur une balance stable à zéro, goutte de pré-infusion comptée depuis la pré-infusion) ; à 15 h 01 le 26/11, écran 0.5.16 et sensors 0.5.17, l'écran 0.5.17 flashé étant revenu à 0.5.16 | 26 novembre, 14 h 03 pour 0.5.16 (écran 0.5.15 et sensors 0.5.14 le 25 novembre à 14 h 12, écran 0.5.14 le 25 novembre à 9 h 07, 0.5.8 le 17 novembre à 14 h 30 ; écran 0.5.4 et sensors 0.5.3 le 14 novembre, écran 0.4.28 au 11 novembre) |
+| Firmware | **écran 0.5.18 et sensors 0.5.17** depuis le 27/11 à 10 h 22, sensors laissé en 0.5.17 (0.5.18 corrige surtout la pile de l'écran) (départ du guide sur une balance stable à zéro, goutte de pré-infusion comptée depuis la pré-infusion) ; à 15 h 01 le 26/11, écran 0.5.16 et sensors 0.5.17, l'écran 0.5.17 flashé étant revenu à 0.5.16 | 26 novembre, 14 h 03 pour 0.5.16 (écran 0.5.15 et sensors 0.5.14 le 25 novembre à 14 h 12, écran 0.5.14 le 25 novembre à 9 h 07, 0.5.8 le 17 novembre à 14 h 30 ; écran 0.5.4 et sensors 0.5.3 le 14 novembre, écran 0.4.28 au 11 novembre) |
 | Pompe | **à engrenage MPB003**, validée au goût le 17 novembre, fuite interne ≈ 3,2 ml/s à 9 bar, plateau de 9 bar vers 66 à 71 % pour ≈ 1 ml/s ; Digmesa à 2 490 imp/L. Voir [pompe-engrenage.md](pompe-engrenage.md) | 14 novembre (vibratoire OLAB avant) |
 | Balance | **cellule du bac** (NAU7802, 1 kg), voir [tray-with-scale.md](tray-with-scale.md) ; Acaia Lunar avant | 26 novembre, 14 h 03 |
 | Dose | **7,5 g**, pesée à chaque infusion | 30 octobre ; pesée depuis le 2 novembre |
@@ -2918,11 +2918,16 @@ pré-infusion tournent pour la première fois. Pression seule à 9,0 bar,
 consigne 92 °C, remplissage à 100 %, cible 20 g, anticipation de 1,0 g.
 ViCafé, **Philos au chiffre 27**, transfert à l'envers puis WDT,
 **7,7 g moulus, ramenés à 7,5 g à la cuillère** : David l'estime plus
-proche de 7,6 g. Infusion guidée. **TDS mesuré.** Boîtier de l'écran à
+proche de 7,6 g. Moudre 7,7 g pousse hors du moulin la rétention du
+réglage précédent : le panier a plus de chances d'être tout entier au
+chiffre 27. Le reste de la préparation, tassage compris, est inchangé.
+Infusion guidée. **TDS mesuré.** Boîtier de l'écran à
 32,8 °C et 34,5 %.
 
 **Observé par David.** **Grosse résistance, infusion longue, aucun
-channelling.** **Café pesé dans la tasse : 20,1 g.** **Goût acide**,
+channelling.** **Galette très dense : aucun café visible sous le panier
+avant l'infusion.** **Café pesé dans la tasse : 20,1 g**, sur une balance
+au dixième : entre 20,05 et 20,15 g. **Goût acide**,
 compatible avec une mouture trop fine d'après son expérience, mais pas si
 mal dans l'ensemble.
 
@@ -2965,7 +2970,8 @@ Balance jamais perdue.
   une lecture isolée à 20,67 g à 46,96 s, entourée de 20,06 et 20,31 g ;
   les gouttes font plutôt 0,9 g que 1,4 g.
 - **Cellule contre balance de cuisine : 20,18 g lus en fin de capture
-  contre 20,1 g pesés**, +0,08 g (+0,25 g le 26/11 à 15 h 01).
+  contre 20,1 g pesés**, +0,08 g, entre +0,03 et +0,13 g avec la
+  résolution de la balance de cuisine (+0,25 g le 26/11 à 15 h 01).
 - **Ratio 2,68** sur la tasse pesée (20,1 / 7,5).
 - **TDS 7,98 %** (indice 1,34718, prisme à 23,9 °C, échantillon à
   23,7 °C), **extraction 21,4 %** sur la tasse pesée et 7,5 g ; 21,1 % à
@@ -2994,10 +3000,17 @@ pondérée par le volume) ; +2,27 °C le 26/11 à 15 h 01.
 - *Mouture, mesuré.* 9,72 bar·s/g au même chiffre 27 que les 7,46 de la
   veille : +30 %, soit autant qu'un chiffre de bague (÷1,39 de 26 à 27).
   La dose, 7,5 à 7,6 g contre 7,3 g, est déjà ramenée par le script et
-  n'explique que 0 à 1,3 % de l'écart. Restent, sans mesure qui les
-  sépare : la répétabilité du moulin au même chiffre, la distribution, et
-  le retrait de 0,2 g à la cuillère, qui ôte peut-être plutôt les
-  particules grossières du dessus.
+  n'explique que 0 à 1,3 % de l'écart. La préparation est la même.
+  Restent, sans mesure qui les sépare : la rétention du moulin, le
+  retrait de 0,2 g à la cuillère, qui ôte peut-être plutôt les particules
+  grossières du dessus, et la répétabilité du moulin au même chiffre.
+  D'après David, après un changement de chiffre, les un ou deux premiers
+  cafés varient, sauf à moudre plus que la dose ou une dose à jeter. Le
+  26/11 à 15 h 01 était le premier au 27, avec 7,3 g moulus : sa dose
+  portait la rétention du chiffre 26, plus fin, ce qui irait dans le sens
+  d'une résistance plus forte, pas plus faible ; la rétention n'agit
+  peut-être pas que par la finesse. Aujourd'hui, 7,7 g moulus, la dose
+  est plus sûrement au 27.
 - *Extraction, mesuré.* 21,4 % pour une tasse acide. Rien à comparer au
   Philos : c'est le premier TDS depuis le changement de moulin.
 - *Pré-infusion, mesuré.* À l'échéance avec la référence de 0.5.17 ; la
@@ -3005,9 +3018,12 @@ pondérée par le volume) ; +2,27 °C le 26/11 à 15 h 01.
   donne.
 - *Balance, mesuré.* À ±0,1 g de zéro jusqu'à l'infusion, +0,08 g sur la
   pesée de cuisine en fin de capture. Une seule lecture parasite après
-  l'arrêt (20,67 g), qui gonfle le poids final du script.
-- *Pression après l'arrêt, non expliqué.* Elle remonte encore au-dessus
-  de 8 bar, avec la galette la plus résistante des trois.
+  l'arrêt (20,67 g), qui gonfle le poids final du script. Avec le
+  +0,25 g de la veille, **David considère la cellule validée** ; restent
+  des détails de géométrie de la grille, secondaires.
+- *Pression après l'arrêt, estimé.* Elle remonte encore au-dessus de
+  8 bar, avec la galette la plus résistante des trois. Pour David, c'est
+  probablement le moment où la vanne se ferme ; pas prioritaire.
 - *Chauffe.* +3,15 °C, avec un boîtier à 32,8 °C : le boîtier chaud ne
   suffit pas à expliquer le +2,27 °C de la veille. La phase pompe en
   marche est plus longue (25,2 s contre 19,6 s) et la NTC y monte à
@@ -3039,8 +3055,10 @@ Bilan de cette infusion par rapport à l'attendu du 26/11 à 14 h 03 :
 | Mesures | TDS si possible | **7,98 %, extraction 21,4 %** |
 | Tasse | acidité au regard du 26/11 à 14 h 03 | acide, pas si mal ; aucun channelling |
 
-**Décision** (David). **Chiffre 28** à la prochaine infusion, ViCafé,
-préparation inchangée, le reste aussi. Une seule chose change : le cran,
+**Décision** (David). **Chiffre 28**, déjà réglé, à la prochaine
+infusion, ViCafé ; préparation (7,7 g moulus ramenés à 7,5 g, tassage) et
+le reste inchangés. **Sensors reste en 0.5.17** : 0.5.18 corrige surtout
+la pile de l'écran. La pression qui remonte après l'arrêt attend. Une seule chose change : le cran,
 qui se lit sur la résistance au plateau.
 
 Attendus estimés : un chiffre fait ÷1,39 de 26 à 27, soit 7,0 bar·s/g
@@ -3054,7 +3072,7 @@ l'infusion.
 
 | Point | Attendu (prochaine infusion, écran 0.5.18, sensors 0.5.17, pression seule à 9,0 bar, ViCafé, Philos 28) |
 | --- | --- |
-| Moulin | chiffre 28 ; dose sortie du moulin pesée, retrait à la cuillère noté |
+| Moulin | chiffre 28 ; 7,7 g moulus, ramenés à 7,5 g ; premier café au 28, la rétention du 27 peut encore s'y mêler |
 | Préparation | transfert à l'envers puis WDT |
 | Dose | 7,5 g ; ratio = tasse pesée à la cuisine / dose |
 | Départ | ±0,3 g au début de la capture et jusqu'à l'infusion |

@@ -356,6 +356,18 @@ def test_journal_first_drop_ignores_the_tare_settling_before_filling():
     assert abs(m["drop"]["t_s"] - 9.3) < 1e-9
 
 
+def test_journal_threshold_weight_survives_a_negative_reading_near_zero():
+    from describe_hf_capture import journal_measures
+
+    capture = _journal_capture()
+    capture["samples"][114]["weight_g"] = 2.4
+    capture["samples"][115]["weight_g"] = -0.01
+    m = journal_measures(capture)
+    assert abs(m["reached"]["t_s"] - 11.5) < 1e-9
+    assert abs(m["reached"]["weight_g"] - 2.4) < 1e-9
+    assert abs(m["from_threshold"]["cup_g_s"] - (21.0 - 2.4) / 18.5) < 1e-6
+
+
 def test_journal_dose_option_overrides_the_profile_dose():
     from describe_hf_capture import journal_measures
 

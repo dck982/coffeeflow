@@ -1251,6 +1251,13 @@ def journal_measures(capture: dict[str, Any], target_pressure_bar: float = 9.0,
     if first is not None and last is not None:
         valid_peak = [index for index in range(first, last + 1) if math.isfinite(pressures[index])]
         peak = max(valid_peak, key=lambda index: pressures[index], default=None)
+    # Avant la première goutte, la cellule oscille autour de zéro et ses
+    # lectures négatives sont masquées : le poids au seuil reprend alors la
+    # dernière lecture valide depuis le départ de la pompe.
+    reached_weight = nan
+    if reached is not None:
+        reached_weight = next((weights[index] for index in range(reached, pump_start - 1, -1)
+                               if math.isfinite(weights[index])), nan)
     span_s = times[stop] - times[reached] if stop is not None and reached is not None else nan
     after_stop = [weight for weight in (weights[stop:] if stop is not None else []) if math.isfinite(weight)]
     stop_weight = at(weights, stop)
@@ -1282,10 +1289,10 @@ def journal_measures(capture: dict[str, Any], target_pressure_bar: float = 9.0,
         "threshold_bar": threshold,
         "drop": {"t_s": at(times, drop), "since_s": since(drop), "pressure_bar": at(pressures, drop),
                  "volume_ml": at(volumes, drop)},
-        "reached": {"t_s": at(times, reached), "since_s": since(reached), "weight_g": at(weights, reached)},
+        "reached": {"t_s": at(times, reached), "since_s": since(reached), "weight_g": reached_weight},
         "peak": {"pressure_bar": at(pressures, peak), "t_s": at(times, peak), "since_s": since(peak)},
         "from_threshold": {"duration_s": span_s,
-                           "cup_g_s": (stop_weight - at(weights, reached)) / span_s if span_s > 0 else nan,
+                           "cup_g_s": (stop_weight - reached_weight) / span_s if span_s > 0 else nan,
                            "ml_s": (at(volumes, stop) - at(volumes, reached)) / span_s if span_s > 0 else nan},
         "stop_weight_g": stop_weight, "final_weight_g": final_weight,
         "drips_g": final_weight - stop_weight,

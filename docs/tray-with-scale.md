@@ -245,7 +245,7 @@ All parts are printed: Bambu PETG Basic, except the soft parts in Bambu TPU 90A.
 | 3 | `scale_adapter` | PETG | Bolted on the load cell's loaded end. Carries the seat and the weak magnets for the tower, and the two adjustable overload stop screws. |
 | 4 | `scale_tower` | PETG | Carries the inner grille's load down through the tray window to the adapter. Weak magnets below, strong magnets above. |
 | 5 | `scale_grille_inner` | PETG | Cup grille, 86 (X) × 92 (Y) mm, centred on the group head axis (97, 55); the rectangle only fits the right way round or turned half a turn. Solid over the tray's window kerb, rows of drain slots around it, a round drip ring underneath, two finger holes. |
-| 6 | `scale_grille_outer` | PETG | Version 2 style: a flat plate lying on rails in the tray, with a cut-out for the inner grille, a purge opening, a pull hole at the south-east corner, drain slots, and a front wall that comes down in front of the tray's front wall to its underside and hides it. A lug under each side edge drops into a notch in the tray's rail, so the grille cannot be pulled toward the user onto the cup grille. |
+| 6 | `scale_grille_outer` | PETG | Version 2 style: a flat plate lying on rails in the tray, with a cut-out for the inner grille, a purge opening, a pull hole at the south-east corner, drain slots, and a front wall that comes down in front of the tray's front wall to its underside and hides it. A notch in each side edge, level with the pull hole, drops over a tab on the tray's rail, so the grille cannot be pulled toward the user onto the cup grille. |
 | 7 | `scale_tray` | PETG | Version 2 style. Hangs from the base plate's side walls by flanges bridged to skirts that hide the walls, and extends into the mouth. One flat floor at Z 20 over the scale, above the front lip, a round window for the tower in a kerb that rises above the highest water level, a 45° rear slope open underneath for the cable, a ridge on it under the purge outlet that splits the burst either side of the kerb, a brace from the bed under each bumper hole and a tower for the east bumper. Prints floor on the bed, without supports. |
 | 8 | `scale_bumper` | TPU 90A | Hat over the tray's east tower, against the back of the mouth, in place of the machine's right bumper, whose hole now takes the cable. |
 | 9 | `scale_catch_tray` | PETG | L-shaped tub standing loose on the base plate under the tray, west and south of the drain holes, 18 mm tall. It takes the tray's overflow (a tube open at Z 38 against the tray's west wall) and holds 161 cm³; past that its west leg's wall is lowered to 15 across a bottomless tower over the three westmost holes, so its own overflow drains under the machine instead of spreading toward `scale_base` (owner, 2026-11-20). Prints on the P2S. |
@@ -264,7 +264,7 @@ All parts are printed: Bambu PETG Basic, except the soft parts in Bambu TPU 90A.
 
 1. Lift the inner grille by its two finger holes. Because the grille-to-tower magnets are stronger than the tower-to-adapter magnets, the tower comes away with the grille. The weak bottom magnets keep the upward pull on the load cell below its limit.
 2. Pull the tower off the grille by hand, to clean the grille.
-3. Lift the outer grille straight off by its south-east hole: its lugs come up out of the rails' notches.
+3. Lift the outer grille straight off by its south-east hole: its notches come up off the rails' tabs.
 4. Slide the tray toward the user, out of the mouth; its skirts run along the side walls and its floor passes over the front lip.
 
 Refitting is the reverse. The tray window has to line up over the adapter so the tower can drop back onto its seat.
@@ -368,7 +368,7 @@ These settle the former open points. Values are the modelling defaults; each is 
    - Front: the front wall stands at Y 141.5 to 144, its outer face over the front lip's foot, against the outer grille's front wall, which comes down in front of it to the floor's underside and hides it. Each side of the grille's front wall a cheek comes forward from 144 to 146, flush with the grille's front face; inside it the skirt's channel runs on round the plate wall and closes on the wall's front end at 144, as the west brace meets the bumper.
    - Stops: toward the machine, the west brace on the west bumper, the east cap on the back of the mouth and the cheeks' closures on the plate walls' front ends. Toward the user nothing locks the tray: the clip that took the front lip (2026-11-18) was removed the same day, and the tray slides out that way.
    - Rear: a 45° slope across the mouth, from a 3 mm vertical return at Y = −23 and a 3.5 mm land at the rails' level (Z 46), where the outer grille lies, down to the floor at Y 4. Under it there is no wall and no floor: the cable from the east bumper hole (Z 32) has 22 mm before the slope at its height, where the vertical rear wall of 2026-11-18 left it 8 mm to turn down in, tighter than it bends, with the risk of pushing the tray out of the mouth (owner, 2026-11-20). The slope costs 8 cm³ of water (545 cm³). The outlet is on the tower's X: on a plain slope the three-way valve's burst (9 bar for a few tens of ms at the end of the shot, then the headspace air) would run into the kerb head-on and climb it toward the cup grille's drip ring, weighed, as the final weight is read. So under the outlet a ridge stands on the slope: two faces falling at 45° toward south-west and south-east meet along a ridge falling at 35°, which rises out of the slope toward the user and runs out on the floor at Y 15.5; the water leaves it either side of the kerb. Cut in a solid on the slope, the ridge is not the thin crest ruled out on 2026-11-18. Fallback if it splits the burst badly: a triangle with vertical faces at the slope's foot, its point toward the outlet (owner, 2026-11-20). The outlet's Y (−7) is an estimate from a photo; the v1 grille test with absorbent paper settles it. No splash ball: in FDM its top, where the jet lands, prints flat.
-   - Rails for the outer grille along both sides, at Z = 46.0; none at the rear. Each rail has a notch at Y 70 that takes a 2 × 5 × 1 mm lug under the outer grille's side edge, with 0.3 mm of play: the grille drops into place and cannot be pulled toward the user onto the cup grille, 2 mm away (owner, 2026-11-19). The rails are far from the purge jet, unlike the front wall.
+   - Rails for the outer grille along both sides, at Z = 46.0; none at the rear. Each rail carries a tab against its guide face, 1 mm tall, level with the outer grille's pull hole (Y 122), that a 3 × 5 mm notch in the grille's side edge drops over, with 0.3 mm of play: the grille cannot be pulled toward the user onto the cup grille, 2 mm away. Until 2026-11-27 a lug under the grille dropped into a notch in the rail (owner, 2026-11-19); a notch in the edge holds a 1 mm sheet grille as well (owner, 2026-11-27). The rails are far from the purge jet, unlike the front wall.
    - Size: 203 mm across the skirts, for the 256 mm bed (P2S).
    - Capacity and print figures are on the part's card.
 
@@ -386,7 +386,7 @@ These settle the former open points. Values are the modelling defaults; each is 
 
 ### Sheet-metal grilles (JLCCNC, checked 2026-11-17)
 
-The grilles are printed for now. This records what was found so the question does not need a new search. A first STEP for a test order, the outer grille in 1 mm sheet with its one fold and without lugs, rails unchanged, is `scale_grille_outer_sheet` (2026-11-21).
+The grilles are printed for now. This records what was found so the question does not need a new search. A first STEP for a test order, the outer grille in 1 mm sheet with its one fold and its edge notches over the rails' tabs, is `scale_grille_outer_sheet` (2026-11-21).
 
 **What JLCCNC's sheet-metal service offers** (their capability and materials pages, 2026-11-17):
 
@@ -421,7 +421,7 @@ The grilles are printed for now. This records what was found so the question doe
 
 **Outer grille: a 304 plate with one bend.**
 
-- The front wall is a single fold along the front edge, which one press-brake bend makes; its inner radius would meet the tray's square front wall top edge. The clip round the front lip that briefly replaced it (2026-11-18), two walls and a solid fill, is gone. The lugs under the side edges would need a printed part or PEM studs.
+- The front wall is a single fold along the front edge, which one press-brake bend makes; its inner radius would meet the tray's square front wall top edge. The clip round the front lip that briefly replaced it (2026-11-18), two walls and a solid fill, is gone. The lugs under the side edges, which would have needed a printed part or PEM studs, gave way on 2026-11-27 to notches in the side edges over tabs on the tray's rails, which the laser cuts with the rest.
 - If the sheet is thinner than 3 mm, the outer grille's top drops below Z 49.0 unless the rails rise by the difference.
 - Mass, about 18 600 mm² of metal with the former apron: about 150 g at 1.0 mm, 220 g at 1.5. It rests on the tray, not on the cell.
 
@@ -442,7 +442,7 @@ Nothing is ordered yet. The PETG prototypes settle the design first. What the ow
 | MJF PA12, Swiss3D | 145 °C | grey, rough (Ra ~5–10 µm); vapour smoothing on offer but 339 CHF |
 | **MJF PA12S, JLC3DP, dyed black** | **175 °C** | **watertight as printed at 2.5 mm walls (published pressure tests to 10 bar), about twice as smooth as PA12 (Ra ~3–5 µm), still grainier than a moulded part; elongation 12 % (XY), 6 % (Z)** |
 
-Before ordering in MJF: the tolerance is ±0.3 mm up to 100 mm, then ±0.4 % (±0.8 over the tray's width). The wall clearances (0.5 per wall) still fit. The rails' notches (0.3 play round the outer grille's lugs) may close up: widen them to about 0.5 for an MJF print. On delivery, fill the tray to the overflow and leave it overnight on paper towel to check that it is watertight.
+Before ordering in MJF: the tolerance is ±0.3 mm up to 100 mm, then ±0.4 % (±0.8 over the tray's width). The wall clearances (0.5 per wall) still fit. The rails' tabs (0.3 play to the outer grille's notches) may come out tight: raise `tab_play` to about 0.5 for an MJF print. On delivery, fill the tray to the overflow and leave it overnight on paper towel to check that it is watertight.
 
 **Tray in 304 sheet: not ruled out, much more work.** A bent tray is only watertight with welded corners: the two front corners and both sides of the 45° slope. In sheet it would have one width, the mouth's 177 mm, with printed "rail + wing" parts bridging to the plate walls (about −45 cm³). Those parts would be held by PEM FHP studs pressed in from inside, above the highest water level, with nuts in hex pockets. The window's kerb would become a TPU grommet gripping the sheet edge (as La Marzocco's), and the purge splitter a separate 304 part. The plastic wings carry the tray easily (about 1 kg in all, bearing flat on the plate walls). Only metal-on-metal contact must be avoided, as it made version 1 rattle.
 
@@ -491,7 +491,7 @@ On the machine:
 8. Set the base on the base plate, its three holes over the plate's holes, and drop an M3 nut in each hex pocket. Tip the machine, push a `scale_washer` into each of those three plate holes from below, collar first, and drive an M3 × 10 through each into its nut, holding the nut with a finger from above if it lifts.
 9. Lay the wires in the saddle (the notched post at the base's rear edge, which holds them clear of the rear lip's edge) and tie them to it through its window. Wire them to J1 and press `scale_lid` on.
 10. Check the scale (decision 5): zero, then 100 g at the centre of the cup grille and at its west edge, both reading 100 g; a lower reading off-centre means something under the cell touches. Bench results so far, the calibration and stop procedure and its script are in `../pcb/scale/scale_design.md`, "Bench results".
-11. Push `scale_bumper` on the tray's right tower. Slide the tray in until its west brace meets the left bumper, then lower the outer grille between the cheeks until its lugs drop into the rails' notches, then the tower and the inner grille.
+11. Push `scale_bumper` on the tray's right tower. Slide the tray in until its west brace meets the left bumper, then lower the outer grille between the cheeks until its notches drop over the rails' tabs, then the tower and the inner grille.
 
 ### Settled with the owner (2026-11-16)
 

@@ -193,6 +193,22 @@ def _end_wall_cuts(tray):
                 for y0 in (tray.y_rear, tray.y_front - tray.wall)), start=Compound([]))
 
 
+def _fold_relief(tray):
+    """The 45° chamfer along the front wall's top front edge, and the rails'
+    front ends, between the guide faces: the inside of a sheet grille's fold
+    passes over it. The wall's top is cut flat where the chamfer leaves it
+    `fold_relief_land` thick, rather than to a knife edge."""
+    size, overshoot = tray.fold_relief, 0.5
+    land_y = tray.y_front - tray.wall + tray.fold_relief_land
+    land_z = tray.rail_top - size + (tray.y_front - land_y)
+    section = Polygon((tray.y_front - tray.wall - overshoot, tray.rail_top + overshoot),
+                      (tray.y_front + overshoot, tray.rail_top + overshoot),
+                      (tray.y_front + overshoot, tray.rail_top - size - overshoot),
+                      (land_y, land_z),
+                      (tray.y_front - tray.wall - overshoot, land_z), align=None)
+    return _section_prism(section, tray.guide_x0, tray.guide_x1)
+
+
 def _rails(tray, centre_x, envelope):
     """Ledges for the outer grille along the side walls, on a 45° corbel,
     from the front wall back to where the rear slope cuts them. Above each
@@ -323,7 +339,7 @@ def build_tray(layout):
     body += _rails(tray, layout.centre_x, envelope) + _shoulders(tray, layout.centre_x)
     body += _rail_tabs(layout)
     body += _corner_plugs(tray, layout.centre_x) + _cheeks(tray, layout.centre_x)
-    body = body - _under_slope(tray) + _rear_slope(tray)
+    body = body - _under_slope(tray) + _rear_slope(tray) - _fold_relief(tray)
     body += _bumper_braces(tray) + _bumper_tower(tray) + _purge_splitter(tray)
     kerb, window = _window_and_kerb(tray)
     tube, bore = _overflow_tube(tray)

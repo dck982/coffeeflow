@@ -1282,6 +1282,13 @@ def scale_layout():
         underside=20.0,
         rim_top=grille_outer.top,
         rail_top=grille_outer.top - grille_outer.thickness, rail_width=3.0,
+        # A sheet grille's fold is rounded inside: a 45° chamfer of this size
+        # on the front wall's top front edge clears a fold of inside radius up
+        # to 1.7 times it, so no bend tooling lifts the grille off the rails.
+        # Deeper than the wall, it would leave a knife edge: the wall is cut
+        # flat where `fold_relief_land` of it is left, under the grille that
+        # rests on the rails.
+        fold_relief=3.0, fold_relief_land=1.0,
         # The window's kerb is part of the tray and rises above the highest
         # water level, so no joint under water leads to the load cell; its
         # top stands inside the cup grille's drip ring, which overhangs it.

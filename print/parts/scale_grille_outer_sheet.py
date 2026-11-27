@@ -1,7 +1,8 @@
 from nurb import *
 
 from system import (AMIN, CMIN, SCALE_GRILLE_OUTER_CUTOUT_CHAMFER, scale_frame,
-                    scale_grille_outer_cutout, scale_grille_outer_outline,
+                    scale_grille_outer_cutout, scale_grille_outer_edge_notches,
+                    scale_grille_outer_outline,
                     scale_grille_outer_pull_hole, scale_grille_outer_slots, scale_layout)
 
 
@@ -31,8 +32,8 @@ def _folded_sheet(layout, thickness, bend_radius):
 
 
 def _cutters(layout, z0, z1, slot_width, slot_web):
-    """Cup grille cut-out, purge opening, pull hole and drain slots, the same
-    as the printed grille's, through the sheet."""
+    """Cup grille cut-out, purge opening, pull hole, drain slots and edge
+    notches, the same as the printed grille's, through the sheet."""
     grille = layout.grille_outer
     height = z1 - z0
     cx0, cx1, cy0, cy1 = scale_grille_outer_cutout(layout)
@@ -45,7 +46,10 @@ def _cutters(layout, z0, z1, slot_width, slot_web):
     slots = [Pos(x, y, z0) * Rot(0, 0, 90.0 if along_y else 0.0)
              * extrude(SlotOverall(length, slot_width), amount=height)
              for x, y, length, along_y in scale_grille_outer_slots(layout, slot_width, slot_web)]
-    return cutout + purge + pull + Compound(slots)
+    (west_x0, west_x1, ny0, ny1), (east_x0, east_x1, _, _) = scale_grille_outer_edge_notches(layout)
+    notches = (_block(west_x0 - 0.5, west_x1, ny0, ny1, z0, z1)
+               + _block(east_x0, east_x1 + 0.5, ny0, ny1, z0, z1))
+    return cutout + purge + pull + Compound(slots) + notches
 
 
 @part

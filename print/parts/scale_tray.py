@@ -2,7 +2,8 @@ import math
 
 from nurb import *
 
-from system import AMIN, CMIN, faces_by_edge, scale_circle, scale_frame, scale_layout
+from system import (AMIN, CMIN, faces_by_edge, scale_circle, scale_frame, scale_layout,
+                    scale_tray_rail_tabs)
 
 # Thickness of the ledges the outer grille lies on.
 RAIL_THICKNESS = 2.5
@@ -207,15 +208,12 @@ def _rails(tray, centre_x, envelope):
     return _mirrored_pair(side, centre_x) & envelope
 
 
-def _rail_notches(tray):
-    """The notches the outer grille's lugs drop into, one in each rail's
-    ledge from the guide face to past its open edge, so no water stands in
-    them; above the ledge there is only air."""
-    past_edge = 0.5
-    spans = ((tray.guide_x0, tray.guide_x0 + tray.rail_width + past_edge),
-             (tray.guide_x1 - tray.rail_width - past_edge, tray.guide_x1))
-    return sum((_block(x0, x1, tray.notch_y0, tray.notch_y1, tray.notch_bottom, tray.rail_top + past_edge)
-                for x0, x1 in spans), start=Compound([]))
+def _rail_tabs(layout):
+    """A tab on each rail's ledge, against its guide face, that the notch in
+    the outer grille's side edge drops over."""
+    top = layout.tray.rail_top + layout.grille_outer.tab_height
+    return sum((_block(x0, x1, y0, y1, layout.tray.rail_top, top)
+                for x0, x1, y0, y1 in scale_tray_rail_tabs(layout)), start=Compound([]))
 
 
 def _shoulders(tray, centre_x):
@@ -323,7 +321,7 @@ def build_tray(layout):
     cavity = _cavity(tray, layout.plate_width)
     body = envelope - cavity - _end_wall_cuts(tray)
     body += _rails(tray, layout.centre_x, envelope) + _shoulders(tray, layout.centre_x)
-    body -= _rail_notches(tray)
+    body += _rail_tabs(layout)
     body += _corner_plugs(tray, layout.centre_x) + _cheeks(tray, layout.centre_x)
     body = body - _under_slope(tray) + _rear_slope(tray)
     body += _bumper_braces(tray) + _bumper_tower(tray) + _purge_splitter(tray)
@@ -452,20 +450,24 @@ def _flat_in(low, high, value):
     return abs(low - value) < 1e-3 and abs(high - value) < 1e-3
 
 
-def _mating(edge, tray, plate_width, kerb_box):
+def _mating(edge, layout, kerb_box):
     """Edges lying in a face another part bears on or slides along: shoulder
     undersides, the outer faces of the side walls that locate the tray between
     the plate's walls, rail and front wall tops, the inner top edges that
-    guide the outer grille in, the rail notches the grille's lugs seat in,
+    guide the outer grille in, the rail tabs the grille's notches drop over,
     the bumper tower under its cap, and the kerb
     and window."""
+    tray, plate_width = layout.tray, layout.plate_width
+    tab_height = layout.grille_outer.tab_height
     box = edge.bounding_box()
     tower_x0, tower_x1 = _bumper_tower_x(tray)
     if (box.max.Y <= tray.y_rear + 1e-3 and box.max.Z <= tray.bumper_tower_top + 1e-3
             and box.min.X >= tower_x0 - 1e-3 and box.max.X <= tower_x1 + 1e-3):
         return True
-    if (box.min.Y >= tray.notch_y0 - 1e-3 and box.max.Y <= tray.notch_y1 + 1e-3
-            and box.min.Z >= tray.notch_bottom - 1e-3 and box.max.Z <= tray.rail_top + 1e-3):
+    if any(box.min.X >= x0 - 1e-3 and box.max.X <= x1 + 1e-3
+           and box.min.Y >= y0 - 1e-3 and box.max.Y <= y1 + 1e-3
+           and box.min.Z >= tray.rail_top - 1e-3 and box.max.Z <= tray.rail_top + tab_height + 1e-3
+           for x0, x1, y0, y1 in scale_tray_rail_tabs(layout)):
         return True
     if any(_flat_in(box.min.Z, box.max.Z, z) for z in (tray.shoulder_underside, tray.rail_top)):
         return True
@@ -484,17 +486,18 @@ def _mating(edge, tray, plate_width, kerb_box):
             and box.min.Y >= kerb_box.min.Y - 1e-3 and box.max.Y <= kerb_box.max.Y + 1e-3)
 
 
-def _polish_edges(body, tray, plate_width):
+def _polish_edges(body, layout):
     """Straight convex edges that no part bears on, that do not lie in the
     floor's underside (the bed), and whose chamfer prints. Curved edges are
     all mating (window, kerb)."""
+    tray = layout.tray
     kerb_box = scale_circle(_kerb_radius(tray)).bounding_box()
     return [edge for edge, faces in faces_by_edge(body).items()
             if edge.geom_type == GeomType.LINE
             and len(faces) == 2
             and is_convex(edge, faces[0], faces[1])
             and not _flat_in(edge.bounding_box().min.Z, edge.bounding_box().max.Z, tray.underside)
-            and not _mating(edge, tray, plate_width, kerb_box)
+            and not _mating(edge, layout, kerb_box)
             and not _acute(edge, faces)
             and not _chamfer_faces_down_in_print(edge, faces)]
 
@@ -510,5 +513,5 @@ def scale_tray(edge_chamfer=1.0, draft=False):
     _refuse_misfit(layout)
     body = build_tray(layout)
     if not draft:
-        body = polish(body, _polish_edges(body, layout.tray, layout.plate_width), edge_chamfer)
+        body = polish(body, _polish_edges(body, layout), edge_chamfer)
     return scale_frame(body)

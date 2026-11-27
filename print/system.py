@@ -1221,11 +1221,14 @@ def scale_layout():
                                    # to the tray's underside, against the tray's
                                    # front wall: it hides the tray's front.
                                    front_wall_thickness=2.0,
-                                   # A lug under each side edge drops into a notch
-                                   # in the rail: it keeps the grille from being
+                                   # A notch in each side edge, level with the
+                                   # pull hole, drops over a tab standing on the
+                                   # tray's rail: it keeps the grille from being
                                    # pulled toward the user onto the cup grille.
-                                   lug_y=70.0, lug_length=5.0, lug_width=2.0,
-                                   lug_height=1.0, lug_play=0.3)
+                                   # A sheet grille takes it as well as a
+                                   # printed one, which lugs under it did not.
+                                   notch_depth=3.0, notch_length=5.0,
+                                   tab_height=1.0, tab_play=0.3)
     grille_inner_underside = grille_inner.top - grille_inner.thickness
     # Base plane of the grille's seat, under the neck that carries its plate.
     seat_z = grille_inner_underside - grille_inner.seat_neck
@@ -1340,11 +1343,6 @@ def scale_layout():
     )
 
     grille_outer.front_wall_bottom = tray.underside
-    # The notch in each rail that takes the grille's lug, lug_play all round.
-    notch_half_length = grille_outer.lug_length / 2.0 + grille_outer.lug_play
-    tray.notch_y0 = grille_outer.lug_y - notch_half_length
-    tray.notch_y1 = grille_outer.lug_y + notch_half_length
-    tray.notch_bottom = tray.rail_top - grille_outer.lug_height - grille_outer.lug_play
 
     # Catch tray: an L-shaped tub standing loose on the base plate under the
     # drip tray, west and south of the plate's holes, catching the drip
@@ -1483,6 +1481,28 @@ def scale_grille_outer_pull_hole(layout):
     centre_y = (front[2] + front[3]) / 2.0
     half = _SCALE_GRILLE_OUTER_PULL_HOLE / 2.0
     return centre_x - half, centre_x + half, centre_y - half, centre_y + half
+
+
+def scale_grille_outer_edge_notches(layout):
+    """[(x0, x1, y0, y1)] of the notch in each side edge, centred on the pull
+    hole's Y, open at the edge."""
+    grille = layout.grille_outer
+    x0, x1, _, _ = scale_grille_outer_outline(layout)
+    _, _, py0, py1 = scale_grille_outer_pull_hole(layout)
+    y0 = (py0 + py1) / 2.0 - grille.notch_length / 2.0
+    y1 = y0 + grille.notch_length
+    return [(x0, x0 + grille.notch_depth, y0, y1), (x1 - grille.notch_depth, x1, y0, y1)]
+
+
+def scale_tray_rail_tabs(layout):
+    """[(x0, x1, y0, y1)] of the tab on each rail, against its guide face:
+    tab_play short of each notch's ends, and of its bottom with the grille
+    pushed hard against that side."""
+    grille, tray = layout.grille_outer, layout.tray
+    (_, west_bottom, y0, y1), (east_bottom, _, _, _) = scale_grille_outer_edge_notches(layout)
+    reach = grille.play + grille.tab_play
+    y0, y1 = y0 + grille.tab_play, y1 - grille.tab_play
+    return [(tray.guide_x0, west_bottom - reach, y0, y1), (east_bottom + reach, tray.guide_x1, y0, y1)]
 
 
 def _scale_grille_outer_slot_centres(first, last, origin, pitch, slot_width):

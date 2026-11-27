@@ -1,8 +1,9 @@
 from nurb import *
 
 from system import (AMIN, CMIN, SCALE_GRILLE_OUTER_CUTOUT_CHAMFER, scale_flip, scale_frame,
-                    scale_grille_outer_cutout, scale_grille_outer_outline,
-                    scale_grille_outer_pull_hole, scale_grille_outer_slots, scale_layout)
+                    scale_grille_outer_cutout, scale_grille_outer_edge_notches,
+                    scale_grille_outer_outline, scale_grille_outer_pull_hole,
+                    scale_grille_outer_slots, scale_layout)
 
 
 def _block(x0, x1, y0, y1, z0, z1):
@@ -20,18 +21,21 @@ def _plate_with_front_wall(layout):
     return plate + front_wall
 
 
-def _lugs(layout):
-    """A lug under each side edge, flush with it, that drops into the notch
-    in the rail below: its vertical faces stop the grille being pulled toward
-    the user."""
+def _notch_ceiling(grille):
+    return grille.top - grille.thickness + grille.tab_height + grille.tab_play
+
+
+def _edge_notches(layout):
+    """A notch in each side edge, open at the edge and underneath, that
+    drops over the tab on the tray's rail: its ends stop the grille being
+    pulled toward the user. It stops tab_play over the tab, so the top face
+    stays whole and hides the tab."""
     grille = layout.grille_outer
-    x0, x1, _, _ = scale_grille_outer_outline(layout)
     underside = grille.top - grille.thickness
-    y0 = grille.lug_y - grille.lug_length / 2.0
-    y1 = y0 + grille.lug_length
-    bottom = underside - grille.lug_height
-    return (_block(x0, x0 + grille.lug_width, y0, y1, bottom, underside)
-            + _block(x1 - grille.lug_width, x1, y0, y1, bottom, underside))
+    past = 0.5
+    (west_x0, west_x1, y0, y1), (east_x0, east_x1, _, _) = scale_grille_outer_edge_notches(layout)
+    z0, z1 = underside - past, _notch_ceiling(grille)
+    return _block(west_x0 - past, west_x1, y0, y1, z0, z1) + _block(east_x0, east_x1 + past, y0, y1, z0, z1)
 
 
 def _openings(layout):
@@ -82,8 +86,8 @@ def _polish_edges(body, layout):
     none along the front wall's foot, which meets the tray's front wall
     flush,
     none in the front wall's ends, which nest square between the cheeks, and
-    none on its back, against the tray, and none on the lugs, which seat
-    square in the rails' notches."""
+    none on its back, against the tray, and none in the edge notches, whose
+    ends bear square on the rails' tabs."""
     grille = layout.grille_outer
     x0, x1, y0, y1 = scale_grille_outer_outline(layout)
     underside = grille.top - grille.thickness
@@ -98,10 +102,12 @@ def _polish_edges(body, layout):
         on_outline = on_front or (not in_front_wall and (
             abs(box.min.X - x0) < 1e-3 or abs(box.max.X - x1) < 1e-3 or abs(box.min.Y - y0) < 1e-3))
         on_front_wall_end = on_front and (flat_x(x0) or flat_x(x1))
-        on_lug = box.max.Z < underside + 1e-3 and not in_front_wall
+        in_notch = box.max.Z < _notch_ceiling(grille) + 1e-3 and any(
+            box.min.Y > ny0 - 1e-3 and box.max.Y < ny1 + 1e-3
+            for _, _, ny0, ny1 in scale_grille_outer_edge_notches(layout))
         on_rear = abs(box.min.Y - y0) < 1e-3 and abs(box.max.Y - y0) < 1e-3
         end_top = flat_at(grille.top) and (on_front or on_rear)
-        return (edge.geom_type == GeomType.LINE and on_outline and not on_front_wall_end and not on_lug
+        return (edge.geom_type == GeomType.LINE and on_outline and not on_front_wall_end and not in_notch
                 and (end_top or not flat_at(grille.top)) and not flat_at(underside)
                 and not flat_at(grille.front_wall_bottom)
                 and not any(edge.is_same(other) for other in concave))
@@ -121,7 +127,7 @@ def scale_grille_outer(edge_chamfer=1.0, cutout_edge_chamfer=1.0, slot_width=3.0
     slot_web: solid plate left between two drain slots
     """
     layout = scale_layout()
-    body = _plate_with_front_wall(layout) + _lugs(layout) - _openings(layout)
+    body = _plate_with_front_wall(layout) - _edge_notches(layout) - _openings(layout)
     body = _chamfer_cutout_top(body, layout, cutout_edge_chamfer)
     body = body - _slot_cutters(layout, scale_grille_outer_slots(layout, slot_width, slot_web), slot_width)
     if not draft:

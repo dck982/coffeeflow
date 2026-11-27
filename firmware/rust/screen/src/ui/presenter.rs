@@ -192,6 +192,12 @@ fn sync<T: Clone + PartialEq + 'static>(
 fn hex(v: u32) -> Color {
     Color::from_rgb_u8((v >> 16) as u8, (v >> 8) as u8, v as u8)
 }
+/// Build `DESK_WITHOUT_SENSORS=1` : sur le bureau, sans bus CAN, l'écran
+/// « module interne injoignable » ne recouvre plus l'interface et les touches
+/// répondent, pour en parcourir les pages. Le cœur refuse toujours la pompe et
+/// la vanne sans capteurs.
+const DESK_WITHOUT_SENSORS: bool = option_env!("DESK_WITHOUT_SENSORS").is_some();
+
 // États des pastilles du diagnostic, repris tels quels de `tone` par le Slint.
 const DIAG_VALID: i32 = 0;
 const DIAG_WARN: i32 = 1;
@@ -446,7 +452,7 @@ impl Presenter {
         if s.lockout
             || s.flash_active
             || s.provisioning
-            || (!s.sensors_alive && s.screen_uptime_s >= 2)
+            || (!s.sensors_alive && s.screen_uptime_s >= 2 && !DESK_WITHOUT_SENSORS)
         {
             return None;
         }
@@ -748,7 +754,7 @@ impl Presenter {
                 false,
                 true,
             )
-        } else if !s.sensors_alive && s.screen_uptime_s >= 3 {
+        } else if !s.sensors_alive && s.screen_uptime_s >= 3 && !DESK_WITHOUT_SENSORS {
             (
                 "module interne injoignable",
                 "le module interne ne répond plus. les commandes de pompe et de vanne sont coupées"

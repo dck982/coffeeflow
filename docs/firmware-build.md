@@ -70,6 +70,10 @@ Options de build de `screen`, par variables d'environnement :
   au moins) ; il porte les piles des deux cœurs et des tâches radio.
 - `RADIO_EXTRA_TASK_STACK=<octets>` : pile supplémentaire pour les tâches
   créées par les blobs radio.
+- `DESK_WITHOUT_SENSORS=1` : essai sur le bureau, sans bus CAN. L'écran
+  « module interne injoignable » ne recouvre plus l'interface et les touches
+  répondent ; le cœur refuse toujours la pompe et la vanne sans capteurs. Jamais
+  pour une image de production.
 
 Option de build de `sensors` : la feature `no-validate`
 (`cargo build --release --features no-validate`) ignore `CONFIRM_SENSORS_OTA`
@@ -113,12 +117,13 @@ Courant, en exploitation : par OTA, avec `coffeetool`, depuis `firmware/rust`
 ```sh
 coffeetool --ip <ip> flash <image> --target screen     # HTTP, écran
 coffeetool --ip <ip> flash <image> --target sensors    # HTTP, puis CAN à travers l'écran
-coffeetool flash --usb=<port> <image> --target screen  # pont USB↔CAN de l'écran
+coffeetool flash --usb=<port> <image> --target sensors # pont USB↔CAN de l'écran
 ```
 
 `--ip` et `--token` valent aussi `COFFEEFLOW_IP` et `COFFEEFLOW_HTTP_TOKEN`.
 Le signe égal de `--usb=<port>` est obligatoire. Ne pas interrompre le pont ni
-l'alimentation pendant un transfert. Une image `sensors` passe en blocs de 2 ko
+l'alimentation pendant un transfert. L'écran ne se flashe pas par `--usb` :
+`coffeetool` le refuse, seul `sensors` passe par le pont. Une image `sensors` passe en blocs de 2 ko
 acquittés (82 blocs pour 164 Ko) ; la confirmation finale puis le PING/PONG au
 redémarrage valident l'image `PENDING_VERIFY`. L'écran se confirme avec
 `coffeetool confirm` (`POST /firmware/confirm`) dans les cinq minutes ; sans
@@ -131,6 +136,16 @@ l'offset de `ota_0` (`espflash write-bin … 0x120000` sur l'écran), ou par
 `parttool.py`, puis `otatool.py -p <port> switch_ota_partition --name ota_0`.
 Le retour à l'autre slot est `… --name ota_1`. Les images suivantes se
 réécrivent dans le slot inactif par OTA, sans nouvelle bascule.
+
+Essai USB d'une image écran non confirmée, l'image en place restant le
+repli : lire `otadata` (0x10000, 0x2000 octets), écrire l'image dans le slot
+inactif, puis une entrée `otadata` de séquence supérieure, état NEW (0), CRC
+`zlib.crc32(seq, 0xffffffff)`. Le slot visé est `(seq − 1) mod 2` (0 →
+`ota_0`). Chaque `espflash` qui se connecte redémarre la puce à la fin : les
+écritures et lectures se font avec `-a no-reset`, et seul `espflash monitor`
+fait démarrer l'essai. Un second démarrage voit l'entrée en `PENDING_VERIFY`
+et revient à l'image précédente ; sans `coffeetool confirm`, l'essai revient
+aussi de lui-même au bout de cinq minutes.
 
 **C++ archivé.** `idf.py flash` n'est utilisable que pour écrire ou récupérer
 l'image `factory` du C++ ; il réécrit la table de partitions, NVS et/ou
@@ -191,7 +206,7 @@ sens sur le bus CAN. Sous-commandes :
 
 | Commande | Rôle |
 | --- | --- |
-| `flash <image> --target screen\|sensors` | `POST /firmware`, ou `FLASH_CTRL` / `FLASH_DATA` avec `--usb` |
+| `flash <image> --target screen\|sensors` | `POST /firmware`, ou `FLASH_CTRL` / `FLASH_DATA` avec `--usb` (`sensors` seulement) |
 | `confirm` | `POST /firmware/confirm` |
 | `monitor [--out <fichier>]` | décode le flux CAN en direct (WebSocket `/ws`, ou série avec `--usb`), enregistrement JSON Lines optionnel |
 | `send` | envoie un message CAN à la main (`ping`, `pong`, `stop`, `reset`, `set`, `reqstatus`) |

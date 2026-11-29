@@ -238,7 +238,8 @@ impl CellScale {
     /// Poids moyen des [`WEIGHT_WINDOW`] dernières conversions valides, ou
     /// la dernière conversion quand la fenêtre est vide.
     pub fn smoothed_weight_g(&self) -> f32 {
-        self.mean_g(WEIGHT_WINDOW).unwrap_or_else(|| self.weight_g())
+        self.mean_g(WEIGHT_WINDOW)
+            .unwrap_or_else(|| self.weight_g())
     }
 
     /// Moyenne des `n` dernières conversions valides au plus.

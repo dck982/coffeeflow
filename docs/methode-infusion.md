@@ -98,8 +98,8 @@ Toujours avec ces définitions, pour que les entrées restent comparables :
 | --- | --- |
 | Remplissage | durée, volume et pression de sortie de la table par phase |
 | Pression de fin réelle | premier paquet au-dessus du seuil (repère « pression ≥ … ») et passage en pré-infusion ; noter l'écart |
-| Pré-infusion | durée, volume, et ce qui l'a terminée : première goutte (firmware, +0,1 g) ou échéance |
-| Première goutte | repère du rapport (poids ≥ 0,3 g), en temps et en volume depuis le remplissage ; le firmware déclenche plus tôt (+0,1 g) |
+| Pré-infusion | durée, volume, et ce qui l'a terminée : première goutte (firmware, +0,1 g, sur 250 ms de moyenne depuis l'écran 0.5.20) ou échéance |
+| Première goutte | repère du rapport (poids ≥ 0,3 g), en temps et en volume depuis le remplissage ; le firmware déclenche plus tôt (+0,1 g) ; bruit de la cellule lu dans `weight_std_g` depuis l'écran 0.5.20 |
 | Marge de remplissage | volume à la première goutte − volume à la fin du remplissage |
 | Montée | temps de la fin de pré-infusion à 8 bar |
 | Infusion | durée **depuis 8 bar** et débits moyens (tasse en g/s, amont en ml/s) depuis 8 bar ; la durée de la phase « infusion » (fin de pré-infusion → arrêt) est notée à part, c'est celle des tableaux de `chauffe-infusion.md` |

@@ -613,6 +613,13 @@ débit (balance sur 1,5 s et Digmesa, corrigés de la compliance du circuit),
 au centième, `null` sans cible débit, hors infusion ou tant que la fenêtre
 est trop courte. Le schéma reste v3.
 
+Depuis 0.5.20, les vues `calibrated` et `both` ajoutent `weight_mean_g`,
+`weight_std_g` et `weight_conversions` : moyenne, écart-type de population et
+nombre des conversions de la cellule du bac reçues depuis l'échantillon
+précédent (≈ 4 à 40 SPS pour un pas de 100 ms). `weight_g` reste la dernière
+conversion. Avec l'Acaia ou sans balance, `weight_conversions` vaut 0 et les
+deux autres `null`.
+
 `GET` renvoie l'objet ci-dessus : un `curl > config.json` sauvegarde tous les
 profils. Le `POST` reste partiel et tout ou rien. Il s'applique dans cet ordre,
 quel que soit l'ordre des clés du document :
@@ -663,7 +670,12 @@ Les essais de seuil et de puissance de pré-infusion sont suivis dans
 **Pré-infusion.** Elle se termine au temps, ou dès la première goutte
 (+0,1 g depuis le début de la pré-infusion, écran 0.5.18 ; depuis le début
 du remplissage avant : la vibration du remplissage à 100 % décalait la
-cellule du bac de +0,6 g le 26/11 et sautait la pré-infusion). La sortie par pression a été retirée
+cellule du bac de +0,6 g le 26/11 et sautait la pré-infusion). Depuis
+0.5.20, avec la cellule du bac, la référence et la goutte se lisent sur la
+moyenne glissante des 10 dernières conversions (250 ms à 40 SPS) : une
+conversion isolée varie de ±0,1 g au repos, autant que le seuil, et a
+terminé la pré-infusion du 29/11 à 13 h 19 après 2,48 s, 3,3 s avant la
+vraie goutte. Avec l'Acaia, la lecture reste brute. La sortie par pression a été retirée
 (schéma 8) : la pression n'a jamais dépassé 1,26 bar en pré-infusion. Le
 défaut de `preinfusion.pump_pct`, 35 %, est une pause sous le seuil de débit
 de la pompe, vanne ouverte. La rampe part de

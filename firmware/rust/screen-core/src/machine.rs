@@ -106,6 +106,9 @@ impl From<&crate::config::Config> for Config {
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Input {
     pub weight_g: f32,
+    /// Poids lissé pour la fin de pré-infusion sur la goutte : moyenne
+    /// glissante de la cellule. `None` (balance Acaia) lit `weight_g`.
+    pub drop_weight_g: Option<f32>,
     pub scale_present: bool,
     pub pressure_bar: f32,
     pub pressure_valid: bool,
@@ -120,6 +123,12 @@ pub struct Input {
     pub flow_valid: bool,
     /// Volume cumulé du Digmesa, pour le rapport tasse / amont.
     pub volume_ml: f32,
+}
+
+impl Input {
+    fn drop_weight(&self) -> f32 {
+        self.drop_weight_g.unwrap_or(self.weight_g)
+    }
 }
 
 /// Commande de pompe et durée de validité (bail) à envoyer en SET.
@@ -756,7 +765,7 @@ impl Machine {
                 // le 26/11), assez pour finir la pré-infusion aussitôt. Une
                 // goutte tombée pendant le remplissage continue de peser et
                 // la termine dans la foulée.
-                self.preinfusion_start_weight_g = input.weight_g;
+                self.preinfusion_start_weight_g = input.drop_weight();
             }
         }
 
@@ -767,7 +776,7 @@ impl Machine {
                     >= u64::from(self.config.preinfusion_time_s) * 1000;
             }
             if self.preinfusion_scale_armed
-                && input.weight_g - self.preinfusion_start_weight_g >= 0.1
+                && input.drop_weight() - self.preinfusion_start_weight_g >= 0.1
             {
                 done = true;
             }

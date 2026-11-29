@@ -327,6 +327,47 @@ fn a_scale_shift_during_filling_does_not_end_the_preinfusion() {
 }
 
 #[test]
+fn the_preinfusion_reads_the_smoothed_cell_weight() {
+    let mut c = config();
+    c.preinfusion_mode = PreinfusionMode::TIME | PreinfusionMode::WEIGHT;
+    let mut machine = Machine::new();
+    let mut i = input(0.0, true, 0.0);
+    i.drop_weight_g = Some(0.0);
+    assert!(machine.start(1000, &c, &i));
+    assert_eq!(machine.tick(2000, &i).pump_pct, 35);
+    assert_eq!(machine.state(), State::Preinfusion);
+    // Une conversion isolée à +0,15 g, la moyenne à +0,02 g : rien en tasse.
+    i.weight_g = 0.15;
+    i.drop_weight_g = Some(0.02);
+    assert_eq!(machine.tick(2100, &i).pump_pct, 35);
+    assert_eq!(machine.state(), State::Preinfusion);
+    // La moyenne franchit +0,1 g : première goutte.
+    i.weight_g = 0.08;
+    i.drop_weight_g = Some(0.1);
+    machine.tick(2200, &i);
+    assert_eq!(machine.state(), State::Brew);
+}
+
+#[test]
+fn the_preinfusion_reference_is_the_smoothed_weight_at_its_start() {
+    let mut c = config();
+    c.preinfusion_mode = PreinfusionMode::TIME | PreinfusionMode::WEIGHT;
+    let mut machine = Machine::new();
+    let mut i = input(0.0, true, 0.0);
+    i.drop_weight_g = Some(0.0);
+    assert!(machine.start(1000, &c, &i));
+    machine.tick(1100, &i);
+    // Conversion basse au passage en pré-infusion, moyenne au niveau.
+    i.weight_g = -0.1;
+    i.drop_weight_g = Some(0.0);
+    assert_eq!(machine.tick(2000, &i).pump_pct, 35);
+    i.weight_g = 0.05;
+    i.drop_weight_g = Some(0.05);
+    machine.tick(2100, &i);
+    assert_eq!(machine.state(), State::Preinfusion);
+}
+
+#[test]
 fn weight_goal_stops_ahead_of_the_target_by_the_stop_lead() {
     let c = config();
     let mut weighted = Machine::new();

@@ -851,6 +851,9 @@ impl<S: ConfigStore> Core<S> {
                 temperature_c: self.snapshot.enclosure_temperature_c,
                 humidity_pct: self.snapshot.enclosure_humidity_pct,
             });
+            // Le premier échantillon ne porte que les conversions reçues
+            // depuis le début de la capture.
+            self.cell.take_interval();
             let capture = &mut self.hf;
             capture.samples.clear();
             capture.origin = origin;
@@ -999,6 +1002,12 @@ impl<S: ConfigStore> Core<S> {
         if scace::is_valid(s.scace_connected, self.t.scace_received_us, now) {
             flags |= hf_capture::flags::SCACE_VALID;
         }
+        let weight_stats = if self.scale_source(now) == ScaleSource::Cell {
+            self.cell.take_interval()
+        } else {
+            self.cell.take_interval();
+            None
+        };
         let silent = self.t.last_flow_edge_received_us == 0
             || now - self.t.last_flow_edge_received_us > FLOW_SILENCE_MS * 1000;
         let sample = hf_capture::Sample {
@@ -1019,6 +1028,9 @@ impl<S: ConfigStore> Core<S> {
             volume_ml: s.volume_ml - self.hf.volume_ml_reference,
             flow_ml_s: if silent { 0.0 } else { s.flow_ml_s },
             weight_g: s.weight_g,
+            weight_mean_g: weight_stats.map_or(0.0, |w| w.mean_g),
+            weight_std_g: weight_stats.map_or(0.0, |w| w.std_g),
+            weight_conversions: weight_stats.map_or(0, |w| w.conversions.min(255) as u8),
             pump_pct_commanded: self.hf.pump_pct_commanded,
             pump_pct_reported: s.pump_pct,
             pump_rpm: s.pump_rpm,
@@ -1237,6 +1249,11 @@ impl<S: ConfigStore> Core<S> {
         let control_flow = self.control_flow_ml_s(now);
         machine::Input {
             weight_g: self.snapshot.weight_g,
+            drop_weight_g: if self.scale_source(now) == ScaleSource::Cell {
+                self.cell.drop_weight_g()
+            } else {
+                None
+            },
             scale_present: self.scale_present_raw(now),
             pressure_bar: self.snapshot.pressure_bar,
             pressure_valid: pressure_fresh,

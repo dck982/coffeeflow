@@ -817,6 +817,88 @@ fn hf_capture_enclosure_is_null_without_a_fresh_reading() {
 }
 
 #[test]
+fn hf_capture_samples_carry_the_cell_conversions_since_the_previous_one() {
+    use protocol::Message;
+    use protocol::messages::StatusScalePayload;
+    let mut rig = Rig::new();
+    rig.ready();
+    let mut sequence = 0u16;
+    // Deux conversions par pas de 50 ms, à 1 000 et 1 100 comptes.
+    let mut run = |rig: &mut Rig, ms: i64| {
+        for _ in 0..ms / 50 {
+            for raw in [1000, 1100] {
+                sequence = sequence.wrapping_add(1);
+                rig.rx(Message::StatusScale(StatusScalePayload {
+                    raw,
+                    sequence,
+                    flags: StatusScalePayload::FLAG_VALID,
+                }));
+            }
+            rig.advance(50);
+        }
+    };
+    run(&mut rig, 1000);
+    let clock = rig.clock();
+    rig.core.perform_action(
+        clock,
+        &ActionCommand::new(Action::PurgePress),
+        ActionSource::Ui,
+    );
+    run(&mut rig, 1000);
+    let clock = rig.clock();
+    rig.core.perform_action(
+        clock,
+        &ActionCommand::new(Action::PurgeRelease),
+        ActionSource::Ui,
+    );
+    run(&mut rig, 6000);
+    let root = header_of(&rig);
+    let Some(Json::Array(samples)) = root.get("samples") else {
+        panic!("samples");
+    };
+    assert!(samples.len() > 20, "{}", samples.len());
+    let counts_per_g = f64::from(screen_core::scale_cell::DEFAULT_COUNTS_PER_G);
+    let full: Vec<&Json> = samples
+        .iter()
+        .skip(1)
+        .filter(|s| s.get("weight_conversions").and_then(Json::as_f64) == Some(4.0))
+        .collect();
+    assert!(full.len() + 3 >= samples.len(), "{} sur {}", full.len(), samples.len());
+    for s in full {
+        let mean = s.get("weight_mean_g").and_then(Json::as_f64).unwrap();
+        let std = s.get("weight_std_g").and_then(Json::as_f64).unwrap();
+        assert!((mean - 1050.0 / counts_per_g).abs() < 1e-4, "{mean}");
+        assert!((std - 50.0 / counts_per_g).abs() < 1e-4, "{std}");
+    }
+}
+
+#[test]
+fn hf_capture_sample_exports_the_cell_statistics() {
+    use screen_core::hf_capture::{self, Sample, View};
+    let sample = Sample {
+        weight_g: 1.25,
+        weight_mean_g: 1.2,
+        weight_std_g: 0.04,
+        weight_conversions: 4,
+        ..Sample::default()
+    };
+    for view in [View::Calibrated, View::Both] {
+        let text = hf_capture::export_sample(&sample, view, true);
+        let parsed = json::parse(text.as_bytes()).expect("échantillon JSON valide");
+        assert_eq!(parsed.get("weight_mean_g").and_then(Json::as_f64), Some(1.2));
+        assert_eq!(parsed.get("weight_std_g").and_then(Json::as_f64), Some(0.04));
+        assert_eq!(
+            parsed.get("weight_conversions").and_then(Json::as_f64),
+            Some(4.0)
+        );
+        let none = hf_capture::export_sample(&Sample::default(), view, true);
+        let parsed = json::parse(none.as_bytes()).expect("échantillon JSON valide");
+        assert_eq!(parsed.get("weight_mean_g"), Some(&Json::Null));
+        assert_eq!(parsed.get("weight_std_g"), Some(&Json::Null));
+    }
+}
+
+#[test]
 fn hf_capture_sample_exports_the_regulation_and_the_cup_flow() {
     use screen_core::hf_capture::{self, Sample, View};
     use screen_core::machine::Regulation;

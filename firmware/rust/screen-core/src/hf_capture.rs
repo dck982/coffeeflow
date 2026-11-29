@@ -120,6 +120,12 @@ pub struct Sample {
     pub volume_ml: f32,
     pub flow_ml_s: f32,
     pub weight_g: f32,
+    /// Moyenne et écart-type des conversions de la cellule reçues depuis
+    /// l'échantillon précédent (≈ 4 à 40 SPS) ; `weight_conversions` vaut 0
+    /// sans cellule, et les deux autres ne sont alors pas exportés.
+    pub weight_mean_g: f32,
+    pub weight_std_g: f32,
+    pub weight_conversions: u8,
     pub pump_pct_commanded: u8,
     pub pump_pct_reported: u8,
     /// Vitesse de la pompe sur le dernier tour (tachymètre des capteurs).
@@ -158,6 +164,9 @@ impl Default for Sample {
             volume_ml: 0.0,
             flow_ml_s: 0.0,
             weight_g: 0.0,
+            weight_mean_g: 0.0,
+            weight_std_g: 0.0,
+            weight_conversions: 0,
             pump_pct_commanded: 0,
             pump_pct_reported: 0,
             pump_rpm: 0,
@@ -413,6 +422,16 @@ pub fn export_sample(sample: &Sample, view: View, first: bool) -> String {
     };
     let mode = sample.mode.text();
     let regulation = sample.regulation.text();
+    let weight_stats = if sample.weight_conversions == 0 {
+        ",\"weight_mean_g\":null,\"weight_std_g\":null,\"weight_conversions\":0".to_string()
+    } else {
+        format!(
+            ",\"weight_mean_g\":{},\"weight_std_g\":{},\"weight_conversions\":{}",
+            g6(sample.weight_mean_g),
+            g6(sample.weight_std_g),
+            sample.weight_conversions
+        )
+    };
     let cup_flow = if sample.cup_flow_centi_g_s == CUP_FLOW_ABSENT {
         "null".to_string()
     } else {
@@ -445,7 +464,7 @@ pub fn export_sample(sample: &Sample, view: View, first: bool) -> String {
             "{comma}{{\"t_ms\":{},\"pressure_bar\":{},\"xdb401_temperature_c\":{},\
 \"boiler_temperature_c\":{boiler_temperature},\"boiler_temperature_age_ms\":{boiler_age},\
 \"boiler_temperature_valid\":{boiler_valid},\"scace_temperature_c\":{scace_temperature},\
-\"volume_ml\":{},\"flow_ml_s\":{},\"weight_g\":{},\
+\"volume_ml\":{},\"flow_ml_s\":{},\"weight_g\":{}{weight_stats},\
 \"pump_pct_commanded\":{},\"pump_pct_reported\":{},\"pump_rpm\":{},\"pump_displaced_ml\":{},\"heating_power_pct\":{},\"pressure_setpoint_bar\":{},\"regulation\":\"{regulation}\",\"cup_flow_g_s\":{cup_flow},\
 \"heater_on\":{heater_on},\"mode\":\"{mode}\",\"flags\":{}}}",
             sample.t_ms,
@@ -469,7 +488,7 @@ pub fn export_sample(sample: &Sample, view: View, first: bool) -> String {
 \"flow_pulse_count\":{},\"flow_last_edge_age_ms\":{},\
 \"pressure_bar\":{},\"xdb401_temperature_c\":{},\
 \"boiler_temperature_c\":{boiler_temperature},\"scace_temperature_c\":{scace_temperature},\"volume_ml\":{},\
-\"flow_ml_s\":{},\"weight_g\":{},\"pump_pct_commanded\":{},\
+\"flow_ml_s\":{},\"weight_g\":{}{weight_stats},\"pump_pct_commanded\":{},\
 \"pump_pct_reported\":{},\"pump_rpm\":{},\"pump_displaced_ml\":{},\"heating_power_pct\":{},\"pressure_setpoint_bar\":{},\"regulation\":\"{regulation}\",\"cup_flow_g_s\":{cup_flow},\"heater_on\":{heater_on},\
 \"mode\":\"{mode}\",\"flags\":{}}}",
             sample.t_ms,

@@ -20,6 +20,14 @@ pub const TARE_SAMPLES: u32 = 20;
 pub const CALIBRATION_SAMPLES: u32 = 80;
 /// Le NAU7802 convertit sur 24 bits signés.
 const RAW_LIMIT: i32 = 1 << 23;
+/// Fenêtre de la moyenne glissante de la goutte : 250 ms à 40 conversions
+/// par seconde. Une conversion seule varie de ±0,1 g au repos, autant qu'un
+/// seuil de goutte de 0,1 g ; la moyenne de dix en divise l'écart-type par
+/// ≈ 3 si le bruit est indépendant d'une conversion à l'autre.
+pub const DROP_WINDOW: usize = 10;
+/// Borne de l'intervalle de statistiques hors capture, pour que les sommes
+/// ne débordent pas quand personne ne les lit.
+const INTERVAL_LIMIT: u32 = 4096;
 
 /// Les deux valeurs persistées en NVS, hors du blob de configuration : elles
 /// décrivent la cellule montée, pas un réglage de l'utilisateur, et un
@@ -146,6 +154,25 @@ struct Average {
     sum: i64,
 }
 
+/// Statistiques des conversions reçues depuis la dernière lecture, en
+/// écarts au premier brut de l'intervalle pour garder les sommes petites.
+#[derive(Debug, Clone, Copy, Default)]
+struct Interval {
+    base: i32,
+    count: u32,
+    sum: i64,
+    sum_sq: i64,
+}
+
+/// Moyenne, écart-type et nombre des conversions d'un intervalle.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct IntervalStats {
+    pub mean_g: f32,
+    /// Écart-type de population, en grammes.
+    pub std_g: f32,
+    pub conversions: u32,
+}
+
 #[derive(Debug, Clone)]
 pub struct CellScale {
     saved: Calibration,
@@ -154,6 +181,11 @@ pub struct CellScale {
     last_sequence: Option<u16>,
     average: Option<Average>,
     note: CalibrationNote,
+    /// Dernières conversions valides, la plus ancienne écrasée.
+    recent: [i32; DROP_WINDOW],
+    recent_len: usize,
+    recent_next: usize,
+    interval: Interval,
 }
 
 impl CellScale {
@@ -165,6 +197,10 @@ impl CellScale {
             last_sequence: None,
             average: None,
             note: CalibrationNote::Idle,
+            recent: [0; DROP_WINDOW],
+            recent_len: 0,
+            recent_next: 0,
+            interval: Interval::default(),
         }
     }
 
@@ -186,6 +222,61 @@ impl CellScale {
 
     pub fn weight_g(&self) -> f32 {
         (self.raw - self.zero_current) as f32 / self.saved.counts_per_g
+    }
+
+    /// Poids moyen des [`DROP_WINDOW`] dernières conversions valides, ou de
+    /// celles reçues depuis la dernière conversion invalide s'il y en a
+    /// moins ; `None` sans aucune.
+    pub fn drop_weight_g(&self) -> Option<f32> {
+        if self.recent_len == 0 {
+            return None;
+        }
+        let sum: i64 = self.recent[..self.recent_len]
+            .iter()
+            .map(|&raw| i64::from(raw - self.zero_current))
+            .sum();
+        Some(sum as f32 / self.recent_len as f32 / self.saved.counts_per_g)
+    }
+
+    /// Statistiques des conversions valides reçues depuis l'appel précédent,
+    /// puis remise à zéro ; `None` sans aucune.
+    pub fn take_interval(&mut self) -> Option<IntervalStats> {
+        let i = core::mem::take(&mut self.interval);
+        if i.count == 0 {
+            return None;
+        }
+        let n = i.count as f64;
+        let mean = i.sum as f64 / n;
+        let variance = (i.sum_sq as f64 / n - mean * mean).max(0.0);
+        let counts_per_g = f64::from(self.saved.counts_per_g);
+        Some(IntervalStats {
+            mean_g: ((f64::from(i.base - self.zero_current) + mean) / counts_per_g) as f32,
+            std_g: (libm::sqrt(variance) / counts_per_g) as f32,
+            conversions: i.count,
+        })
+    }
+
+    fn record(&mut self, raw: i32) {
+        self.recent[self.recent_next] = raw;
+        self.recent_next = (self.recent_next + 1) % DROP_WINDOW;
+        self.recent_len = (self.recent_len + 1).min(DROP_WINDOW);
+        if self.interval.count >= INTERVAL_LIMIT {
+            self.interval = Interval::default();
+        }
+        if self.interval.count == 0 {
+            self.interval.base = raw;
+        }
+        let d = i64::from(raw - self.interval.base);
+        self.interval.count += 1;
+        self.interval.sum += d;
+        self.interval.sum_sq += d * d;
+    }
+
+    /// Une conversion invalide ou saturée vide la fenêtre : la moyenne ne
+    /// mêle pas des conversions séparées par un trou.
+    fn forget_recent(&mut self) {
+        self.recent_len = 0;
+        self.recent_next = 0;
     }
 
     pub fn measuring(&self) -> bool {
@@ -252,14 +343,17 @@ impl CellScale {
             return None;
         }
         if !valid {
+            self.forget_recent();
             self.cancel_invalid();
             return None;
         }
         self.raw = raw;
         if saturated {
+            self.forget_recent();
             self.cancel_invalid();
             return None;
         }
+        self.record(raw);
         let average = self.average.as_mut()?;
         average.sum += i64::from(raw);
         average.count += 1;

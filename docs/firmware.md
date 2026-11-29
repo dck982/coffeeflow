@@ -616,9 +616,17 @@ est trop courte. Le schéma reste v3.
 Depuis 0.5.20, les vues `calibrated` et `both` ajoutent `weight_mean_g`,
 `weight_std_g` et `weight_conversions` : moyenne, écart-type de population et
 nombre des conversions de la cellule du bac reçues depuis l'échantillon
-précédent (≈ 4 à 40 SPS pour un pas de 100 ms). `weight_g` reste la dernière
-conversion. Avec l'Acaia ou sans balance, `weight_conversions` vaut 0 et les
-deux autres `null`.
+précédent (≈ 4 à 40 SPS pour un pas de 100 ms). Avec l'Acaia ou sans
+balance, `weight_conversions` vaut 0 et les deux autres `null`.
+
+Depuis 0.5.20 aussi, avec la cellule du bac, le poids affiché, celui du
+guide et celui que lit la machine (arrêt sur la cible, débit en tasse de la
+régulation) sont la moyenne des 4 dernières conversions (100 ms à 40 SPS),
+comme `weight_g` de la capture ; avant, la dernière conversion seule. Le
+bruit se divise par ≈ 2 si les conversions sont indépendantes, pour ≈ 38 ms
+de retard, ≈ 0,05 g de plus en tasse à 1,4 g/s. La tare et la calibration
+gardent leurs propres moyennes de 20 et 80 conversions. Choix à revoir sur
+`weight_std_g` des premières captures.
 
 `GET` renvoie l'objet ci-dessus : un `curl > config.json` sauvegarde tous les
 profils. Le `POST` reste partiel et tout ou rien. Il s'applique dans cet ordre,

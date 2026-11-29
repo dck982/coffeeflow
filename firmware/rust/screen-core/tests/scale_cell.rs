@@ -150,7 +150,8 @@ fn tare_on_the_cell_averages_twenty_conversions_without_ble_or_nvs() {
     assert_eq!(s.scale_zero_raw, 50_000);
     assert!(s.weight_g.abs() < 1e-3);
     assert!(b.rig.core.store.scale.is_none(), "la tare ne s'écrit pas");
-    b.feed(1, 50_000 + 1850);
+    // Le poids affiché est la moyenne des quatre dernières conversions.
+    b.feed(4, 50_000 + 1850);
     assert!((b.snapshot().weight_g - 1.0).abs() < 1e-2);
 }
 
@@ -268,6 +269,18 @@ fn a_second_measurement_is_refused_while_one_runs() {
 }
 
 #[test]
+fn the_displayed_cell_weight_is_the_mean_of_the_last_four_conversions() {
+    let mut b = Bench::new();
+    let per_g = DEFAULT_COUNTS_PER_G;
+    b.feed(4, 0);
+    b.feed(2, (2.0 * per_g) as i32);
+    let s = b.snapshot();
+    assert!((s.weight_g - 1.0).abs() < 1e-3, "{}", s.weight_g);
+    b.feed(2, (2.0 * per_g) as i32);
+    assert!((b.snapshot().weight_g - 2.0).abs() < 1e-3);
+}
+
+#[test]
 fn the_core_requests_scale_status_every_25_ms() {
     let mut rig = Rig::new();
     rig.take_outputs();
@@ -343,6 +356,31 @@ mod smoothing {
             feed(&mut c, &mut seq, 300);
         }
         assert!((c.drop_weight_g().unwrap() - 0.3).abs() < 1e-6);
+    }
+
+    #[test]
+    fn the_weight_averages_the_last_four_conversions() {
+        use screen_core::scale_cell::WEIGHT_WINDOW;
+        let mut c = cell();
+        let mut seq = 0;
+        // Sans conversion, la dernière lue (0) tient lieu de poids.
+        assert_eq!(c.smoothed_weight_g(), 0.0);
+        feed(&mut c, &mut seq, 400);
+        assert!((c.smoothed_weight_g() - 0.4).abs() < 1e-6);
+        for raw in [900, 100, 300, 500, 100, 300] {
+            feed(&mut c, &mut seq, raw);
+        }
+        assert_eq!(WEIGHT_WINDOW, 4);
+        // 300, 500, 100, 300 : 0,3 g ; la fenêtre de goutte garde les sept.
+        assert!((c.smoothed_weight_g() - 0.3).abs() < 1e-6);
+        assert!((c.drop_weight_g().unwrap() - 2600.0 / 7.0 / 1000.0).abs() < 1e-6);
+        // Au-delà d'un tour de la fenêtre de goutte, les quatre dernières.
+        for raw in [0, 0, 0, 0, 0, 200, 200, 600, 600] {
+            feed(&mut c, &mut seq, raw);
+        }
+        assert!((c.smoothed_weight_g() - 0.4).abs() < 1e-6);
+        // 300, cinq 0, 200, 200, 600, 600 : 1,9 g sur dix.
+        assert!((c.drop_weight_g().unwrap() - 0.19).abs() < 1e-6);
     }
 
     #[test]

@@ -25,6 +25,10 @@ const RAW_LIMIT: i32 = 1 << 23;
 /// seuil de goutte de 0,1 g ; la moyenne de dix en divise l'écart-type par
 /// ≈ 3 si le bruit est indépendant d'une conversion à l'autre.
 pub const DROP_WINDOW: usize = 10;
+/// Fenêtre du poids affiché et lu par la machine (arrêt, débit en tasse) :
+/// 100 ms, le pas de la capture. Divise le bruit par ≈ 2 pour ≈ 38 ms de
+/// retard, ≈ 0,05 g à 1,4 g/s.
+pub const WEIGHT_WINDOW: usize = 4;
 /// Borne de l'intervalle de statistiques hors capture, pour que les sommes
 /// ne débordent pas quand personne ne les lit.
 const INTERVAL_LIMIT: u32 = 4096;
@@ -228,14 +232,26 @@ impl CellScale {
     /// celles reçues depuis la dernière conversion invalide s'il y en a
     /// moins ; `None` sans aucune.
     pub fn drop_weight_g(&self) -> Option<f32> {
-        if self.recent_len == 0 {
+        self.mean_g(DROP_WINDOW)
+    }
+
+    /// Poids moyen des [`WEIGHT_WINDOW`] dernières conversions valides, ou
+    /// la dernière conversion quand la fenêtre est vide.
+    pub fn smoothed_weight_g(&self) -> f32 {
+        self.mean_g(WEIGHT_WINDOW).unwrap_or_else(|| self.weight_g())
+    }
+
+    /// Moyenne des `n` dernières conversions valides au plus.
+    fn mean_g(&self, n: usize) -> Option<f32> {
+        let n = n.min(self.recent_len);
+        if n == 0 {
             return None;
         }
-        let sum: i64 = self.recent[..self.recent_len]
-            .iter()
-            .map(|&raw| i64::from(raw - self.zero_current))
+        let sum: i64 = (1..=n)
+            .map(|k| self.recent[(self.recent_next + DROP_WINDOW - k) % DROP_WINDOW])
+            .map(|raw| i64::from(raw - self.zero_current))
             .sum();
-        Some(sum as f32 / self.recent_len as f32 / self.saved.counts_per_g)
+        Some(sum as f32 / n as f32 / self.saved.counts_per_g)
     }
 
     /// Statistiques des conversions valides reçues depuis l'appel précédent,

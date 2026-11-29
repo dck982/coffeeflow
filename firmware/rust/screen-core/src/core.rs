@@ -1496,7 +1496,7 @@ impl<S: ConfigStore> Core<S> {
             .cell
             .on_sample(payload.raw, payload.sequence, valid, saturated);
         if valid {
-            let weight_g = self.cell.weight_g();
+            let weight_g = self.cell.smoothed_weight_g();
             self.snapshot.weight_g = weight_g;
             self.guided.on_weight(now, weight_g);
         }

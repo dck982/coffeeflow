@@ -21,8 +21,8 @@ Les fichiers `captures/` sont locaux et ignorés par Git.
 
 Profil actif « single espresso » : **ViCafé neuf** à partir de l'infusion qui suit le 25 novembre à 9 h 07 (Cozy Chocolate du 15 au 25 novembre,
 ViCafé du 29 octobre au 11 novembre), panier LM1 41 mm, **porte-filtre
-sans fond**. Dernière configuration sauvegardée : `configs/261031-154935.json`
-(schéma 13) ; les changements suivants sont lus dans les captures. Le profil
+sans fond**. Dernière configuration sauvegardée : `configs/261129-133741.json`
+(schéma 14) ; les changements suivants sont lus dans les captures. Le profil
 « turbo shot » et ses essais sont dans [turboshot.md](turboshot.md).
 L'historique des réglages avant le 4 novembre est dans
 `git show 7c17133:docs/journal-infusions.md`.
@@ -40,8 +40,8 @@ L'historique des réglages avant le 4 novembre est dans
 | Consigne | **92 °C** | 17 novembre (90 °C du 29 octobre ; 91 °C du 24 octobre ; 92 °C du 13 octobre ; 90 °C avant) |
 | Remplissage | pompe à **100 %**, fin à 0,8 bar (10 s au plus) | 16 novembre, 15 h 02 (70 % du 24 octobre ; 75 % avant) |
 | Pré-infusion | pompe à 50 %, **fin à 6 s, fin sur le poids désactivée** | infusion qui suit le 29/11 à 13 h 19 (fin à 4 s ou au premier poids en tasse depuis le 5 octobre, 7 h 59) |
-| Infusion | pompe jusqu'à 100 %, cible 9 bar, arrêt à **20 g** ou 27 s, pompe arrêtée **1,0 g** avant la cible ; **cible débit vers 1,2 ou 1,3 g/s** à partir de l'infusion qui suit le 27/11 à 14 h 41 (aucune avant, depuis le 24/11 à 14 h 18) | cible depuis le 1er novembre, 13 h 31 ; anticipation depuis le 4 novembre après 9 h 44 (1,5 g du 31 octobre) |
-| Purge | pompe à **80 %**, 10 s au plus | 24 octobre, 10 h 22 |
+| Infusion | pompe jusqu'à 100 %, cible 9 bar, arrêt à **20 g** ou 27 s, pompe arrêtée **0,5 g** avant la cible à partir de l'infusion qui suit le 29/11 à 13 h 19 (1,0 g depuis le 4 novembre après 9 h 44, 1,5 g du 31 octobre) ; **cible débit 1,30 g/s** à partir de l'infusion qui suit le 27/11 à 14 h 41 (aucune avant, depuis le 24/11 à 14 h 18) | cible depuis le 1er novembre, 13 h 31 |
+| Purge | pompe à **100 %**, 15 s au plus (lu dans `configs/261129-133741.json`) | 15 s depuis la configuration du 25/11 ; 100 % et 30 s dans celle du 20/11 ; 80 % et 10 s au plus du 24 octobre, 10 h 22 |
 | Machine | fermée (panneaux posés), filtre ECM Aqua Aroma Crema dans le réservoir ; état final. Remplissage à 70 % : 2,9 à 3,3 ml/s avec la vibratoire, 3,6 ml/s avec la MPB003 | 10 octobre |
 
 Depuis l'écran 0.4.22, la capture (schéma v3) enregistre les versions du
@@ -3313,8 +3313,15 @@ est une piste pour la suite.
 échéance de 4 à 6 s**, pompe à 50 % inchangée. Température inchangée à
 92 °C ; une baisse reste une piste pour plus tard. Le reste ne change pas :
 Philos 28, sortir plus de 7,5 g et ramener à 7,5 g à la cuillère, coupelle
-renversée puis WDT, cible débit 1,30 g/s, cible 20 g, anticipation de
-1,0 g.
+renversée puis WDT, cible débit 1,30 g/s, cible 20 g.
+
+**Anticipation d'arrêt de 1,0 à 0,5 g**, ajoutée par David en appliquant
+les réglages (configuration `configs/261129-133741.json`, qui confirme la
+pré-infusion au temps seul, à 6 s). Deux réglages changent : la
+pré-infusion agit avant la goutte, l'anticipation sur le seul rendement
+(arrêt à 19,5 g, gouttes rapprochées de la pression à l'arrêt). Seul le
+poids en tasse dépend des deux, par la durée de l'infusion qui fixe la
+pression à l'arrêt.
 
 Attendus estimés. Pré-infusion de 6 s à ≈ 1,9 à 2,3 ml/s : **10 à 12 ml**
 (7,6 ml en 4,13 s ce matin), fin vers **1,6 à 2,0 bar** (1,57 bar à
@@ -3324,13 +3331,16 @@ en reste ≈ 6 à 8 ml : goutte à 0,3 g dans l'infusion, plus tôt, vers +2
 de la pré-infusion. La rampe part plus haut : 8 bar vers +3,5 à +4,5 s.
 L'effet d'un meilleur mouillage sur la résistance n'est pas mesuré ;
 dispersion du Philos inchangée : **4,0 à 7,5 bar·s/g**. Cycle allongé de
-≈ 2 s.
+≈ 2 s. Rendement, sur les gouttes mesurées (0,6 à 0,8 g sous 6,5 bar,
+0,9 g à 8,1 bar, ≈ 1,4 g à 8,8 bar) : arrêt à 19,4 à 19,8 g, **tasse de
+20,0 à 20,4 g** si l'arrêt se fait vers 6 bar, jusqu'à ≈ 20,9 g vers
+8,8 bar.
 
 **Prochaine infusion** : ViCafé, Philos 28, 7,5 g après retrait, coupelle
 renversée, pré-infusion de 6 s sans fin sur le poids, cible débit
-1,30 g/s.
+1,30 g/s, anticipation de 0,5 g.
 
-| Point | Attendu (prochaine infusion, écran et sensors 0.5.19, pré-infusion 6 s à 50 % sans fin sur le poids, cible débit 1,30 g/s, plafond 9,0 bar, anticipation 1,0 g, ViCafé, Philos 28) |
+| Point | Attendu (prochaine infusion, écran et sensors 0.5.19, pré-infusion 6 s à 50 % sans fin sur le poids, cible débit 1,30 g/s, plafond 9,0 bar, **anticipation 0,5 g**, ViCafé, Philos 28) |
 | --- | --- |
 | Moulin | chiffre 28 ; grains et poids sortis notés, ramenés à 7,5 g à la cuillère |
 | Préparation | coupelle renversée, puis WDT ; tassage de niveau |
@@ -3344,7 +3354,7 @@ renversée, pré-infusion de 6 s sans fin sur le poids, cible débit
 | Résistance | 4,0 à 7,5 bar·s/g ; perte en cours d'infusion notée (≈ 30 à 35 % les 29/11) |
 | Débit | 1,0 à 1,45 g/s depuis 8 bar ; 1,30 ± 0,1 g/s hors plafond et plancher |
 | Arrêt | pression à l'arrêt, à 0,5 s et remontée notées ; gouttes rapprochées de la pression |
-| Rendement | 18,9 à 19,3 g à l'arrêt ; tasse pesée entre 19,4 et 20,2 g ; cellule à ±0,3 g de la pesée |
+| Rendement | **19,4 à 19,8 g à l'arrêt** ; tasse pesée entre 20,0 et 20,4 g vers 6 bar à l'arrêt (≈ 20,9 g vers 8,8 bar) ; cellule à ±0,3 g de la pesée |
 | Balance | ni accélération avant l'arrêt, ni chute après |
 | Arrivée | 18 g entre 15 et 20 s après le début de l'infusion |
 | Chauffe | tasse entre +0,1 et +4,6 °C ; hausse pendant le remplissage et la pré-infusion notée |

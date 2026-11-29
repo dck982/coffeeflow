@@ -773,5 +773,8 @@ fn flow_control_tracks_a_puck_that_opens() {
     }
     let wanted = resistance * 1.2;
     let setpoint = machine.pressure_setpoint_bar();
-    assert!((setpoint - wanted).abs() < 0.1, "consigne {setpoint}, voulue {wanted}");
+    assert!(
+        (setpoint - wanted).abs() < 0.1,
+        "consigne {setpoint}, voulue {wanted}"
+    );
 }

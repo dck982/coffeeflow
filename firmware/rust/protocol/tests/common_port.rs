@@ -256,8 +256,14 @@ fn status_scale_payload_roundtrip_and_sign() {
     }
     let frame = Message::StatusScale(StatusScalePayload::default()).encode();
     assert_eq!(frame.len, StatusScalePayload::DLC);
-    assert!(matches!(Message::decode(&frame), Ok(Message::StatusScale(_))));
-    assert_eq!(StatusScalePayload::unpack(&[0; 5]), Err(DecodeError::BadLength));
+    assert!(matches!(
+        Message::decode(&frame),
+        Ok(Message::StatusScale(_))
+    ));
+    assert_eq!(
+        StatusScalePayload::unpack(&[0; 5]),
+        Err(DecodeError::BadLength)
+    );
 }
 
 #[test]

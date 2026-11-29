@@ -863,7 +863,12 @@ fn hf_capture_samples_carry_the_cell_conversions_since_the_previous_one() {
         .skip(1)
         .filter(|s| s.get("weight_conversions").and_then(Json::as_f64) == Some(4.0))
         .collect();
-    assert!(full.len() + 3 >= samples.len(), "{} sur {}", full.len(), samples.len());
+    assert!(
+        full.len() + 3 >= samples.len(),
+        "{} sur {}",
+        full.len(),
+        samples.len()
+    );
     for s in full {
         let mean = s.get("weight_mean_g").and_then(Json::as_f64).unwrap();
         let std = s.get("weight_std_g").and_then(Json::as_f64).unwrap();
@@ -885,8 +890,14 @@ fn hf_capture_sample_exports_the_cell_statistics() {
     for view in [View::Calibrated, View::Both] {
         let text = hf_capture::export_sample(&sample, view, true);
         let parsed = json::parse(text.as_bytes()).expect("échantillon JSON valide");
-        assert_eq!(parsed.get("weight_mean_g").and_then(Json::as_f64), Some(1.2));
-        assert_eq!(parsed.get("weight_std_g").and_then(Json::as_f64), Some(0.04));
+        assert_eq!(
+            parsed.get("weight_mean_g").and_then(Json::as_f64),
+            Some(1.2)
+        );
+        assert_eq!(
+            parsed.get("weight_std_g").and_then(Json::as_f64),
+            Some(0.04)
+        );
         assert_eq!(
             parsed.get("weight_conversions").and_then(Json::as_f64),
             Some(4.0)

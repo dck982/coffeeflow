@@ -3529,6 +3529,45 @@ selon la pression à l'arrêt (≈ 1,4 g vers 8,8 bar), tasse de 20,3 à
 21,2 g. Le moulin a été nettoyé avant le café d'aujourd'hui : sa
 rétention peut encore changer sur les doses suivantes.
 
+**Remarque de David.** La pré-infusion plus longue est à surveiller :
+un faible débit contre la galette pendant trop longtemps (remplissage
+puis pré-infusion) pourrait la dégrader avant la montée en pression.
+Une infusion **sans pré-infusion** est à essayer plus tard.
+
+*Durée à faible débit, mesuré sur les six infusions au chiffre 28.*
+Durée du début du remplissage au début de l'infusion et volume admis
+avant la rampe :
+
+| Infusion | Remplissage + pré-infusion | Volume avant la rampe | Résistance |
+| --- | ---: | ---: | ---: |
+| 29/11 13 h 19 | 7,41 + 2,48 = 9,89 s | 46,6 ml | 4,62 bar·s/g |
+| 29/11 10 h 22 | 6,14 + 4,13 = 10,27 s | 40,9 ml | 5,49 bar·s/g |
+| 28/11 8 h 02 | 6,68 + 4,10 = 10,78 s | 44,1 ml | 7,26 bar·s/g |
+| 28/11 14 h 51 | 7,50 + 3,95 = 11,45 s | 49,0 ml | 5,59 bar·s/g |
+| 27/11 14 h 41 | 9,01 + 4,03 = 13,04 s | 57,8 ml | 4,98 bar·s/g |
+| **30/11 7 h 58** | 8,09 + **6,02** = **14,11 s** | 56,2 ml | **3,31 bar·s/g** |
+
+Les deux infusions les plus longues sont parmi les trois moins
+résistantes, ce qui va dans le sens de David. Le 29/11 à 13 h 19 fait
+exception : l'infusion la plus courte, mais 4,62 bar·s/g, avec un
+tassage peut-être pas de niveau. **Le sens de la cause n'est pas
+établi** : le remplissage finit quand la pression atteint 0,8 bar, et
+une galette qui laisse passer l'eau plus facilement y met plus de temps.
+Une longue durée peut donc être la conséquence d'une galette peu
+résistante autant que sa cause. Seule la pré-infusion est imposée ;
+aujourd'hui, elle dure 2 s de plus que les autres pour ≈ 4 ml
+de plus, au moment où la galette est la plus basse.
+
+*Sans pré-infusion, estimé.* Le firmware la saute avec `time` et
+`weight` désactivés, ou `time_s` à 0 : la rampe part à la fin du
+remplissage, vers 0,85 bar, à ≈ 40 à 58 ml. Les 16 à 18 ml de marge
+avant la goutte passent pendant la rampe, à 2 à 4 ml/s : goutte vers
++3 à +4,5 s après le début de l'infusion, cycle plus court de 4 à 6 s.
+L'essai ne retire que la pré-infusion : le remplissage (6 à 9 s à
+≈ 5,5 ml/s, sous 0,9 bar) reste. Pour lire son effet sur la résistance
+malgré la dispersion du Philos, le faire à cran et préparation
+inchangés, sur plus d'une infusion.
+
 **Prochaine infusion** : ViCafé, **Philos 27**, 7,5 g en panier (grains
 et poids sortis notés), coupelle renversée puis WDT, pré-infusion de 6 s
 sans fin sur le poids, cible débit 1,30 g/s, anticipation de 0,5 g.
@@ -3540,7 +3579,7 @@ sans fin sur le poids, cible débit 1,30 g/s, anticipation de 0,5 g.
 | Dose | 7,5 g ; ratio = tasse pesée à la cuisine / dose |
 | Départ | ±0,3 g au début de la capture et jusqu'à l'infusion |
 | Remplissage | fin sur la pression vers 0,9 bar, ≈ 5,4 à 5,7 ml/s |
-| Pré-infusion | 6 s à l'échéance, 10 à 12 ml, fin vers 1,5 à 1,9 bar ; poids ≤ 0,5 g |
+| Pré-infusion | 6 s à l'échéance, 10 à 12 ml, fin vers 1,5 à 1,9 bar ; poids ≤ 0,5 g ; durée remplissage + pré-infusion et volume avant la rampe rapprochés de la résistance |
 | Mouillage | première goutte (0,3 g) entre la fin de la pré-infusion et +3,5 s ; marge notée (16 à 18 ml) |
 | Montée | 8 bar et passage à `flow` vers +4 à +5 s ; pic sous 9,5 bar |
 | Consigne | au plafond si la galette dépasse ≈ 6,9 bar·s/g ; plus bas et temps au plancher notés |

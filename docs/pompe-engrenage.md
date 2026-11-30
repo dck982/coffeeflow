@@ -187,12 +187,21 @@ La fiche ne dit pas si le vert (GND_P) est relié au noir dans la pompe.
 Mesuré hors tension le 5 novembre 2026 : **pas de continuité entre le vert
 et le noir**, ni entre le noir et aucun des six autres fils. La notice SOVOFLO de la famille interdit de relier la référence de consigne à la
 masse puissance : ça détruit l'électronique. Le buck 24 → 5 V n'est pas
-isolé : la masse de combined v2 est le noir.
+isolé : la masse de combined est le noir.
 
 **Règle : jaune, marron, vert et bleu ne touchent jamais une masse ni une
-alimentation de la carte.** Ils ne voient que le côté isolé de deux
-optocoupleurs. Le montage marche donc que le vert soit relié au noir ou non,
-sans avoir à le mesurer avant de commander la carte.
+alimentation de la carte.** Ils ne voient que le côté B d'un isolateur
+numérique, U8 (Chipanalog CA-IS3721CLS), alimenté par le jaune. Le montage
+marche donc que le vert soit relié au noir ou non, sans avoir à le mesurer
+avant de commander la carte.
+
+U8 a deux voies, une dans chaque sens, entrées à trigger de Schmitt et
+sorties push-pull, de 3,0 à 5,5 V de chaque côté. La version « L » sort à
+l'état bas quand son entrée est en l'air ou que le côté d'entrée n'est pas
+alimenté. La CA-IS3721CHS, sur les mêmes pastilles, sort à l'état haut et
+lancerait la pompe sans XIAO : elle ne la remplace jamais. Le brochage n'est
+pas celui de l'ISO7721 de TI. Détails : `pcb/combined/combined_design.md`,
+Gear pump interface.
 
 ### Consigne (marron)
 
@@ -201,82 +210,105 @@ sans avoir à le mesurer avant de commander la carte.
   volt, repris dans [Courbes débit-pression](#courbes-débit-pression).
   **Mesuré : ≈ 1 000 tr/min par volt**, 1 168 tr/min à 1,195 V et
   4 827 tr/min à 4,98 V (voir [Relevés à réception](#relevés-à-réception)).
-- Pas de plafond lié au Digmesa : la consigne va jusqu'à 4,5 V (4 500 tr/min),
-  le maximum retenu pour la pompe (voir [Débitmètre](#débitmètre)).
-  Sur combined, 4,5 V correspond à un rapport cyclique de ≈ 65,5 % : le
-  rapport cyclique plein donne ≈ 4,83 V, soit ≈ 4 800 tr/min. Il reste
-  donc ≈ 7 % de débit disponible sans toucher à la carte, en relevant
-  `PUMP_MAX_RPM` dans le firmware.
-- **Montage sur combined v2 : PWM à travers un optocoupleur EL817C.**
-  - Côté XIAO : la LED est commandée directement par le GPIO, 330 Ω, soit
-    (3,3 − 1,2) / 330 ≈ 6 mA. 100 kΩ du GPIO à la masse.
-  - Côté pompe : le collecteur sur le jaune, l'émetteur rappelé au vert par
-    10 kΩ. LED allumée, l'émetteur monte à ≈ 5 V ; il faut 0,5 mA, pour un
-    gain en courant de l'EL817C de 200 à 400 % à 5 mA.
-  - Filtre : deux cellules 1,5 kΩ / 2,2 µF (coupure 48 Hz) entre l'émetteur
-    et le marron, condensateurs vers le vert. PWM à 1 kHz : l'opto commute
-    en ≈ 18 µs. Ondulation ≈ 5 V × (48 / 1 000)² ≈ 12 mV, soit ≈ 12 tr/min ;
-    temps de réponse ≈ 10 ms. Le LEDC de l'ESP32-S3 s'arrête à 14 bits
-    (pas de 0,006 %), largement assez à 1 kHz.
-  - Impédance de source ≈ 3 kΩ, proche d'un potentiomètre de 10 kΩ à mi-course
-    (2,5 kΩ).
-  - **La consigne n'est pas linéaire en rapport cyclique** (mesuré sur la
-    carte le 11 novembre 2026, PWM à 1 kHz, sans pompe) : 0,1 % donne
-    0,071 V, 1 % donne 1,045 V, 3,09 % donne 1,727 V, 50 % donne 4,55 V et
-    100 % donne 5,09 V. Le condensateur se charge par 1,5 kΩ quand l'opto
-    conduit, mais se décharge par 1,5 + 10 kΩ quand il est bloqué, et l'opto
-    allonge chaque impulsion de 24 à 31 µs dès 20 µs. La courbe reste
-    monotone de 0,07 à 5,09 V, et 0 % donne 0 V. Le firmware interpole dans
-    la table mesurée (`pcb/combined/combined_design.md`, Gear pump
-    interface). La descente prend ≈ 25 ms. La vitesse est relue sur le
-    tachymètre. La prochaine révision de la carte doit rendre la consigne
-    linéaire (même document, Open points).
-- **Consigne à 0 sans commande** : LED éteinte, les 10 kΩ ramènent la
-  consigne au vert. C'est le cas à la mise sous tension, pendant un reset,
-  XIAO absent ou firmware arrêté.
+- Pas de plafond lié au Digmesa : la vitesse va jusqu'à 4 500 tr/min, le
+  maximum retenu pour la pompe (voir [Débitmètre](#débitmètre)). Sur
+  combined, elle demande 4,42 V, soit ≈ 90,9 % de rapport cyclique. Le
+  rapport cyclique plein donne ≈ 4,86 V, soit ≈ 4 960 tr/min : il reste donc
+  ≈ 10 % de débit disponible sans toucher à la carte, en relevant
+  `PUMP_MAX_RPM` et `PUMP_RPM_PER_PCT` ensemble dans le firmware.
+- **Montage sur combined v3 : PWM à travers la voie 1 de U8.**
+  - Côté XIAO : le GPIO1 attaque directement l'entrée, 100 kΩ du GPIO à la
+    masse. Le niveau haut de l'ESP32-S3 (≥ 2,64 V) dépasse le seuil de
+    l'entrée (2,31 V).
+  - Côté pompe : la sortie bascule entre le vert et le jaune par ≈ 50 Ω.
+  - Filtre : deux cellules 2,2 kΩ / 2,2 µF (coupure ≈ 33 Hz, plutôt 40 Hz
+    avec la perte des X5R sous 5 V) entre la sortie et le marron,
+    condensateurs vers le vert. PWM à 1 kHz : ondulation sous 10 mV, soit
+    ≈ 10 tr/min ; temps de réponse ≈ 15 ms. Le LEDC de l'ESP32-S3 s'arrête
+    à 14 bits : un pas de 61 ns, 0,3 mV de consigne.
+  - **La consigne est linéaire en rapport cyclique** : charge et décharge
+    passent par la même résistance, d'où **consigne ≈ 0,976 × rapport
+    cyclique × tension du jaune**. Les 2,4 % perdus viennent des 176 kΩ
+    d'entrée de la pompe contre les 4,4 kΩ du filtre. Avec le jaune à
+    4,98 V, la pleine échelle est à ≈ 4,86 V. L'écart de linéarité restant
+    tient à la différence des résistances de sortie haute et basse : au plus
+    ≈ 23 mV à 50 %.
+  - Impédance de source ≈ 4,4 kΩ, proche d'un potentiomètre de 10 kΩ à
+    mi-course (2,5 kΩ).
+  - **Firmware** : depuis 0.5.12, rapport cyclique = V / 4,86 V, sans table.
+    Depuis 0.5.13, V = (tr/min + 115) / 1 045 : la droite ajustée sur trois
+    purges dans la machine le 23 novembre 2026 (835, 2 409 et 4 594 tr/min
+    pour 0,90, 2,43 et 4,50 V, à moins de 16 tr/min de la droite). Elle
+    couvre toute la chaîne : fil jaune, gain du filtre, pompe. Sous
+    835 tr/min, c'est une extrapolation. La vitesse est relue sur le
+    tachymètre.
+- **Consigne à 0 sans commande** : 3V3 absent, XIAO absent ou en
+  démarrage, firmware arrêté, la sortie de U8 reste à l'état bas et la pompe
+  à l'arrêt. Vérifié le 23 novembre 2026 : à la mise sous tension, consigne
+  à 0, la pompe ne bouge pas. Reste à mesurer, connecteur accessible : le
+  marron à 0 V XIAO retiré ou tenu en reset.
 
 ### Tachymètre (bleu)
 
 - **Sortie active 0–5 V** (push-pull ou rappel interne), rapport cyclique
-  ≈ 50 % : 2,51 V en moyenne au multimètre. Pas de rappel à ajouter.
+  ≈ 50 % : 2,51 V en moyenne au multimètre. Le montage la rappelle quand
+  même au jaune (voir plus bas).
 - **2 impulsions par tour**, mesurées (la famille en annonçait 32) :
   `tr/min = fréquence × 60 / 2`, 17 Hz à 500 tr/min, 120 Hz à
   3 600 tr/min, 167 Hz à 5 000 tr/min.
 - **Vitesse mesurée par la période** entre deux fronts : à basse vitesse, un
   comptage sur une fenêtre courte n'a que quelques impulsions.
-- **Fronts parasites au front opposé** (purge du 13 novembre 2026) : à
-  4 605 tr/min, quelques fronts descendants de plus, 3,26 à 3,32 ms après un
-  vrai front, soit au quart de tour, sur la remontée du signal. Le compte
-  gonflait d'environ 3 %. Le firmware 0.5.1 rejette un front arrivé moins de
-  35 % d'un tour après le précédent ; le tour de référence est le plus court
-  de la mesure et de la vitesse visée.
-- **Montage sur combined v2 : second EL817C.** Sa LED va du jaune au bleu à
-  travers 1,8 kΩ, soit ≈ 2 mA quand le bleu est bas. Ça marche en
-  push-pull comme en collecteur ouvert : à l'état haut, la LED n'a plus de
-  tension. Côté XIAO, le transistor tire vers la masse un GPIO rappelé au
-  3V3 par 4,7 kΩ (0,7 mA). Le signal est inversé ; une interruption
-  GPIO compte et date les fronts descendants.
-- L'EL817C convient jusqu'à ≈ 2,7 kHz : large marge à 167 Hz.
+- **Fronts parasites au front opposé** (purge du 13 novembre 2026, carte
+  v2) : à 4 605 tr/min, quelques fronts descendants de plus, 3,26 à 3,32 ms
+  après un vrai front, soit au quart de tour, sur la remontée du signal. Le
+  compte gonflait d'environ 3 %. Le firmware 0.5.1 rejette un front arrivé
+  moins de 35 % d'un tour après le précédent ; le tour de référence est le
+  plus court de la mesure et de la vitesse visée. Les entrées à trigger de
+  Schmitt de U8 devraient les supprimer ; le filtre reste. Aucun saut de
+  vitesse ni défaut pompe sur les trois purges du 23 novembre.
+- **Montage sur combined v3 : voie 2 de U8.** Le bleu attaque l'entrée,
+  rappelée au jaune par 10 kΩ : une sortie en collecteur ouvert marcherait
+  aussi (0,5 mA quand le bleu est bas). Seuils, jaune à 4,98 V : haut
+  au-dessus de 3,49 V, bas sous 1,49 V, avec hystérésis. La sortie attaque
+  le GPIO3 en push-pull 3,3 V, fronts sous 5 ns, sans rappel. **Le signal
+  suit le bleu, il n'est pas inversé** ; une interruption GPIO compte et
+  date les fronts descendants. Pompe hors tension ou connecteur débranché,
+  le GPIO reste à l'état bas.
+- Reste à voir à l'oscilloscope, connecteur accessible : le bleu contre les
+  seuils de U8.
 - Débit théorique par impulsion : **0,05 ml**, contre 0,42 g par impulsion
   pour le Digmesa.
 
 ### Courant pris au jaune
 
-≈ 0,5 mA pour la consigne et ≈ 2 mA pour le tachymètre : 2,5 mA. Un
-potentiomètre de 10 kΩ en prend déjà 0,5 mA. Le jaune les fournit sans chute
-mesurable (voir [Relevés à réception](#relevés-à-réception)) : la résistance
-de 1,8 kΩ reste telle quelle.
+Le côté B de U8 prend 1,9 mA typique entrées basses, 3,4 mA entrées hautes,
+5,0 mA au plus ; s'y ajoutent jusqu'à 0,5 mA pour le rappel du bleu et
+≈ 0,6 mA pour le filtre à 50 %. Soit 2,5 à 4,3 mA typique, ≈ 6 mA au pire.
+Un potentiomètre de 10 kΩ en prend déjà 0,5 mA. Le jaune ne chute pas de
+façon mesurable jusqu'à 5 mA, le maximum essayé (voir
+[Relevés à réception](#relevés-à-réception)).
 
 ### Sens (blanc)
 
 Non branché, extrémité isolée sous gaine : le sens n'est jamais commandé. Le
 sens par défaut suit la flèche de la tête (mesuré à réception).
 
-### Connecteur sur combined v2
+### Connecteur sur combined (J9)
 
 XH 4 positions : 1 vert (GND_P), 2 marron (SPEED), 3 bleu (TACHO), 4 jaune
 (+5V_P). Rouge et noir vont dans le boîtier de J7, avec les fils de
-l'alimentation (voir [Alimentation](#alimentation)).
+l'alimentation (voir [Alimentation](#alimentation)). Ne pas brancher J9
+pompe sous tension : ses contacts ne s'enfichent pas dans l'ordre, et une
+entrée attaquée côté non alimenté peut rendre les sorties de U8 indéfinies.
+
+### Carte précédente (v2)
+
+Jusqu'au 23 novembre 2026, deux optocoupleurs EL817C : la consigne n'était
+pas linéaire en rapport cyclique (décharge par 11,5 kΩ contre charge par
+1,5 kΩ, impulsions allongées de 24 à 31 µs) et le firmware interpolait dans
+une table mesurée ; le tachymètre était inversé. Le firmware ne gère plus
+cette carte depuis 0.5.12 : la remettre avec 0.5.11. Montage et table :
+`pcb/combined/combined_design.md`, Previous board (v2).
 
 ### Protections internes (notice de la famille)
 
@@ -311,8 +343,8 @@ Relevés du 5 novembre 2026, pompe vide, raccords ouverts.
 | Jaune ↔ vert | 2,78 kΩ : circuits internes, pas de court-circuit |
 
 Le rappel de 176 kΩ ramène un marron en l'air à 0 V, donc à l'arrêt (essai
-ci-dessous). Il charge un peu le filtre de consigne (≈ 3 kΩ) :
-environ 1,7 % de consigne en moins, relue sur le tachymètre.
+ci-dessous). Il charge un peu le filtre de consigne (≈ 4,4 kΩ sur v3) :
+environ 2,4 % de consigne en moins, compris dans la droite du firmware.
 
 **Sous tension, 24 V**
 
@@ -326,7 +358,7 @@ environ 1,7 % de consigne en moins, relue sur le tachymètre.
 | Consommation au secteur, pompe au repos | 1,2 W (prise wattmètre) |
 
 - **Le jaune est une sortie régulée** : pas de chute mesurable à 5 mA, soit
-  une résistance interne sous 2 Ω. Le besoin du montage est de 2,5 mA.
+  une résistance interne sous 2 Ω. Le besoin du montage est de 2,5 à 4,3 mA typique, ≈ 6 mA au pire.
 - **Marron en l'air : 7 mV**, très loin du seuil d'arrêt de la famille
   (≈ 0,2 V) : la pompe reste arrêtée si le connecteur ou le câble lâche,
   alors que son 24 V, pris dans le boîtier de J7, reste présent. Pas de
@@ -371,7 +403,7 @@ Bleu ↔ vert en tension continue, à 2,456 V de consigne : **2,514 V**.
 - Quelques petites bulles au refoulement, aucune dans le tuyau
   d'aspiration : prise d'air probable au filetage d'aspiration, serré à la
   main sans étanchéité. Seuil de démarrage et bas de la plage à mesurer avec
-  combined v2, en essais automatisés, le montage définitif étanche.
+  combined, en essais automatisés, le montage définitif étanche.
 
 ## Alimentation
 
@@ -380,7 +412,7 @@ RAC05-05SK (5 V, 1 A). Chaîne du secteur à la pompe :
 
 ```
 secteur ─ Wago ─ câble VH ─ alimentation 24 V ─ rouge/noir 0,75 mm² ─ J7 ─┬─ embouts doubles : pompe
-                  (fusible T2A)     (bornier)                               └─ combined v2 (buck 5 V) ─ 5 V : écran
+                  (fusible T2A)     (bornier)                               └─ combined v3 (buck 5 V) ─ 5 V : écran
 ```
 
 1. **Pas de carte AC pour l'instant** (décision du 3 novembre 2026). Le
@@ -398,15 +430,15 @@ secteur ─ Wago ─ câble VH ─ alimentation 24 V ─ rouge/noir 0,75 mm² �
    (logement de la RECOM : 21,9 × 27,1 × 33 mm) : nouveau boîtier, voir
    [boitier-ps-24v.md](boitier-ps-24v.md).
 3. **Embouts doubles dans J7** : le 24 V part du bornier de l'alimentation
-   en deux fils 0,75 mm² rouge / noir jusqu'à J7 de combined v2. Dans le
+   en deux fils 0,75 mm² rouge / noir jusqu'à J7 de combined. Dans le
    boîtier HT3.96 de J7, chaque fil est serti avec le fil de même polarité
    de la pompe dans un embout double 2 × 0,75 mm². Les deux Wago 221-423
    prévus pour répartir le 24 V ne sont pas montés. Fil par fil :
    [cablage.md](cablage.md), « 24 V ».
-4. **Combined v2** : la partie dimmer et la détection du passage par zéro
+4. **Combined** (v3 depuis le 23 novembre 2026) : la partie dimmer et la détection du passage par zéro
    disparaissent. La carte reçoit le 24 V sur un HT3.96, porte le buck
    24 → 5 V et renvoie le 5 V de l'écran le long du câble CAN. Elle commande
-   la pompe et lit son tachymètre à travers deux optocoupleurs (voir
+   la pompe et lit son tachymètre à travers l'isolateur U8 (voir
    [Interface électrique](#interface-électrique)). Le buck reçoit moins de
    5 W ; le courant de la pompe passe d'un fil à l'autre dans l'embout de
    J7, sans traverser les pistes de la carte.
@@ -1468,7 +1500,7 @@ connue.
 
 | Point | Méthode |
 | --- | --- |
-| Seuil de démarrage et bas de la plage (< 1,2 V) | essais automatisés avec combined v2, montage étanche |
+| Seuil de démarrage et bas de la plage (< 1,2 V) | essais automatisés avec combined, montage étanche |
 | Courant d'appel au démarrage | shunt ou pince, démarrage à 9 bar |
 | Tension de sortie à vide et à 1,5 A | multimètre aux bornes ; 20 à 29 V pour la pompe |
 | Clapet d'origine | fait le 14 novembre : pièce 10, sur la colonne montante |

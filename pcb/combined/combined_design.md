@@ -22,9 +22,9 @@ CA-IS3721CLS digital isolator (U8) replaces the two EL817C: the setpoint
 becomes duty × yellow voltage, linear, and the tachometer edges become clean
 (see "Gear pump interface"). J13 extends the I2C bus, through two BSS138
 level shifters (Q7, Q8), to a NAU7802 on the scale board, `../scale/` (see
-"Scale bus"). The
-board in service is still v2; "Board in service (v2)" keeps what the
-firmware needs for it.
+"Scale bus"). v3 is
+in service since November 23, 2026; "Previous board (v2)" keeps what the
+firmware needed for v2.
 
 The schematic has three sheets. `combined.kicad_sch` holds the valve
 channel and the pump interface, as below. `combined_controller.kicad_sch`

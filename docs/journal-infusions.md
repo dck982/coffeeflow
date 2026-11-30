@@ -29,11 +29,11 @@ L'historique des réglages avant le 4 novembre est dans
 
 | Réglage | Valeur | Depuis |
 | --- | --- | --- |
-| Firmware | **écran et sensors 0.5.19** le 28/11 à 8 h 02 (pile de l'écran, `DESK_WITHOUT_SENSORS`) ; écran 0.5.18 et sensors 0.5.17 depuis le 27/11 à 10 h 22, sensors laissé en 0.5.17 (0.5.18 corrige surtout la pile de l'écran) (départ du guide sur une balance stable à zéro, goutte de pré-infusion comptée depuis la pré-infusion) ; à 15 h 01 le 26/11, écran 0.5.16 et sensors 0.5.17, l'écran 0.5.17 flashé étant revenu à 0.5.16 | 26 novembre, 14 h 03 pour 0.5.16 (écran 0.5.15 et sensors 0.5.14 le 25 novembre à 14 h 12, écran 0.5.14 le 25 novembre à 9 h 07, 0.5.8 le 17 novembre à 14 h 30 ; écran 0.5.4 et sensors 0.5.3 le 14 novembre, écran 0.4.28 au 11 novembre) |
+| Firmware | **écran et sensors 0.5.20** le 30/11 à 7 h 58 (poids de la cellule moyenné sur ses quatre dernières conversions) ; écran et sensors 0.5.19 le 28/11 à 8 h 02 (pile de l'écran, `DESK_WITHOUT_SENSORS`) ; écran 0.5.18 et sensors 0.5.17 depuis le 27/11 à 10 h 22, sensors laissé en 0.5.17 (0.5.18 corrige surtout la pile de l'écran) (départ du guide sur une balance stable à zéro, goutte de pré-infusion comptée depuis la pré-infusion) ; à 15 h 01 le 26/11, écran 0.5.16 et sensors 0.5.17, l'écran 0.5.17 flashé étant revenu à 0.5.16 | 26 novembre, 14 h 03 pour 0.5.16 (écran 0.5.15 et sensors 0.5.14 le 25 novembre à 14 h 12, écran 0.5.14 le 25 novembre à 9 h 07, 0.5.8 le 17 novembre à 14 h 30 ; écran 0.5.4 et sensors 0.5.3 le 14 novembre, écran 0.4.28 au 11 novembre) |
 | Pompe | **à engrenage MPB003**, validée au goût le 17 novembre, fuite interne ≈ 3,2 ml/s à 9 bar, plateau de 9 bar vers 66 à 71 % pour ≈ 1 ml/s ; Digmesa à 2 490 imp/L. Voir [pompe-engrenage.md](pompe-engrenage.md) | 14 novembre (vibratoire OLAB avant) |
 | Balance | **cellule du bac** (NAU7802, 1 kg), voir [tray-with-scale.md](tray-with-scale.md) ; Acaia Lunar avant | 26 novembre, 14 h 03 |
 | Dose | **7,5 g**, pesée à chaque infusion | 30 octobre ; pesée depuis le 2 novembre |
-| Moulin et mouture | **Mazzer Philos** (single dose), bague au **chiffre 28** depuis le 27/11 à 14 h 41 (27 le 26/11 à 15 h 01 et le 27/11 à 10 h 22, 26 le 26/11 à 14 h 03, 32 par erreur à 14 h 12, 28 le 25/11 à 9 h 07, 30 et 32 avant) ; ViCafé depuis le 25/11 à 14 h 12, Cozy Chocolate avant. Avant : ancien moulin, ≈ deux crans plus serré que le cran ViCafé du 10 novembre le 15, desserré de deux crans ensuite | 18 novembre, 14 h 42 (ancien moulin jusqu'à 8 h 16) |
+| Moulin et mouture | **Mazzer Philos** (single dose), bague au **chiffre 27** à partir de l'infusion qui suit le 30/11 à 7 h 58 (28 depuis le 27/11 à 14 h 41, moulin nettoyé avant le 30/11 ; 27 le 26/11 à 15 h 01 et le 27/11 à 10 h 22, 26 le 26/11 à 14 h 03, 32 par erreur à 14 h 12, 28 le 25/11 à 9 h 07, 30 et 32 avant) ; ViCafé depuis le 25/11 à 14 h 12, Cozy Chocolate avant. Avant : ancien moulin, ≈ deux crans plus serré que le cran ViCafé du 10 novembre le 15, desserré de deux crans ensuite | 18 novembre, 14 h 42 (ancien moulin jusqu'à 8 h 16) |
 | Offset NTC | **−14 °C** (écran 0.4.4), mesuré au panier avec la SCACE ; −10,5 °C avant. Consigne bornée à 95 °C, coupure à 100 °C utilisateur (114 °C sonde) | 10 octobre |
 | Sonde de pression | XDB401 lu sur J10 de la carte sensors avec la calibration de A2, loi de chauffe inchangée | 23 octobre (A2 de l'écran depuis le 7 octobre) |
 | Précharge | 8 s à 90 % | 4 octobre |
@@ -3360,3 +3360,196 @@ renversée, pré-infusion de 6 s sans fin sur le poids, cible débit
 | Chauffe | tasse entre +0,1 et +4,6 °C ; hausse pendant le remplissage et la pré-infusion notée |
 | Mesures | TDS si possible |
 | Tasse | goût au regard des 29/11 (agréable, légèrement acide, un peu d'amertume à 13 h 19) ; galette à la purge notée |
+
+### 30 novembre, 7 h 58 — `261130-080400`
+
+**Contexte.** **Écran et sensors 0.5.20** (poids de la cellule lu comme
+la moyenne de ses quatre dernières conversions), pré-infusion de **6 s à
+50 % sans fin sur le poids**, **anticipation de 0,5 g**, cible débit
+1,30 g/s, plafond de 9,0 bar, consigne 92 °C, remplissage à 100 % fini à
+0,8 bar, cible 20 g. ViCafé, Philos au chiffre 28, sixième café à ce
+chiffre. **Premier café après nettoyage** : backflush de la machine au
+Pulycaff et moulin nettoyé. **7,8 g de grains, 7,5 g dans le panier** :
+le moulin nettoyé a retenu 0,3 g, sans retrait à la cuillère. Coupelle
+renversée puis WDT, comme prévu. Infusion guidée. Pas de pesée de la
+tasse rapportée, pas de TDS. Boîtier de l'écran à 35,1 °C et 32,1 %.
+
+**Observé par David.** **Peu de résistance.** **Goût un peu amer, pas
+d'acidité.** Pour David, le moulin varie d'une dose à l'autre, et
+peut-être le tassage aussi. Le rodage pourrait l'expliquer.
+
+**Routine** : guide ouvert à 89,43 °C ; rinçage de 5,0 s, 27,7 ml,
+30,0 g, pression maximale 0,21 bar. Retour à la consigne en 75,2 s,
+minimum de 85,1 °C ; porte-filtre en place **1 049,2 s** après la
+consigne (1 032,9 s le 29/11 à 13 h 19, 482,6 s à 10 h 22) ; préparation
+de 126,1 s. Tasse de 125,5 g. Balance jamais perdue.
+
+**Hydraulique.**
+
+| Phase | Début | Durée | Volume | Pression |
+| --- | ---: | ---: | ---: | --- |
+| Précharge | 0,00 s | 8,00 s | — | 0,23 → 0,31 bar |
+| Remplissage | 8,00 s | 8,09 s, sur la pression | 45,0 ml (5,56 ml/s) | 0,31 → 0,86 bar |
+| Pré-infusion | 16,10 s | **6,02 s, à l'échéance** | **11,2 ml** (1,87 ml/s) | 0,86 → **1,49 bar** |
+| Infusion | 22,12 s | 14,52 s | 31,3 ml | 1,49 → 5,80 bar (8,15 max) |
+
+- **Départ** : entre −0,05 et +0,04 g de la capture jusqu'à l'infusion.
+  `weight_std_g` monte à 0,17 g pendant la précharge et reste sous 0,09 g
+  pendant la pré-infusion.
+- **Pré-infusion à l'échéance de 6 s**, 11,2 ml, 1,49 bar à la fin
+  (≈ +0,10 bar/s). **Le poids reste à 0 g** (−0,05 à +0,01 g) : pas de
+  goutte pesée avant l'infusion.
+- **Première goutte (0,3 g) à 24,84 s, à 3,04 bar**, 63,1 ml,
+  **+2,72 s** après le début de l'infusion (+3,87 s le 29/11 à 13 h 19).
+  Marge de remplissage : **18,1 ml** (18,0 et 16,1 ml le 29/11).
+- **Montée** : la pompe passe de 50 à 100 % par pas de 5 % entre 22,1 et
+  24,7 s. **8 bar à 27,46 s (+5,34 s)**, 3,6 g en tasse ; pic à
+  **8,15 bar** à 28,09 s.
+- **Régulation** : rampe 4,0 s, pression 1,3 s, débit 3,3 s, **débit au
+  plancher 4,8 s**. Passage au débit à 27,76 s (+5,64 s), à 8,11 bar et
+  4,1 g. **Aucun plateau** : la consigne descend dès le passage au débit,
+  8,6 bar à 28,0 s, 7,3 à 29,2 s, 6,4 à 30,5 s, **6,00 bar à 31,6 s**,
+  puis reste au plancher jusqu'à l'arrêt. La pression mesurée reste à
+  5,68–5,79 bar, sous la consigne.
+- **Résistance de 3,31 bar·s/g** (même valeur ramenée à 7,5 g) de 29,54
+  à 36,45 s, à 5,86 ± 0,26 bar : 1,77 g/s, 1,74 ml/s au Digmesa, pompe à
+  68 à 73 %, 2 926 tr/min, glissement de 3,13 ml/s. **Plus basse des six
+  infusions au chiffre 28** (4,98, 7,26, 5,59, 5,49, 4,62). Au Digmesa,
+  sur les échantillons : ≈ 4,1 bar·s/ml vers 29,9 s (6,54 bar,
+  1,59 ml/s), ≈ 3,1 à 36,4 s (5,79 bar, 1,88 ml/s) : **la galette perd
+  ≈ 25 %** de résistance après 8 bar, en partant déjà plus bas (6,1 →
+  3,9 bar·s/ml le 29/11 à 13 h 19).
+- **Au plancher, le débit dépasse la cible** : 1,6 à 2,0 g/s à
+  `cup_flow_g_s`, Digmesa de 1,46 à 1,88 ml/s.
+- **Depuis 8 bar : 9,18 s, 1,77 g/s** en tasse, 1,71 ml/s en amont.
+- **19,8 g lus à l'arrêt de la pompe** (36,64 s), pour un arrêt demandé à
+  19,5 g : +0,3 g, à ≈ 1,9 g/s. **20,9 g en fin de capture** (20,90 à
+  20,97 g sur la dernière seconde), 21,0 g en poids final au script ;
+  **1,2 g de gouttes** à un arrêt vers 5,8 bar (0,7 à 0,8 g le 29/11 à
+  13 h 19, à 5,9 bar mais 1,41 g/s).
+- **Ratio 2,80** au script (21,0 / 7,5).
+- **Après l'arrêt** : minimum de 5,29 bar à 0,21 s, 5,42 bar à 0,5 s,
+  puis **remontée à 6,99 bar** en fin de capture, encore en hausse, pompe
+  arrêtée.
+- Arrivée en tasse, depuis le début de l'infusion :
+
+  | Infusion | 1 g | 5 g | 10 g | 18 g |
+  | --- | ---: | ---: | ---: | ---: |
+  | **30/11 7 h 58, Philos 28, pré-infusion 6 s, après nettoyage** | 3,6 s | 6,2 s | 9,1 s | **13,6 s** |
+  | 29/11 13 h 19, Philos 28, pré-infusion finie sur le poids à 2,48 s | 4,6 s | 7,7 s | 11,3 s | 17,0 s |
+  | 29/11 10 h 22, Philos 28, pré-infusion 4,13 s | 3,7 s | 7,3 s | 11,0 s | 16,8 s |
+  | 20/11 7 h 47, Philos 32 (north star) | 3,7 s | 7,0 s | 10,8 s | 16,2 s |
+
+**Thermique.** NTC à 92,08 °C au départ, **+1,11 °C pendant le
+remplissage**, +0,07 °C pendant la pré-infusion ; 93,72 °C au début de
+l'infusion, 92,57 à 95,04 °C pompe en marche, 93,33 °C à l'arrêt.
+**Tasse : 94,38 °C, +2,38 °C sur la consigne** (94,37 °C sur 19,8 g à
+`analyze_hf_capture.py`, 93,68 °C pondérée par le volume).
+
+**Lecture.**
+
+- *Résistance, mesuré ; causes non séparées.* 3,31 bar·s/g, −28 % sur le
+  29/11 à 13 h 19. Plusieurs choses changent en même temps, et cette
+  infusion ne les sépare pas : (1) la pré-infusion, de 2,48 à 6,02 s et
+  de 5,6 à 11,2 ml ; (2) le premier café après le nettoyage du moulin, où
+  0,3 g sont restés dans le moulin (la mouture qui sort d'un moulin
+  propre peut différer, hypothèse non testée) ; (3) le backflush, qui
+  nettoie la douchette ; (4) la dispersion du Philos à préparation égale,
+  30 à 43 %, qui suffirait presque à elle seule. L'anticipation de 0,5 g
+  et l'écran 0.5.20 n'agissent pas sur la résistance : le calcul se fait
+  sur le poids gagné en tasse, et la moyenne de quatre conversions ne
+  décale le poids que de quelques centièmes de seconde.
+- *Pré-infusion, mesuré.* 6 s et 11,2 ml, comme estimé. La fin à
+  1,49 bar est un peu plus basse que prévu : une galette moins résistante
+  monte moins vite en pression. Il n'y a pas de goutte avant l'infusion,
+  et la goutte vient 1,15 s plus tôt que le 29/11 à 13 h 19.
+- *Montée, mesuré.* 8 bar à +5,34 s malgré une rampe partie de 1,49 bar.
+  La galette passe 3,6 g avant 8 bar (2,3 g le 29/11 à 13 h 19) : avec
+  une résistance basse, la pompe à 100 % met plus longtemps à monter la
+  pression.
+- *Régulation, mesuré.* La consigne ne tient jamais 9 bar. Elle descend
+  au plancher en 3,8 s ; les 4,8 s suivantes, la galette s'ouvre encore,
+  et le débit monte jusqu'à ≈ 1,9 g/s, bien au-dessus de la cible. Sous
+  ≈ 4,5 bar·s/g, le plancher de 6 bar ne permet pas de tenir 1,30 g/s.
+- *Gouttes, estimé.* 1,2 g, contre 0,7 à 0,8 g à une pression d'arrêt
+  voisine : la différence suit le débit à l'arrêt (≈ 1,9 contre
+  1,4 g/s), ce qui reste dans le filet après l'arrêt. L'anticipation de
+  0,5 g ne compense pas un débit aussi élevé. Avec un débit proche de
+  1,3 g/s, les gouttes reviendraient vers 0,7 à 0,9 g.
+- *Chauffe, mesuré.* +2,38 °C après 1 049 s sur le groupe ; +2,68 °C le
+  29/11 à 13 h 19 après 1 033 s, +0,43 °C le matin après 483 s. Ces trois
+  points vont dans le même sens : plus le porte-filtre attend longtemps
+  sur le groupe, plus la tasse est chaude. Ils ne suffisent pas à l'établir.
+- *Goût, observé.* Un peu amer, sans acidité. Une galette aussi rapide
+  devrait plutôt tirer vers l'acide. Plusieurs causes possibles, non
+  séparées : la tasse à +2,38 °C, la fin au plancher à un débit
+  au-dessus de la cible, avec une galette qui s'ouvre (passages
+  préférentiels sans channelling visible), le ratio de 2,80 au lieu de
+  2,65, ou un reste de détergent après le backflush (hypothèse non
+  testée).
+- *Pression après l'arrêt, mesuré.* Neuvième remontée de suite.
+
+Bilan de cette infusion par rapport à l'attendu du 29/11 à 13 h 19 :
+
+| Point | Attendu | Mesuré |
+| --- | --- | --- |
+| Moulin | chiffre 28 ; grains et poids sortis notés, ramenés à 7,5 g | 28 ; 7,8 g de grains, 7,5 g sortis (rétention du moulin nettoyé), sans retrait |
+| Préparation | coupelle renversée, puis WDT ; tassage de niveau | inchangée ; tassage à vérifier selon David |
+| Dose | 7,5 g ; ratio = tasse pesée / dose | 7,5 g ; ratio 2,80 au script, pas de pesée rapportée |
+| Départ | ±0,3 g | −0,05 à +0,04 g : atteint |
+| Remplissage | fin sur la pression vers 0,9 bar, ≈ 5,4 à 5,7 ml/s | 0,86 bar, 5,56 ml/s : atteint |
+| Pré-infusion | 6 s, 10 à 12 ml, fin vers 1,6 à 2,0 bar ; poids ≤ 0,5 g | 6,02 s, 11,2 ml : atteint ; **1,49 bar** : un peu sous l'attendu ; 0 g : atteint |
+| Mouillage | goutte entre la fin de pré-infusion et +3,5 s ; marge notée | +2,72 s : atteint ; marge de 18,1 ml |
+| Montée | 8 bar vers +3,5 à +4,5 s ; pic sous 9,5 bar | **+5,34 s** : non atteint ; 8,15 bar : atteint |
+| Consigne | au plafond au-dessus de ≈ 6,9 bar·s/g ; plancher noté | jamais au plafond ; **plancher à 31,6 s, 4,8 s** |
+| Résistance | 4,0 à 7,5 bar·s/g ; perte notée | **3,31 bar·s/g** : non atteint ; perte de ≈ 25 % |
+| Débit | 1,0 à 1,45 g/s depuis 8 bar ; 1,30 ± 0,1 hors plafond et plancher | **1,77 g/s** : non atteint ; 1,5 à 2,1 g/s pendant les 3,3 s au débit |
+| Arrêt | pression à l'arrêt, à 0,5 s, remontée ; gouttes | 5,80 bar ; 5,42 bar à 0,5 s ; remontée à 6,99 bar ; 1,2 g |
+| Rendement | 19,4 à 19,8 g à l'arrêt ; tasse 20,0 à 20,4 g vers 6 bar | 19,8 g : atteint ; **20,9 g en fin de capture** : non atteint (gouttes) |
+| Balance | ni accélération avant l'arrêt, ni chute après | aucune |
+| Arrivée | 18 g entre 15 et 20 s | **13,6 s** : non atteint |
+| Chauffe | tasse entre +0,1 et +4,6 °C ; hausses notées | +2,38 °C : atteint ; +1,11 °C au remplissage, +0,07 °C en pré-infusion |
+| Mesures | TDS si possible | pas de TDS |
+| Tasse | goût au regard des 29/11 ; galette à la purge | **un peu amer, pas d'acidité** ; peu de résistance |
+
+**Décision** (David). **Philos au chiffre 27.** Le reste ne change pas :
+pré-infusion de 6 s sans fin sur le poids, cible débit 1,30 g/s,
+anticipation de 0,5 g, 7,5 g, coupelle renversée puis WDT, cible 20 g,
+92 °C.
+
+Attendus estimés. Au chiffre 27, avant les préparations actuelles :
+7,26 bar·s/g le 26/11 à 15 h 01, 9,72 le 27/11 à 10 h 22 ; au 28, de
+3,31 à 7,26. Le pas de 28 à 27 vaut ≈ +65 % sur les moyennes (8,5 contre 5,2 bar·s/g), avec une
+dispersion du même ordre : **4,5 à 9 bar·s/g**. Au-dessus de
+≈ 6,9 bar·s/g, la consigne reste au plafond de 9 bar et le débit sous
+1,30 g/s ; en dessous, elle descend sans forcément atteindre le
+plancher. Une galette plus résistante monte plus vite : 8 bar vers +4 à
++5 s, pré-infusion finie vers 1,5 à 1,9 bar. Gouttes de 0,8 à 1,4 g
+selon la pression à l'arrêt (≈ 1,4 g vers 8,8 bar), tasse de 20,3 à
+21,2 g. Le moulin a été nettoyé avant le café d'aujourd'hui : sa
+rétention peut encore changer sur les doses suivantes.
+
+**Prochaine infusion** : ViCafé, **Philos 27**, 7,5 g en panier (grains
+et poids sortis notés), coupelle renversée puis WDT, pré-infusion de 6 s
+sans fin sur le poids, cible débit 1,30 g/s, anticipation de 0,5 g.
+
+| Point | Attendu (prochaine infusion, écran et sensors 0.5.20, pré-infusion 6 s à 50 % sans fin sur le poids, cible débit 1,30 g/s, plafond 9,0 bar, anticipation 0,5 g, ViCafé, **Philos 27**) |
+| --- | --- |
+| Moulin | chiffre 27 ; grains et poids sortis notés (rétention après nettoyage) ; ramenés à 7,5 g |
+| Préparation | coupelle renversée, puis WDT ; tassage de niveau |
+| Dose | 7,5 g ; ratio = tasse pesée à la cuisine / dose |
+| Départ | ±0,3 g au début de la capture et jusqu'à l'infusion |
+| Remplissage | fin sur la pression vers 0,9 bar, ≈ 5,4 à 5,7 ml/s |
+| Pré-infusion | 6 s à l'échéance, 10 à 12 ml, fin vers 1,5 à 1,9 bar ; poids ≤ 0,5 g |
+| Mouillage | première goutte (0,3 g) entre la fin de la pré-infusion et +3,5 s ; marge notée (16 à 18 ml) |
+| Montée | 8 bar et passage à `flow` vers +4 à +5 s ; pic sous 9,5 bar |
+| Consigne | au plafond si la galette dépasse ≈ 6,9 bar·s/g ; plus bas et temps au plancher notés |
+| Résistance | **4,5 à 9 bar·s/g** ; perte en cours d'infusion notée (25 à 35 % au chiffre 28) |
+| Débit | 1,0 à 1,45 g/s depuis 8 bar ; 1,30 ± 0,1 g/s hors plafond et plancher |
+| Arrêt | pression à l'arrêt, à 0,5 s et remontée notées ; gouttes rapprochées de la pression et du débit à l'arrêt |
+| Rendement | 19,5 à 19,8 g à l'arrêt ; tasse de 20,3 à 21,2 g selon la pression à l'arrêt ; cellule à ±0,3 g de la pesée |
+| Balance | ni accélération avant l'arrêt, ni chute après |
+| Arrivée | 18 g entre 15 et 20 s après le début de l'infusion |
+| Chauffe | tasse entre +0,1 et +4,6 °C ; durée sur le groupe rapprochée de l'écart en tasse |
+| Mesures | TDS si possible |
+| Tasse | goût au regard du 30/11 (un peu amer, pas d'acidité) et des 29/11 (légèrement acide) |

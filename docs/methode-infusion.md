@@ -143,11 +143,9 @@ Règles :
   une ligne « Correction du <date> » ;
 - ne modifier ni le firmware ni les réglages : les décisions viennent de
   David ;
-- une entrée de plus de 7 jours sort des entrées : on la résume dans
-  le [chemin de recherche](journal-infusions.md#chemin-de-recherche), et on donne le commit
-  qui garde son détail ;
-- reporter la moyenne en tasse et la capture dans les tableaux « Écart au
-  critère » et « Captures de référence » de
-  [chauffe-infusion.md](chauffe-infusion.md) ; changer
-  [firmware.md](firmware.md) seulement si un défaut ou une règle de fin de
-  phase change.
+- les entrées de plus de 7 jours restent en place jusqu'à ce qu'il y en
+  ait plus de 8 ; elles sortent alors toutes ensemble : on les résume dans
+  le [chemin de recherche](journal-infusions.md#chemin-de-recherche), et
+  on donne le commit qui garde leur détail ;
+- changer [firmware.md](firmware.md) seulement si un défaut ou une règle
+  de fin de phase change.

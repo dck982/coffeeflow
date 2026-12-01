@@ -21,8 +21,8 @@ Les fichiers `captures/` sont locaux et ignorés par Git.
 
 Profil actif « single espresso » : **ViCafé neuf** à partir de l'infusion qui suit le 25 novembre à 9 h 07 (Cozy Chocolate du 15 au 25 novembre,
 ViCafé du 29 octobre au 11 novembre), panier LM1 41 mm, **porte-filtre
-sans fond**. Dernière configuration sauvegardée : `configs/261129-133741.json`
-(schéma 14) ; les changements suivants sont lus dans les captures. Le profil
+sans fond**. Dernière configuration sauvegardée : `configs/261201-102721.json`
+(schéma 14 ; `configs/261129-133741.json` avant) ; les changements suivants sont lus dans les captures. Le profil
 « turbo shot » et ses essais sont dans [turboshot.md](turboshot.md).
 L'historique des réglages avant le 4 novembre est dans
 `git show 7c17133:docs/journal-infusions.md`.
@@ -40,7 +40,7 @@ L'historique des réglages avant le 4 novembre est dans
 | Consigne | **90 °C** à partir de l'infusion qui suit le 30/11 à 14 h 04 | 30 novembre (92 °C du 17 novembre ; 90 °C du 29 octobre ; 91 °C du 24 octobre ; 92 °C du 13 octobre ; 90 °C avant) |
 | Remplissage | pompe à **100 %**, fin à 0,8 bar (10 s au plus) | 16 novembre, 15 h 02 (70 % du 24 octobre ; 75 % avant) |
 | Pré-infusion | pompe à 50 %, **fin à 6 s, fin sur le poids désactivée** | infusion qui suit le 29/11 à 13 h 19 (fin à 4 s ou au premier poids en tasse depuis le 5 octobre, 7 h 59) |
-| Infusion | pompe jusqu'à 100 %, cible 9 bar, arrêt à **20 g** ou 27 s, pompe arrêtée **0,5 g** avant la cible à partir de l'infusion qui suit le 29/11 à 13 h 19 (1,0 g depuis le 4 novembre après 9 h 44, 1,5 g du 31 octobre) ; **cible débit 1,30 g/s** à partir de l'infusion qui suit le 27/11 à 14 h 41 (aucune avant, depuis le 24/11 à 14 h 18) | cible depuis le 1er novembre, 13 h 31 |
+| Infusion | pompe jusqu'à 100 %, cible 9 bar, arrêt à **20 g** ou 27 s, pompe arrêtée **0,5 g** avant la cible à partir de l'infusion qui suit le 29/11 à 13 h 19 (1,0 g depuis le 4 novembre après 9 h 44, 1,5 g du 31 octobre) ; **sans cible débit** à partir de l'infusion qui suit le 01/12 à 9 h 38 (1,30 g/s depuis l'infusion qui suit le 27/11 à 14 h 41 ; aucune du 24/11 à 14 h 18 au 27/11 à 14 h 41) | cible depuis le 1er novembre, 13 h 31 |
 | Purge | pompe à **100 %**, 15 s au plus (lu dans `configs/261129-133741.json`) | 15 s depuis la configuration du 25/11 ; 100 % et 30 s dans celle du 20/11 ; 80 % et 10 s au plus du 24 octobre, 10 h 22 |
 | Machine | fermée (panneaux posés), filtre ECM Aqua Aroma Crema dans le réservoir ; état final. Remplissage à 70 % : 2,9 à 3,3 ml/s avec la vibratoire, 3,6 ml/s avec la MPB003 | 10 octobre |
 

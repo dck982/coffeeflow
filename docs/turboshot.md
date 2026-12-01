@@ -174,7 +174,10 @@ précharge, chauffe coupée pendant l'écoulement). Voir l'entrée du
 
 ## Sur CoffeeFlow
 
-### Ce que la machine impose
+### Ce que la machine imposait avec la pompe vibratoire
+
+Essais du 26 octobre au 3 novembre, pompe vibratoire OLAB ; la pompe à
+engrenage la remplace depuis le 14 novembre (section suivante).
 
 - **Débit libre de 5,68 g/s à 100 %** ([purge_sans_resistance.html](purge_sans_resistance.html)),
   sous les 7 g/s de la règle de Hedrick : viser **11 à 14 s** d'écoulement.
@@ -201,6 +204,41 @@ précharge, chauffe coupée pendant l'écoulement). Voir l'entrée du
   goutte entre 26 et 32 ml (≈ 27 ml avec 8 g en LM1 41 mm). Ces 9 à 12 s
   de mouillage à basse pression avant la première goutte n'existent pas
   dans les recettes publiées, qui partent sans pré-infusion.
+
+### Avec la pompe à engrenage
+
+Aucun turbo shot n'a encore été tiré avec la pompe à engrenage. Ce
+qu'elle change, estimé :
+
+- **Le débit devient la consigne.** Sur une galette de turbo (0,4 à
+  1,6 bar·s/g), la pression n'atteint presque jamais le plafond : une
+  consigne de pression ne règle rien, et avec la pompe vibratoire c'était
+  la pompe qui fixait le débit (≈ 4,9 g/s à 100 %, 3,8 g/s à 70 %). Pour
+  changer la durée, il fallait ouvrir le moulin, et les moutures grosses
+  ont donné le goût de carton du 4 novembre. Avec `brew.target_flow_g_s`,
+  le débit se règle à mouture fixe ; c'est ce que demandait la reprise
+  (« régler le débit par la pompe plutôt qu'en ouvrant le moulin »).
+- **L'érosion est compensée.** À mouture grosse, la galette perdait 16 %
+  de résistance pendant le shot (26/10 à 16 h 32) ; à débit tenu, la
+  pression baisse au lieu que le débit monte.
+- **Le « blooming turbo »** (≈ 3 s à plein débit, fermeture jusqu'à
+  ≈ 2 bar, puis ≈ 5 ml/s) est un profil de débit : remplissage, pause,
+  puis cible débit.
+- **Le firmware borne la cible à 3,0 g/s** (schéma 14). Un turbo demande
+  4,5 à 5 g/s, une « soupe » 5 à 10 g/s : la borne est à relever, et la
+  régulation (fenêtre de balance de 1,5 s, Digmesa) à vérifier à ces
+  débits.
+- **La MPB003 n'y suffit pas.** Elle livre ≈ 4 à 4,5 ml/s entre 2 et
+  6 bar (estimé), moins que la pompe vibratoire. La MPB015 en livre ≈ 18
+  à 20 ml/s, et elle remplirait le circuit en 2 à 3 s au lieu de 6 à 8 s,
+  ce qui raccourcit le mouillage d'≈ 10 s avant la goutte, absent des
+  recettes publiées. Comparaison complète dans
+  [pompe-engrenage.md](pompe-engrenage.md#choix-selon-les-usages).
+
+Le contrôle du débit, inutile sur l'espresso au café foncé
+([flowcontrol.md](flowcontrol.md#bilan-en-service-jusquau-1er-décembre-2026)),
+est donc au cœur du turbo : c'est le seul usage où il fixe la recette
+elle-même.
 
 ## Essais
 

@@ -1496,6 +1496,60 @@ connue.
   2 000 tr/min, ≈ 6 A à 4 000 tr/min et 8 bar, au-delà des 4 A de
   l'alimentation.
 
+## Choix selon les usages
+
+La MPB010 et la MPB015 sont reçues le 1er décembre 2026 ; une seule reste
+dans la machine. Les besoins viennent de trois usages :
+[flowcontrol.md](flowcontrol.md) pour l'espresso et le contrôle du débit,
+[turboshot.md](turboshot.md#avec-la-pompe-à-engrenage) pour les turbo
+shots. Valeurs de la MPB003 mesurées sur l'exemplaire en service ; celles
+de la MPB010 et de la MPB015 lues sur leurs courbes, **à vérifier au banc**.
+
+| Usage | Besoin | MPB003 (exemplaire) | MPB010 | MPB015 |
+| --- | --- | --- | --- | --- |
+| Espresso à pression | 0,85 à 1,75 ml/s à 9 bar | 2 500 à 2 900 tr/min au plateau | ≈ 3 000 tr/min pour 2 ml/s | **≈ 1 350 à 1 550 tr/min** |
+| Débit maximal, 2 à 6 bar | turbo 4,5 à 5 g/s ; « soupe » 5 à 10 g/s | **≈ 4 à 4,5 ml/s** (estimé : 3,86 ml/s à 10 bar, 5,5 ml/s sous 0,9 bar, fuite plafonnée à ≈ 3 ml/s dès 3 bar) | ≈ 16 ml/s à 3 bar, 9,8 à 9 bar | **≈ 20 ml/s à 3 bar**, 18 à 9 bar (4 000 tr/min) |
+| Remplissage | 34 à 45 ml de circuit avant la galette | 5,5 ml/s, 6 à 8 s | — | 15 à 20 ml/s possibles, 2 à 3 s |
+| Débit bas sous 1 bar | pré-infusion lente (café clair), purge lente chauffée à 1–2 ml/s | **oui**, ≈ 0,3 à 0,5 ml/s à 500 tr/min (estimé) | non : ≈ 2,3 ml/s au plus bas | non : ≈ 2,2 ml/s à 500 tr/min sous 1 bar (à mesurer) ; moins si la pression monte, la fuite faisant dérivation |
+| Pas de commande (1 % = 45 tr/min) | finesse du débit dans la galette | 0,075 ml/s, tout dans la galette | 0,21 ml/s, ≈ 0,02 ml/s dans la galette à 9 bar | 0,27 ml/s, **≈ 0,04 ml/s** dans la galette à 9 bar |
+| Bruit | — | crie à 4 500 tr/min au remplissage | vitesse haute sous pression | vitesse basse sous pression ; haute en turbo |
+| Recirculation dans l'eau à 9 bar | — | ≈ 3 W | ≈ 10 W | ≈ 6 W |
+| Encombrement | ≈ 25 mm libres devant la MPB003 | 81 mm | 100 mm, ≈ 6 mm libres | 101 mm, ≈ 5 mm libres |
+
+- **Pas de commande et fuite.** La consigne part en pour cent entiers
+  (`SET.pump_pct`, u8). Un pas déplace 0,075 ml/s sur la MPB003, 0,27 ml/s
+  sur la MPB015. Mais à jeux fixes, la fuite croît avec la pression et
+  absorbe une partie du pas : en régime établi, le débit dans la galette
+  change de pas × (1/R) / (1/R + k), avec R la résistance de la galette en
+  bar·s/ml et k la pente de fuite (≈ 0,8 ml/s par bar pour la MPB015,
+  ≈ 1,3 pour la MPB010, ≈ 0 pour le sabot plaqué de la MPB003). Sur une
+  galette à 7 bar·s/ml, ≈ 0,04 ml/s par pas pour la MPB015 : plus fin que
+  la MPB003 (estimé). Le gain de la boucle de pression change d'autant :
+  les gains du PI sont à refaire.
+- **Turbo.** La MPB003 livre moins que la pompe vibratoire qu'elle
+  remplace (≈ 4,4 à 4,9 g/s à 2 à 5 bar) : un turbo à 4,5 à 5 g/s est
+  hors de portée, la « soupe » aussi. Le rapport cyclique plein
+  (≈ 4 960 tr/min, voir [firmware.md](firmware.md)) ajouterait ≈ 10 %,
+  au-delà de la vitesse annoncée.
+- **Purge lente chauffée** : seule la MPB003 descend sous ≈ 2 ml/s à
+  0 bar. La purge en service est à 100 % : la purge lente n'est pas
+  utilisée aujourd'hui.
+- **Remplissage rapide** : il raccourcit le mouillage avant la goutte,
+  qui éloignait les turbo shots de leurs recettes ; un débit de 15 à
+  20 ml/s sur la galette peut aussi la creuser sans puck screen (non
+  testé).
+
+Lecture, sans décision :
+
+- **MPB003** : l'espresso tel qu'il est aujourd'hui, la purge lente et la
+  pré-infusion lente sous 1 bar ; pas de turbo shot à 4,5 g/s.
+- **MPB015** : l'espresso à vitesse basse, donc plus silencieux au
+  plateau, les turbo shots et la « soupe », un remplissage rapide ; pas
+  de débit sous ≈ 2 ml/s à basse pression ; PI à refaire, table de fuite
+  inutile tant que la boucle se ferme sur la balance et le Digmesa.
+- **MPB010** : rien que la MPB015 ne fasse mieux, avec une fuite plus
+  forte et une vitesse plus haute sous pression.
+
 ## À relever à réception
 
 | Point | Méthode |

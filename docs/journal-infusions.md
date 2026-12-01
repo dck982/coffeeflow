@@ -3990,19 +3990,29 @@ au script et à la [méthode](methode-infusion.md#télécharger-et-analyser-une-
   30/11 à 7 h 58 perdait aussi ≈ 25 % : la perte n'est pas qu'un effet
   de ce retard.
 
+**Décision révisée** (David, même jour). **Cible débit désactivée** :
+retour à la régulation à la pression seule, plafond de 9 bar, comme la
+north star du 20/11. Le reste ne change pas, et la série pour mesurer la
+variance continue. À pression égale, les résistances des infusions
+suivantes se comparent sans l'effet de la régulation, qui amplifiait les
+écarts. Pour David, la cible débit ne rend pas meilleur un café foncé ;
+son rôle se rejouera avec un café clair ou les turbo shots.
+
 *Attendus estimés.* Au chiffre 27, moyenne de 7,7 bar·s/g et écart-type
 de 1,6 sur quatre infusions : **5 à 10,5 bar·s/g** à deux écarts-types.
-Au-dessus de ≈ 6,9 bar·s/g, consigne au plafond et débit de 1,0 à
-1,2 g/s ; en dessous, consigne qui descend et 1,30 g/s tenu. 18 g entre
-16 et 21 s. Tasse de +0,4 à +3 °C sur 90 °C selon la durée sur le groupe
-et le retour à la consigne.
+Pression au plateau vers 8,8 à 8,9 bar sur toute l'infusion, donc débit
+de **0,85 à 1,75 g/s** selon la galette (8,85 / résistance), en hausse en
+cours d'infusion de la perte de la galette (12 à 37 % jusqu'ici). 18 g
+entre 14 et 24 s. Gouttes de 0,9 à 1,6 g à ≈ 8,8 bar, selon le débit à
+l'arrêt. Tasse de +0,4 à +3 °C sur 90 °C selon la durée sur le groupe et
+le retour à la consigne.
 
 **Prochaine infusion** : ViCafé, Philos 27, 7,5 g en panier (grains et
 poids sortis notés), transvasement puis WDT, consigne 90 °C, pré-infusion
-de 6 s sans fin sur le poids, cible débit 1,30 g/s, anticipation de
-0,5 g.
+de 6 s sans fin sur le poids, **sans cible débit**, plafond de 9 bar,
+anticipation de 0,5 g.
 
-| Point | Attendu (prochaine infusion, écran et sensors 0.5.20, consigne 90 °C, pré-infusion 6 s à 50 % sans fin sur le poids, cible débit 1,30 g/s, plafond 9,0 bar, anticipation 0,5 g, ViCafé, Philos 27, **réglages inchangés pour mesurer la variance**) |
+| Point | Attendu (prochaine infusion, écran et sensors 0.5.20, consigne 90 °C, pré-infusion 6 s à 50 % sans fin sur le poids, **sans cible débit**, plafond 9,0 bar, anticipation 0,5 g, ViCafé, Philos 27, réglages inchangés ensuite pour mesurer la variance) |
 | --- | --- |
 | Moulin | chiffre 27 ; grains, poids sortis et retrait notés ; 7,5 g en panier |
 | Préparation | transvasement puis WDT ; **blocs vus notés** |
@@ -4013,14 +4023,14 @@ de 6 s sans fin sur le poids, cible débit 1,30 g/s, anticipation de
 | Pré-infusion | 6 s à l'échéance, 10 à 12 ml, fin vers 1,5 à 1,9 bar ; poids ≤ 0,5 g |
 | Mouillage | première goutte (0,3 g) entre la fin de la pré-infusion et +3,5 s ; marge de 15 à 19 ml |
 | Montée | 8 bar vers +3,5 à +5 s ; pic sous 9,5 bar |
-| Consigne | au plafond au-dessus de ≈ 6,9 bar·s/g ; plus bas et temps au plancher notés |
-| Résistance | **5 à 10,5 bar·s/g** ; pression du plateau notée à côté |
-| Tenue | maximum, fin et perte notés (12 à 37 % jusqu'ici) ; temps à ≥ 8 bar rapproché du goût |
-| Débit | 1,0 à 1,45 g/s depuis 8 bar ; 1,30 ± 0,1 g/s hors plafond et plancher |
-| Arrêt | pression à l'arrêt et remontée notées ; gouttes de 0,6 à 1,4 g selon le débit et la pression à l'arrêt |
-| Rendement | 19,5 à 19,8 g à l'arrêt ; 20,2 à 21,2 g au final |
+| Régulation | pression seule ; aucune durée au débit |
+| Résistance | **5 à 10,5 bar·s/g**, à 8,8 à 8,9 bar |
+| Tenue | maximum, fin et perte notés (12 à 37 % jusqu'ici) ; temps à ≥ 8 bar égal à la durée depuis 8 bar |
+| Débit | **0,85 à 1,75 g/s** depuis 8 bar, selon la résistance ; hausse en cours d'infusion notée |
+| Arrêt | pression à l'arrêt et remontée notées ; gouttes de 0,9 à 1,6 g selon le débit à l'arrêt |
+| Rendement | 19,5 à 19,8 g à l'arrêt ; 20,4 à 21,4 g au final |
 | Balance | ni accélération avant l'arrêt, ni chute après |
-| Arrivée | 18 g entre 16 et 21 s après le début de l'infusion |
+| Arrivée | 18 g entre 14 et 24 s après le début de l'infusion |
 | Chauffe | tasse entre +0,4 et +3 °C sur 90 °C |
 | Mesures | TDS si possible |
 | Tasse | goût au regard du 01/12 à 9 h 38 (north star) |

@@ -3834,6 +3834,12 @@ préparation de 172,1 s. Tasse de 125,1 g. Balance jamais perdue.
 - **Résistance de 7,77 bar·s/g** (même valeur ramenée à 7,5 g) de 26,46 à
   40,98 s, **à 8,91 ± 0,09 bar** : 1,15 g/s, 1,16 ml/s au Digmesa, pompe
   à 64 à 69 %, 2 516 tr/min, glissement de 3,03 ml/s.
+- **Tenue de la galette** (fenêtres de 2 s, mesure ajoutée au script le
+  1er décembre) : maximum de **9,47 bar·s/g** à 27,52 s, en première
+  fenêtre ; **6,86 bar·s/g** en dernière fenêtre ; **perte de 28 %**. À
+  pression constante, la perte se voit dans le débit : 1,04 g/s vers 28 s,
+  1,21 g/s vers 40 s (`cup_flow_g_s`).
+- **Temps à ≥ 8 bar : 16,68 s**, toute la durée depuis 8 bar.
 - **Depuis 8 bar : 16,68 s, 1,11 g/s** en tasse, 1,13 ml/s en amont.
 - **19,5 g à l'arrêt de la pompe** (41,04 s), pour un arrêt demandé à
   19,5 g. **20,6 g en poids final**, **1,1 g de gouttes** à un arrêt à
@@ -3935,6 +3941,55 @@ mesurer la variance de la résistance : ViCafé, Philos 27, 7,5 g,
 transvasement puis WDT, consigne 90 °C, pré-infusion de 6 s sans fin sur
 le poids, cible débit 1,30 g/s, anticipation de 0,5 g, cible 20 g.
 
+**Remarque de David.** Pour lui, la stabilité de la galette a contribué
+au goût : une résistance qui tient jusqu'au bout. Une résistance qui
+baisse en cours d'infusion serait un signe de channelling, même invisible,
+parce que la régulation au débit le masque en partie. À suivre : la
+résistance maximale et le temps passé au-dessus de 8 bar, comme
+indicateurs de la qualité de la galette. Les deux mesures sont ajoutées
+au script et à la [méthode](methode-infusion.md#télécharger-et-analyser-une-capture).
+
+*Tenue de la galette, mesuré sur les infusions depuis la north star*
+(même script, `--dose-g 7.5`) :
+
+| Infusion | Résistance au plateau | Maximum → fin (2 s) | Perte | Pression du plateau | Temps à ≥ 8 bar / depuis 8 bar | Goût |
+| --- | ---: | --- | ---: | ---: | ---: | --- |
+| 20/11 7 h 47, Philos 32 | 6,20 | 7,05 → 5,26 | 25 % | 8,81 bar | 12,28 / 12,28 s | **north star** |
+| 27/11 14 h 41, Philos 28 | 4,98 | 5,48 → 4,54 | 17 % | 8,80 bar | 10,24 / 10,24 s | très bon |
+| 28/11 8 h 02, Philos 28 | 7,26 | 9,84 → 6,23 | 37 % | 8,59 bar | 14,70 / 16,04 s | bon, peu d'acidité |
+| 28/11 14 h 51, Philos 28 | 5,59 | 7,15 → 4,65 | 35 % | 7,55 bar | 5,55 / 13,41 s | bon, peu d'acidité |
+| 29/11 10 h 22, Philos 28 | 5,49 | 6,58 → 4,91 | 25 % | 7,47 bar | 5,90 / 13,07 s | bon, légèrement acide |
+| 29/11 13 h 19, Philos 28 | 4,62 | 5,93 → 4,13 | 30 % | 6,51 bar | 3,75 / 12,20 s | un peu d'amertume |
+| 30/11 7 h 58, Philos 28 | 3,31 | 3,59 → 3,16 | 12 % | 5,86 bar | 0,90 / 9,18 s | un peu amer |
+| 30/11 14 h 04, Philos 27 | 5,98 | 7,11 → 5,33 | 25 % | 7,75 bar | 6,31 / 14,35 s | bon |
+| **01/12 9 h 38, Philos 27** | **7,77** | 9,47 → 6,86 | **28 %** | 8,91 bar | **16,68 / 16,68 s** | **north star** |
+
+- *Perte, mesuré.* Toutes les galettes perdent de la résistance, de 12 à
+  37 %, et celle d'aujourd'hui autant que les autres (28 %) : **la
+  résistance n'a pas tenu jusqu'au bout**. La pression est restée au
+  plafond, et la perte est passée dans le débit, de 1,04 à 1,21 g/s. Les
+  deux north stars perdent 25 et 28 %, dans la moyenne ; la perte ne les
+  distingue pas. La plus faible perte (12 %) est celle de la galette la
+  moins résistante dès le départ, un café un peu amer.
+- *Ce qui distingue les deux north stars, mesuré sur deux infusions.* Le
+  **temps à ≥ 8 bar égal à toute la durée depuis 8 bar** (12,28 et
+  16,68 s) et la pression du plateau la plus haute (8,81 et 8,91 bar).
+  Les deux cafés amers ont passé moins de 4 s à ≥ 8 bar. Le 27/11 à
+  14 h 41, très bon, est aussi resté à ≥ 8 bar du début à la fin ; le
+  28/11 à 8 h 02, bon, presque. Deux north stars ne suffisent pas à
+  l'établir, mais l'indicateur de David qui sépare le mieux les goûts est
+  le temps à ≥ 8 bar, pas la perte.
+- *Perte normale et channelling, estimé.* Une partie de la perte est
+  attendue sans channelling : la galette se vide de ses solubles et ses
+  fines migrent. Le channelling se lirait comme une perte **au-delà** de
+  la plage habituelle de 25 à 30 %, ou une chute brusque d'une fenêtre à
+  l'autre. Les 35 et 37 % du 28/11 en seraient les candidats.
+- *Limite de la mesure, estimé.* La première fenêtre commence 2 s après
+  8 bar ; le poids en tasse peut encore y retarder sur la pression, ce qui
+  gonflerait le maximum. Au Digmesa, qui ne dépend pas de ce retard, le
+  30/11 à 7 h 58 perdait aussi ≈ 25 % : la perte n'est pas qu'un effet
+  de ce retard.
+
 *Attendus estimés.* Au chiffre 27, moyenne de 7,7 bar·s/g et écart-type
 de 1,6 sur quatre infusions : **5 à 10,5 bar·s/g** à deux écarts-types.
 Au-dessus de ≈ 6,9 bar·s/g, consigne au plafond et débit de 1,0 à
@@ -3960,6 +4015,7 @@ de 6 s sans fin sur le poids, cible débit 1,30 g/s, anticipation de
 | Montée | 8 bar vers +3,5 à +5 s ; pic sous 9,5 bar |
 | Consigne | au plafond au-dessus de ≈ 6,9 bar·s/g ; plus bas et temps au plancher notés |
 | Résistance | **5 à 10,5 bar·s/g** ; pression du plateau notée à côté |
+| Tenue | maximum, fin et perte notés (12 à 37 % jusqu'ici) ; temps à ≥ 8 bar rapproché du goût |
 | Débit | 1,0 à 1,45 g/s depuis 8 bar ; 1,30 ± 0,1 g/s hors plafond et plancher |
 | Arrêt | pression à l'arrêt et remontée notées ; gouttes de 0,6 à 1,4 g selon le débit et la pression à l'arrêt |
 | Rendement | 19,5 à 19,8 g à l'arrêt ; 20,2 à 21,2 g au final |

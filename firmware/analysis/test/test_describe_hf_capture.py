@@ -455,3 +455,48 @@ def test_journal_without_regulation_fields_is_unchanged():
     assert m["regulation"] is None
     assert not any(group == "Régulation" for group, _, _ in journal_rows(m))
     assert "débit tasse · régulation" not in render_report(_journal_capture(), Path("brew.json"))
+
+
+def test_resistance_course_reads_the_loss_of_an_opening_puck():
+    from describe_hf_capture import resistance_course
+
+    def sample(t, opening):
+        mode = "preinfusion" if t < 10 else "infusion" if t < 30 else "purge"
+        cup = max(0.0, t - 10) * 1.0
+        if opening and t > 22:
+            cup += (t - 22) * 0.5  # 1,0 puis 1,5 g/s : la galette s'ouvre
+        return {"t_ms": round(t * 1000), "mode": mode, "flags": 0x0F,
+                "pump_pct_reported": 70 if t < 30 else 0,
+                "pressure_bar": 1.0 if t < 10 else min(9.0, 1.0 + (t - 10) * 2),
+                "weight_g": cup, "volume_ml": t * 1.6}
+
+    steady = resistance_course([sample(i / 10, False) for i in range(351)])
+    assert abs(steady["max_bar_s_g"] - 9.0) < 1e-6 and abs(steady["last_bar_s_g"] - 9.0) < 1e-6
+    assert abs(steady["loss_pct"]) < 1e-6
+    opening = resistance_course([sample(i / 10, True) for i in range(351)])
+    assert abs(opening["first_bar_s_g"] - 9.0) < 1e-6 and abs(opening["max_bar_s_g"] - 9.0) < 1e-6
+    assert abs(opening["max_t_s"] - 16.5) < 1e-6
+    assert abs(opening["last_bar_s_g"] - 6.0) < 1e-6
+    assert abs(opening["loss_pct"] - 100 / 3) < 1e-6
+
+
+def test_resistance_course_needs_the_plateau():
+    from describe_hf_capture import resistance_course
+
+    samples = [{"t_ms": i * 100, "mode": "infusion", "flags": 0x0F, "pump_pct_reported": 70,
+                "pressure_bar": 5.0, "weight_g": i * 0.1, "volume_ml": i * 0.1} for i in range(200)]
+    assert resistance_course(samples) is None
+
+
+def test_journal_time_above_the_threshold_counts_only_samples_at_pressure():
+    from describe_hf_capture import journal_measures, journal_text
+
+    m = journal_measures(_journal_capture())
+    assert abs(m["time_above_s"] - 18.5) < 1e-6
+    capture = _journal_capture()
+    for sample in capture["samples"]:
+        if 20_000 <= sample["t_ms"] < 25_000:
+            sample["pressure_bar"] = 7.0
+    assert abs(journal_measures(capture)["time_above_s"] - 13.5) < 1e-6
+    text = journal_text(m)
+    assert "temps à ≥ 8 bar" in text and "perte du maximum à la fin" in text

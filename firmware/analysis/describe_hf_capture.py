@@ -407,6 +407,61 @@ def puck_resistance(samples: list[dict[str, Any]], target_pressure_bar: float = 
             "resistance_bar_s_g": pressure / cup_g_s}
 
 
+def resistance_course(samples: list[dict[str, Any]], target_pressure_bar: float = 9.0,
+                      settle_s: float = 2.0, window_s: float = 2.0) -> dict[str, float] | None:
+    """Évolution de la résistance de la galette sur le plateau, en bar·s/g.
+
+    Même plateau que puck_resistance. Sur chaque fenêtre glissante de
+    window_s, résistance = pression moyenne / (poids gagné / durée). Une
+    galette qui se dégrade (passages préférentiels) perd de la résistance
+    pendant que la régulation au débit garde le débit en tasse : la baisse
+    se lit ici plutôt que dans le débit. Rapporte le maximum et son instant
+    (milieu de fenêtre), la première et la dernière fenêtre, et la perte
+    entre le maximum et la dernière fenêtre.
+    """
+    plateau = puck_resistance(samples, target_pressure_bar, settle_s)
+    if plateau is None:
+        return None
+    times = [number(sample.get("t_ms")) / 1000 for sample in samples]
+    indices = [index for index, time_s in enumerate(times)
+               if plateau["start_s"] - 1e-6 <= time_s <= plateau["end_s"] + 1e-6]
+    points: list[tuple[float, float]] = []
+    for position, begin in enumerate(indices):
+        end = next((index for index in indices[position:] if times[index] >= times[begin] + window_s - 1e-6), None)
+        if end is None:
+            break
+        if not (valid(samples[begin], "scale") and valid(samples[end], "scale")):
+            continue
+        gained = number(samples[end].get("weight_g")) - number(samples[begin].get("weight_g"))
+        pressures = [number(samples[index].get("pressure_bar")) for index in range(begin, end + 1)
+                     if valid(samples[index], "pressure")]
+        pressures = [value for value in pressures if math.isfinite(value)]
+        if not pressures or not math.isfinite(gained) or gained <= 0:
+            continue
+        duration = times[end] - times[begin]
+        points.append(((times[begin] + times[end]) / 2,
+                       sum(pressures) / len(pressures) / (gained / duration)))
+    if not points:
+        return None
+    peak_s, peak = max(points, key=lambda point: point[1])
+    return {"max_bar_s_g": peak, "max_t_s": peak_s,
+            "first_bar_s_g": points[0][1], "last_bar_s_g": points[-1][1],
+            "loss_pct": (1 - points[-1][1] / peak) * 100, "window_s": window_s}
+
+
+def time_above_s(samples: list[dict[str, Any]], first: int | None, stop: int | None,
+                 threshold_bar: float) -> float:
+    """Temps passé à pression ≥ seuil, du début de l'infusion à l'arrêt de la pompe."""
+    if first is None or stop is None:
+        return float("nan")
+    total = 0.0
+    for index in range(first, stop):
+        sample = samples[index]
+        if valid(sample, "pressure") and number(sample.get("pressure_bar")) >= threshold_bar:
+            total += (number(samples[index + 1].get("t_ms")) - number(sample.get("t_ms"))) / 1000
+    return total
+
+
 def scaled_resistance(resistance: float, dose_g: float | None, reference_g: float | None) -> float | None:
     """Résistance ramenée à la dose de référence, proportionnelle à la dose."""
     if not dose_g or not reference_g or dose_g <= 0 or reference_g <= 0:
@@ -1299,6 +1354,8 @@ def journal_measures(capture: dict[str, Any], target_pressure_bar: float = 9.0,
         "pump_running_s": times[stop] - times[pump_first] if stop is not None and pump_first is not None else nan,
         "drop_to_stop_s": times[stop] - times[drop] if stop is not None and drop is not None else nan,
         "plateau": puck_resistance(samples, target_pressure_bar),
+        "course": resistance_course(samples, target_pressure_bar),
+        "time_above_s": time_above_s(samples, first, stop, threshold),
         "arrivals_s": arrivals,
         "thermal": {
             "start_c": next((value for value in temperatures if math.isfinite(value)), nan),
@@ -1347,6 +1404,8 @@ def journal_rows(measures: dict[str, Any]) -> list[tuple[str, str, str]]:
         (f"Du seuil {m['threshold_bar']:g} bar à l'arrêt", "durée", sec(span["duration_s"])),
         (f"Du seuil {m['threshold_bar']:g} bar à l'arrêt", "débit en tasse", fmt(span["cup_g_s"], 2, " g/s")),
         (f"Du seuil {m['threshold_bar']:g} bar à l'arrêt", "débit amont", fmt(span["ml_s"], 2, " ml/s")),
+        (f"Du seuil {m['threshold_bar']:g} bar à l'arrêt", f"temps à ≥ {m['threshold_bar']:g} bar",
+         sec(m["time_above_s"])),
         ("Poids", "à l'arrêt de la pompe", fmt(m["stop_weight_g"], 1, " g")),
         ("Poids", "final", fmt(m["final_weight_g"], 1, " g")),
         ("Poids", "gouttes après l'arrêt", fmt(m["drips_g"], 1, " g")),
@@ -1361,6 +1420,13 @@ def journal_rows(measures: dict[str, Any]) -> list[tuple[str, str, str]]:
                  ("Plateau", "débit refoulé (tr/min × cylindrée)", fmt(plateau["pump_displaced_ml_s"], 2, " ml/s")),
                  ("Plateau", "débit Digmesa", fmt(plateau["ml_s"], 2, " ml/s")),
                  ("Plateau", "glissement (refoulé − Digmesa)", fmt(plateau["slip_ml_s"], 2, " ml/s"))]
+    course = m.get("course")
+    if course is not None:
+        rows += [("Plateau", f"résistance maximale (fenêtre de {course['window_s']:g} s)",
+                  f"{fmt(course['max_bar_s_g'], 2)} bar·s/g à {fmt(course['max_t_s'], 2)} s"),
+                 ("Plateau", "résistance en début et en fin de plateau",
+                  f"{fmt(course['first_bar_s_g'], 2)} → {fmt(course['last_bar_s_g'], 2)} bar·s/g"),
+                 ("Plateau", "perte du maximum à la fin", fmt(course["loss_pct"], 0, " %"))]
     rows += [("Arrivée en tasse", f"{grams} g, depuis le début de l'infusion", sec(value))
              for grams, value in m["arrivals_s"].items()]
     rows += [

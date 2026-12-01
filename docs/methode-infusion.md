@@ -61,6 +61,17 @@ divisée par le poids gagné en tasse sur cette fenêtre par seconde, en
 bar·s/g. Elle ne dépend pas de la dose ; avec `--dose-g`, le script la
 ramène aussi à la dose du profil, proportionnellement à la dose.
 
+La **tenue de la galette** se lit sur le même plateau, en fenêtres
+glissantes de 2 s : pression moyenne de la fenêtre divisée par le poids
+gagné sur la fenêtre par seconde. Le script donne la résistance maximale
+et son instant (milieu de fenêtre), la première et la dernière fenêtre, et
+la **perte** du maximum à la dernière fenêtre, en %. Avec la régulation au
+débit, une galette qui s'ouvre garde son débit en tasse et perd de la
+pression : la perte se lit ici, pas dans le débit. Le **temps à ≥ 8 bar**
+est la somme des intervalles d'échantillons à pression ≥ 8 bar, du début
+de l'infusion à l'arrêt de la pompe ; il diffère de la durée depuis 8 bar
+quand la consigne redescend.
+
 ## Mesurer le TDS
 
 Le DiFluid R2 se lit en BLE depuis le Mac, juste après le téléchargement

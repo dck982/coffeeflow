@@ -37,9 +37,10 @@ PHASE_STYLE = {
 }
 MODE_LABELS = {mode: label for mode, (label, _color) in PHASE_STYLE.items()}
 ORIGIN_LABELS = {"brew": "infusion", "purge": "purge"}
-# Cylindrée de la pompe à engrenage (ml par tour), la même que
-# PUMP_ML_PER_TURN de screen-core : « refoulé » = tours × cylindrée, sans
-# retirer le glissement.
+# Cylindrée de la MPB003 (ml par tour), pour les captures sans
+# `pump_displaced_ml` : « refoulé » = tours × cylindrée, sans retirer le
+# glissement. Les autres captures donnent la cylindrée du firmware qui les a
+# faites (voir pump_ml_per_turn).
 PUMP_ML_PER_TURN = 0.1
 VALIDITY_FLAGS = {
     "pressure": (0x01, "Pression"),
@@ -348,6 +349,26 @@ def shot_cards(shot: dict[str, Any], target_pressure_bar: float) -> list[str]:
     ]
 
 
+def pump_ml_per_turn(samples: list[dict[str, Any]]) -> float:
+    """Cylindrée utilisée par le firmware de la capture, en ml par tour.
+
+    `pump_displaced_ml` cumule tours × cylindrée du firmware (0,1 ml pour la
+    MPB003, 0,36 pour la MPB015) ; les tours viennent de l'intégrale de
+    `pump_rpm`. Sans ce champ, ou pompe presque arrêtée, la cylindrée de la
+    MPB003.
+    """
+    turns = 0.0
+    for before, after in zip(samples, samples[1:]):
+        rpm = number(before.get("pump_rpm"))
+        if math.isfinite(rpm):
+            turns += rpm * (number(after.get("t_ms")) - number(before.get("t_ms"))) / 60_000
+    displaced = [number(sample.get("pump_displaced_ml")) for sample in samples]
+    displaced = [value for value in displaced if math.isfinite(value)]
+    if turns < 20 or len(displaced) < 2:
+        return PUMP_ML_PER_TURN
+    return (max(displaced) - min(displaced)) / turns
+
+
 def puck_resistance(samples: list[dict[str, Any]], target_pressure_bar: float = 9.0,
                     settle_s: float = 2.0) -> dict[str, float] | None:
     """Résistance de la galette au plateau, en bar·s/g.
@@ -395,7 +416,7 @@ def puck_resistance(samples: list[dict[str, Any]], target_pressure_bar: float = 
     rpms = [number(sample.get("pump_rpm")) for sample in window]
     rpms = [value for value in rpms if math.isfinite(value)]
     pump_rpm = sum(rpms) / len(rpms) if rpms else float("nan")
-    displaced_ml_s = pump_rpm * PUMP_ML_PER_TURN / 60
+    displaced_ml_s = pump_rpm * pump_ml_per_turn(samples) / 60
     digmesa_ml_s = (number(samples[last].get("volume_ml")) - number(samples[start].get("volume_ml"))) / duration
     return {"start_s": times[start], "end_s": times[last], "pressure_bar": pressure,
             "pressure_sd_bar": spread, "cup_g_s": cup_g_s,
@@ -879,6 +900,7 @@ def interactive_plot(capture: dict[str, Any], weight_flow_window_s: float,
     times = [number(sample.get("t_ms")) / 1000 for sample in samples]
     stop_index = first_pump_stop(samples)
     stop_s = times[stop_index] if stop_index is not None else duration_s
+    ml_per_turn = pump_ml_per_turn(samples)
     cup_flows = drip_truncated(cup_flow_series(samples, weight_flow_window_s,
                                                cooldown_window_s=math.inf), stop_index)
     report_weights = report_weight_series(samples)
@@ -970,7 +992,7 @@ def interactive_plot(capture: dict[str, Any], weight_flow_window_s: float,
             "yaxis": "y3", "hovertemplate": "%{y:.2f} g/s<extra></extra>"}]
           if any(sample.get("cup_flow_g_s") is not None for sample in samples) else []),
         *([{"name": "débit refoulé · pompe", "x": times,
-            "y": [value * PUMP_ML_PER_TURN / 60 if value is not None else None for value in series("pump_rpm")],
+            "y": [value * ml_per_turn / 60 if value is not None else None for value in series("pump_rpm")],
             "type": "scatter", "mode": "lines", "line": {"color": "#8c564b", "dash": "dash", "width": 1.5},
             "opacity": 0.65, "yaxis": "y3", "hovertemplate": "%{y:.2f} ml/s refoulés<extra></extra>"}]
           if any("pump_rpm" in sample for sample in samples) else []),

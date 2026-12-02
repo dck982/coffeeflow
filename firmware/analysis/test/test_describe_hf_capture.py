@@ -294,6 +294,29 @@ def test_puck_resistance_reports_pump_speed_and_slip_when_captured():
     assert "glissement" not in resistance_text(old, None, None)
 
 
+def test_puck_resistance_takes_the_cylinder_from_the_firmware_displacement():
+    from describe_hf_capture import pump_ml_per_turn, puck_resistance
+
+    def sample(t, with_displaced):
+        mode = "preinfusion" if t < 10 else "infusion" if t < 30 else "purge"
+        result = {"t_ms": round(t * 1000), "mode": mode, "flags": 0x0F,
+                  "pump_pct_reported": 45 if t < 30 else 0,
+                  "pressure_bar": 1.0 if t < 10 else min(9.0, 1.0 + (t - 10) * 2),
+                  "weight_g": max(0.0, t - 10) * 1.5, "volume_ml": t * 1.6,
+                  "pump_rpm": 1200}
+        if with_displaced:
+            # MPB015 : 0,36 ml par tour, 1 200 tr/min = 7,2 ml/s.
+            result["pump_displaced_ml"] = t * 1200 / 60 * 0.36
+        return result
+
+    samples = [sample(i / 10, True) for i in range(351)]
+    assert abs(pump_ml_per_turn(samples) - 0.36) < 1e-3
+    plateau = puck_resistance(samples)
+    assert abs(plateau["pump_displaced_ml_s"] - 7.2) < 0.01
+    assert abs(plateau["slip_ml_s"] - (7.2 - plateau["ml_s"])) < 0.01
+    assert pump_ml_per_turn([sample(i / 10, False) for i in range(351)]) == 0.1
+
+
 def test_puck_resistance_needs_the_plateau_pressure():
     from describe_hf_capture import puck_resistance
 

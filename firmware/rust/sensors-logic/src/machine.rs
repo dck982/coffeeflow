@@ -23,14 +23,30 @@ use crate::flash_rx::{
 use crate::flow::FlowCounter;
 use crate::heating_pwm::HeatingPwm;
 use crate::pump::{TachCounter, pump_duty, pump_target_rpm};
+
+/// Pression de l'écran (`calibration.rs`, A2) : bar = (code − 3167,3) ×
+/// 0,00075.
+const PRESSURE_ZERO_CODE: f32 = 3167.3;
+const PRESSURE_BAR_PER_CODE: f32 = 0.00075;
+
+/// Pression au refoulement pour la consigne de la pompe : 0 si absente ou
+/// invraisemblable, la consigne restant celle d'une pompe sans charge.
+pub fn pump_load_bar(code: Option<i16>) -> f32 {
+    match code {
+        Some(code) if PRESSURE_PLAUSIBLE_CODES.contains(&code) => {
+            (f32::from(code) - PRESSURE_ZERO_CODE) * PRESSURE_BAR_PER_CODE
+        }
+        _ => 0.0,
+    }
+}
 use crate::scale::Scale;
 
 pub use crate::pump::{PUMP_DUTY_BITS, PUMP_DUTY_FULL};
 
 /// Plancher des publications `STATUS_PUMP`.
 pub const PUMP_PERIOD_FLOOR_MS: u16 = 50;
-/// Consigne au-dessus de laquelle la pompe doit tourner : 0,3 V, soit
-/// 300 tr/min (1 000 tr/min par volt).
+/// Vitesse visée au-dessus de laquelle la pompe doit tourner : 300 tr/min,
+/// soit ≈ 0,32 V à vide, au-dessus du plancher de démarrage (0,18 V).
 pub const PUMP_FAULT_MIN_RPM: u16 = 300;
 /// Défaut du tachymètre : consigne au-dessus de 0,3 V depuis plus de ce
 /// délai...
@@ -45,25 +61,29 @@ pub const PUMP_REARM_US: i64 = 50 * 1000;
 /// contre une vanne fermée monte en pression. Sans charge, elle met
 /// ≈ 0,7 s à s'arrêter, arrêt détecté compris.
 pub const VALVE_CLOSE_MAX_DELAY_US: i64 = 1000 * 1000;
-/// Fin d'infusion : sous au moins 5 bar, pompe à 3 500 tr/min au plus, la
+/// Fin d'infusion : sous au moins 5 bar, pompe à 2 000 tr/min au plus, la
 /// vanne se ferme quand le groupe passe sous `VALVE_CLOSE_BREW_END_CODE`,
 /// au plus tard après `VALVE_CLOSE_MAX_DELAY_US`. Tenue jusqu'à l'arrêt de
 /// la pompe (≈ 0,9 s), elle laissait la galette vider le groupe jusqu'à
 /// 6,5 bar et de l'eau sur la galette ; fermée avec la pompe, vers 9 bar, la
 /// décharge par la purge aspirait la galette contre la douchette. À
-/// 9 bar, la fuite interne de la pompe (≈ 3 ml/s) absorbe presque tout ce
-/// qu'elle refoule en ralentissant : la chaudière fermée ne monte pas.
+/// 9 bar, la fuite interne de la MPB015 (≈ 5,3 ml/s, 880 tr/min) absorbe
+/// presque tout ce qu'elle refoule en ralentissant : la chaudière fermée ne
+/// monte pas. 2 000 tr/min laissent passer l'espresso (≈ 1 250 tr/min) et
+/// un débit de ≈ 6 ml/s à 9 bar.
 /// Plus vite ou sous 5 bar (purge, rinçage), la règle du tachymètre reste.
 /// 5 bar = 3167,3 + 5 / 0,00075 codes.
 pub const VALVE_CLOSE_BREW_END_MIN_PRESSURE_CODE: i16 = 9834;
-pub const VALVE_CLOSE_BREW_END_MAX_RPM: u16 = 3500;
+pub const VALVE_CLOSE_BREW_END_MAX_RPM: u16 = 2000;
 /// 7,5 bar = 3167,3 + 7,5 / 0,00075 = 13 167,3 codes, arrondi vers le bas :
 /// la vanne se ferme strictement sous 7,5 bar. Après l'arrêt de la pompe, le
 /// groupe met ≈ 0,4 s à y descendre ; lue toutes les 100 ms, la fermeture
 /// tombe vers 7,0 à 7,5 bar.
 pub const VALVE_CLOSE_BREW_END_CODE: i16 = 13167;
-/// Marche à sec : vitesse mesurée au-dessus de ce seuil...
-pub const DRY_MIN_RPM: u16 = 1000;
+/// Marche à sec : vitesse mesurée au-dessus de ce seuil... À 500 tr/min,
+/// la MPB015 déplace 3 ml/s ; sous 1 bar, sa fuite en reprend moins de
+/// 1 ml/s, et le Digmesa compte au moins 5 impulsions par seconde.
+pub const DRY_MIN_RPM: u16 = 500;
 /// ... sans front Digmesa et avec une pression sous 1 bar, tout cela tenu
 /// pendant ce délai.
 pub const DRY_HOLD_US: i64 = 2000 * 1000;
@@ -623,7 +643,12 @@ impl<H: Hw> Machine<H> {
     fn apply_pump(&mut self) {
         let now = self.hw.now_us();
         let pct = self.commanded_pct();
-        let wanted = pump_duty(pct);
+        let wanted = if pct == 0 {
+            0
+        } else {
+            let code = self.recent_pressure(now);
+            pump_duty(pct, pump_load_bar(code))
+        };
         if pct == 0 {
             self.pump_cycle_active = false;
         } else if !self.pump_cycle_active {
@@ -708,6 +733,15 @@ impl<H: Hw> Machine<H> {
         if self.pump_latched() {
             self.dry_since_us = 0;
             return;
+        }
+        // Consigne suivie avec la pression : la vitesse perdue en charge
+        // change avec elle.
+        if pct > 0 && self.pump_duty > 0 {
+            let code = self.recent_pressure(now);
+            let wanted = pump_duty(pct, pump_load_bar(code));
+            if wanted != self.pump_duty {
+                self.set_pump_duty(wanted);
+            }
         }
 
         if self.pump_drive_since_us != 0

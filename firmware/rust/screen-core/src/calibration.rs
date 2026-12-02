@@ -10,12 +10,14 @@ pub const SCHEMA_VERSION: u32 = 1;
 /// 3 450 imp/L pris avec la pompe vibratoire (débit pulsé, à ~8,5 bar) ne
 /// vaut plus. Le K catalogue est de 2 382 imp/L.
 pub const FLOW_PULSES_PER_LITER: f32 = 2490.0;
-/// Tachymètre de la pompe à engrenage MPB003 : impulsions par tour.
+/// Tachymètre de la pompe à engrenage MPB015 : impulsions par tour.
 pub const PUMP_TACH_PULSES_PER_TURN: u32 = 2;
 /// Cylindrée de la pompe, en ml par tour. Le « refoulé » est tours ×
 /// cylindrée : le glissement n'est pas retiré, ce n'est pas le débit net.
 /// L'écart avec le Digmesa est le glissement.
-pub const PUMP_ML_PER_TURN: f32 = 0.1;
+/// MPB015 : 37,4 g pesés pour 100,5 tours au banc le 1/12/2026, quelques
+/// gouttes de trop comprises ; la courbe du fabricant donne 0,36.
+pub const PUMP_ML_PER_TURN: f32 = 0.36;
 /// XDB401 analogique (0,4 à 2,4 V pour 0 à 12 bar) sur A2 de l'ADS1115, PGA
 /// ±4,096 V, soit 125 µV par code. Zéro lu sonde à l'air libre : la pression
 /// est relative à l'atmosphère.

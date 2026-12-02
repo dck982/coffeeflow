@@ -8,7 +8,7 @@
 #![deny(clippy::large_stack_frames)]
 
 // Module capteurs de coffeeflow (XIAO ESP32-S3) : vanne, pompe à engrenage
-// MPB003 (consigne LEDC sur GPIO 1, tachymètre sur GPIO 3), chauffe,
+// MPB015 (consigne LEDC sur GPIO 1, tachymètre sur GPIO 3), chauffe,
 // débitmètre, et les messages de sécurité du bus CAN. L'I2C ne porte plus que
 // les puces de la carte. La logique est dans `sensors-logic`, testée sur le
 // Mac ; ce crate ne fait que câbler le matériel.

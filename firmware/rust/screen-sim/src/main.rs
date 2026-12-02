@@ -148,9 +148,9 @@ fn fixture(name: &str) -> Result<(Presenter, Snapshot, Config), String> {
             s.shot.pump_stop_s = if name == "done" { 24.0 } else { f32::NAN };
             s.pressure_bar = 9.0;
             s.heating_power_pct = 65.0;
-            s.pump_pct = 100;
-            s.pump_rpm = 4500;
-            s.pump_displaced_ml_s = 7.5;
+            s.pump_pct = 52;
+            s.pump_rpm = 1300;
+            s.pump_displaced_ml_s = 7.8;
             s.flow_ml_s = 1.85;
         }
         "purge" => {

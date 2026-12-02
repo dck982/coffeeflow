@@ -452,7 +452,7 @@ fn set_opens_valve_and_pump_then_the_lease_cuts_both() {
     let mut m = present();
     set(&mut m, 80, 300);
     assert!(m.hw.valve);
-    assert_eq!(m.hw.duty, pump_duty(80));
+    assert_eq!(m.hw.duty, pump_duty(80, 0.0));
     assert!(m.hw.duty > 0);
     let st = last_actuators(&m);
     assert!(st.valve_open);
@@ -511,9 +511,9 @@ fn set_above_100_is_ignored_and_set_zero_closes_the_valve() {
 #[test]
 fn set_zero_keeps_the_valve_open_until_the_tachometer_stops() {
     let mut m = present();
-    m.hw.tach_rpm = 4500;
+    m.hw.tach_rpm = 2500;
     set(&mut m, 100, 500);
-    assert_eq!(m.hw.tach_target_rpm, 4500);
+    assert_eq!(m.hw.tach_target_rpm, 2500);
     set(&mut m, 0, 500);
     assert_eq!(m.hw.duty, 0);
     assert_eq!(m.hw.tach_target_rpm, 0);
@@ -541,10 +541,10 @@ fn the_valve_closes_after_one_second_if_the_pump_keeps_turning() {
 
 #[test]
 fn the_valve_waits_for_the_group_under_7_5_bar_at_the_end_of_a_brew() {
-    // Plateau d'infusion : 9 bar, pompe vers 2 500 tr/min.
+    // Plateau d'infusion : 9 bar, pompe vers 1 300 tr/min.
     let mut m = present();
     m.hw.pressure_raw = Some(15_167); // 9 bar
-    m.hw.tach_rpm = 2500;
+    m.hw.tach_rpm = 1300;
     set(&mut m, 68, 500);
     set(&mut m, 0, 500);
     assert_eq!(m.hw.duty, 0);
@@ -1235,11 +1235,11 @@ fn last_pump(m: &Machine<Mock>) -> StatusPumpPayload {
 /// Pompe en marche à 50 % avec un tachymètre qui répond, après 1 s.
 fn running_pump() -> Machine<Mock> {
     let mut m = present();
-    m.hw.tach_rpm = 2250;
+    m.hw.tach_rpm = 1250;
     m.hw.pressure_raw = Some(6000); // ≈ 2 bar : pas de marche à sec
     set(&mut m, 50, 20_000);
     advance(&mut m, S, true);
-    assert_eq!(m.hw.duty, pump_duty(50));
+    assert_eq!(m.hw.duty, pump_duty(50, pump_load_bar(Some(6000))));
     m
 }
 
@@ -1248,11 +1248,11 @@ fn the_duty_follows_the_set_percentage_and_logs_each_cycle_start() {
     let mut m = present();
     set(&mut m, 40, 5000);
     set(&mut m, 60, 5000);
-    assert_eq!(m.hw.duty, pump_duty(60));
+    assert_eq!(m.hw.duty, pump_duty(60, 0.0));
     // Un seul LOG de démarrage : le deuxième SET ne part pas de 0.
     assert_eq!(
         log_args(&m, LogCode::PumpStart),
-        [(40, u32::from(pump_duty(40)))]
+        [(40, u32::from(pump_duty(40, 0.0)))]
     );
     set(&mut m, 0, 5000);
     assert_eq!(m.hw.duty, 0);
@@ -1312,7 +1312,7 @@ fn a_silent_tachometer_cuts_the_pump_closes_the_valve_and_latches_the_fault() {
     set(&mut m, 50, 20_000);
     // 500 ms de consigne ne suffisent pas.
     advance(&mut m, 500 * MS, true);
-    assert_eq!(m.hw.duty, pump_duty(50));
+    assert_eq!(m.hw.duty, pump_duty(50, 0.0));
     assert!(!has_log(&m, LogCode::PumpFault));
     assert!(m.hw.valve);
     advance(&mut m, 200 * MS, true);
@@ -1322,7 +1322,7 @@ fn a_silent_tachometer_cuts_the_pump_closes_the_valve_and_latches_the_fault() {
     assert!(!last_actuators(&m).valve_open);
     assert_eq!(
         log_args(&m, LogCode::PumpFault),
-        [(50, u32::from(pump_duty(50)))]
+        [(50, u32::from(pump_duty(50, 0.0)))]
     );
     let st = last_actuators(&m);
     assert_eq!(st.flags & StatusActuatorsPayload::FLAG_PUMP_READY, 0);
@@ -1346,14 +1346,14 @@ fn a_silent_tachometer_cuts_the_pump_closes_the_valve_and_latches_the_fault() {
     // Le prochain SET parti de 0 lève le défaut et relance la pompe.
     m.hw.tach_rpm = 2250;
     set(&mut m, 50, 20_000);
-    assert_eq!(m.hw.duty, pump_duty(50));
+    assert_eq!(m.hw.duty, pump_duty(50, 0.0));
     assert!(m.hw.valve);
     let st = last_actuators(&m);
     assert!(st.valve_open);
     assert_eq!(st.flags & StatusActuatorsPayload::FLAG_PUMP_FAULT, 0);
     assert_eq!(st.flags & StatusActuatorsPayload::FLAG_PUMP_READY, 0x02);
     advance(&mut m, 2 * S, true);
-    assert_eq!(m.hw.duty, pump_duty(50));
+    assert_eq!(m.hw.duty, pump_duty(50, 0.0));
 }
 
 #[test]
@@ -1370,9 +1370,22 @@ fn a_restart_within_50_ms_of_the_cut_waits_for_the_pump_to_rearm() {
     assert_eq!(m.hw.duty, 0);
     m.hw.now += 50 * MS;
     m.tick_safety();
-    assert_eq!(m.hw.duty, pump_duty(30));
+    assert_eq!(m.hw.duty, pump_duty(30, 0.0));
     let st = last_actuators(&m);
     assert_eq!(st.flags & StatusActuatorsPayload::FLAG_PUMP_FAULT, 0);
+}
+
+#[test]
+fn the_duty_follows_the_pressure_while_the_pump_runs() {
+    let mut m = running_pump();
+    m.hw.pressure_raw = Some(15_167); // 9 bar
+    advance(&mut m, 400 * MS, true);
+    assert_eq!(m.hw.duty, pump_duty(50, pump_load_bar(Some(15_167))));
+    assert!(m.hw.duty > pump_duty(50, 0.0));
+    // Sonde absente : consigne sans charge.
+    m.hw.pressure_raw = None;
+    advance(&mut m, 400 * MS, true);
+    assert_eq!(m.hw.duty, pump_duty(50, 0.0));
 }
 
 #[test]
@@ -1380,20 +1393,21 @@ fn a_live_tachometer_or_a_tiny_setpoint_raises_no_fault() {
     let mut m = running_pump();
     advance(&mut m, 5 * S, true);
     assert!(!has_log(&m, LogCode::PumpFault));
-    assert_eq!(m.hw.duty, pump_duty(50));
-    // 6 % = 270 tr/min, sous 0,3 V : la pompe peut rester muette.
+    assert_eq!(m.hw.duty, pump_duty(50, pump_load_bar(Some(6000))));
+    // 6 % = 150 tr/min, sous les 300 tr/min du défaut : la pompe peut
+    // rester muette.
     let mut m = present();
     m.hw.tach_rpm = 0;
     set(&mut m, 6, 20_000);
     advance(&mut m, 3 * S, true);
     assert!(!has_log(&m, LogCode::PumpFault));
-    assert_eq!(m.hw.duty, pump_duty(6));
+    assert_eq!(m.hw.duty, pump_duty(6, 0.0));
 }
 
 fn dry_machine() -> Machine<Mock> {
     let mut m = present();
     m.dry_rule_enabled = true;
-    m.hw.tach_rpm = 2250;
+    m.hw.tach_rpm = 1250;
     m.hw.pressure_raw = Some(3200); // ≈ 0 bar
     set(&mut m, 50, 30_000);
     m
@@ -1403,10 +1417,10 @@ fn dry_machine() -> Machine<Mock> {
 fn running_dry_cuts_the_pump_after_two_seconds() {
     let mut m = dry_machine();
     advance(&mut m, 1900 * MS, true);
-    assert_eq!(m.hw.duty, pump_duty(50));
+    assert_eq!(m.hw.duty, pump_duty(50, pump_load_bar(Some(3200))));
     advance(&mut m, 200 * MS, true);
     assert_eq!(m.hw.duty, 0);
-    assert_eq!(log_args(&m, LogCode::PumpDry), [(2250, 3200)]);
+    assert_eq!(log_args(&m, LogCode::PumpDry), [(1250, 3200)]);
     let st = last_actuators(&m);
     assert_eq!(st.flags & StatusActuatorsPayload::FLAG_PUMP_FAULT, 0x08);
     assert_eq!(st.flags & StatusActuatorsPayload::FLAG_PUMP_READY, 0);
@@ -1418,7 +1432,7 @@ fn running_dry_cuts_the_pump_after_two_seconds() {
     assert!(!m.hw.valve);
     set(&mut m, 0, 500);
     set(&mut m, 50, 30_000);
-    assert_eq!(m.hw.duty, pump_duty(50));
+    assert_eq!(m.hw.duty, pump_duty(50, pump_load_bar(Some(3200))));
     assert!(m.hw.valve);
 }
 
@@ -1428,7 +1442,7 @@ fn the_dry_rule_stays_off_while_disabled() {
     m.dry_rule_enabled = false;
     advance(&mut m, 5 * S, true);
     assert!(!has_log(&m, LogCode::PumpDry));
-    assert_eq!(m.hw.duty, pump_duty(50));
+    assert_eq!(m.hw.duty, pump_duty(50, pump_load_bar(Some(3200))));
 }
 
 #[test]
@@ -1446,9 +1460,9 @@ fn pressure_a_digmesa_edge_or_a_slow_pump_prevent_the_dry_rule() {
         m.hw.flow.last_edge_us = m.hw.now;
     }
     assert!(!has_log(&m, LogCode::PumpDry));
-    // Sous 1 000 tr/min.
+    // Sous 500 tr/min.
     let mut m = dry_machine();
-    m.hw.tach_rpm = 900;
+    m.hw.tach_rpm = DRY_MIN_RPM - 100;
     advance(&mut m, 5 * S, true);
     assert!(!has_log(&m, LogCode::PumpDry));
 }
@@ -1504,7 +1518,7 @@ fn the_old_dimmer_command_is_ignored_with_one_warning() {
     m.on_frame(&Frame::new(id, &[2]).unwrap());
     m.on_frame(&Frame::new(id, &[1]).unwrap());
     assert!(m.hw.valve);
-    assert_eq!(m.hw.duty, pump_duty(50));
+    assert_eq!(m.hw.duty, pump_duty(50, pump_load_bar(m.hw.pressure_raw)));
     assert_eq!(
         log_args(&m, LogCode::LegacyCommandIgnored),
         [(MessageType::DimmerCommand as u16, 0)]

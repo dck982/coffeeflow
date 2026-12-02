@@ -3,7 +3,7 @@
 //!
 //! - débitmètre Digmesa sur GPIO 44, sans pull-up interne (la pull-up de 1 kΩ
 //!   et le filtre de la carte fournissent un 3,3 V propre) ;
-//! - tachymètre de la pompe MPB003 sur GPIO 3, sans pull interne : la sortie
+//! - tachymètre de la pompe MPB015 sur GPIO 3, sans pull interne : la sortie
 //!   push-pull de l'isolateur suit le fil bleu, et reste basse sans la pompe.
 //!   On compte le front descendant du bleu. GPIO 3 est une broche de strapping JTAG,
 //!   lue seulement si un eFuse est grillé (pas par défaut) : sans effet en

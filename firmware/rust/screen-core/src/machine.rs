@@ -156,21 +156,21 @@ const BREW_PRESSURE_MAX_INTEGRATION_PERIOD_MS: u64 = 400;
 // fixe de 3 bar l'activerait à 2 bar pour une consigne de 5 bar, en pleine
 // montée.
 const BREW_PRESSURE_ACTIVATION_FRACTION: f32 = 2.0 / 3.0;
-// Réglage initial tiré de la première capture réelle : autour de 9 bar, le
-// point de fonctionnement est proche de 70 %, avec 300 à 400 ms de retard.
-const BREW_PRESSURE_KP_PCT_PER_BAR: f32 = 15.0;
-const BREW_PRESSURE_KI_PCT_PER_BAR_SECOND: f32 = 3.0;
-// Terme dérivé sur la mesure, pendant la montée seulement : la pompe à
-// engrenage monte de 6 à 9 bar à près de 7 bar/s sur une galette serrée, et
-// il passe 0,25 à 0,4 s entre une commande et son effet sur la pression ;
-// sans anticipation, la pression dépasse la cible de près de 1 bar. Il
-// s'éteint au premier sommet de pression (pente nulle ou négative) et ne
-// revient plus de l'infusion. Laissé en service sur le plateau avec
-// Kd = 7,5, il entretenait une oscillation de 7,3 à 9,7 bar (période
-// 0,8 s), la commande battant de 10 à 100 %. Avec un modèle pompe + galette
-// calé sur ces deux comportements, Kd = 3 ramène le pic d'une galette serrée
-// vers 8,9 à 9,3 bar ; à 7,5, la pression cale avant la cible puis dépasse.
-const BREW_PRESSURE_KD_PCT_PER_BAR_PER_SECOND: f32 = 3.0;
+// Gains de la MPB015 (0,36 ml/tour, 25 tr/min par %, 1 % = 0,15 ml/s),
+// choisis au simulateur calé sur le banc du 1/12/2026 (fuite interne,
+// vitesse perdue sous charge et compensée par les capteurs) : galettes de 4
+// à 8 bar·s/ml, 250 à 400 ms entre une commande et son effet. Le point de
+// fonctionnement à 9 bar tombe entre 42 et 51 %. Avec `brew.pump_pct` à
+// 60 %, le pic reste sous 9,55 bar et le plateau entre 8,9 et 9,2 bar. Au
+// plafond de 100 % (15 ml/s), la pression monte à ≈ 25 bar/s et aucun
+// réglage ne retient le pic sous 14 bar : le plafond borne la montée.
+const BREW_PRESSURE_KP_PCT_PER_BAR: f32 = 6.0;
+const BREW_PRESSURE_KI_PCT_PER_BAR_SECOND: f32 = 4.5;
+// Terme dérivé sur la mesure, pendant la montée seulement : il anticipe le
+// retard entre la commande et la pression, et s'éteint au premier sommet
+// (pente nulle ou négative) sans revenir de l'infusion. Laissé en service
+// sur le plateau, il entretenait une oscillation sur la MPB003.
+const BREW_PRESSURE_KD_PCT_PER_BAR_PER_SECOND: f32 = 0.75;
 // La pente se prend sur deux intervalles de mesure (≈ 250 ms) pour lisser le
 // bruit ; au-delà de cette étendue, les mesures sont trop espacées pour une
 // pente utile.

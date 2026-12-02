@@ -1,4 +1,4 @@
-//! Pompe à engrenage MPB003 : conversion consigne vers rapport cyclique, et
+//! Pompe à engrenage MPB015 : conversion consigne vers rapport cyclique, et
 //! tachymètre.
 //!
 //! La consigne de la pompe est une tension, produite par un filtre RC
@@ -12,29 +12,43 @@ pub const PUMP_DUTY_BITS: u32 = 14;
 /// accepte 0..=2^bits ; 0 est une sortie toujours basse, donc 0 V exact.
 pub const PUMP_DUTY_FULL: u16 = 1 << PUMP_DUTY_BITS;
 
-/// Vitesse maximale, que `pump_pct` = 100 % demande : le maximum annoncé
-/// pour l'article. Elle demande ≈ 90,9 % de rapport cyclique (4,42 V sur les
-/// [`PUMP_VMAX_V`] de la carte). Le rapport cyclique plein donne
-/// ≈ 4 960 tr/min : pour ces ≈ 10 % de débit en plus, relever cette vitesse
-/// et [`PUMP_RPM_PER_PCT`] ensemble (49 tr/min par %), ce qui change le sens
-/// des réglages en % de l'écran.
-pub const PUMP_MAX_RPM: u16 = 4500;
+/// Vitesse que `pump_pct` = 100 % demande. À 0,36 ml/tour, 2 500 tr/min
+/// déplacent 15 ml/s : de quoi remplir vite et tenir un turbo shot, alors
+/// que l'espresso à 9 bar demande ≈ 1 250 tr/min (2 ml/s livrés). La pompe
+/// irait jusqu'à 4 500 tr/min ; borner l'échelle à 2 500 donne 1 % =
+/// 25 tr/min = 0,15 ml/s.
+pub const PUMP_MAX_RPM: u16 = 2500;
 /// Vitesse visée par pour cent de `pump_pct`, linéaire.
-pub const PUMP_RPM_PER_PCT: u16 = 45;
+pub const PUMP_RPM_PER_PCT: u16 = 25;
 /// Pente de la vitesse en tr/min par volt de consigne, et vitesse qui manque
-/// à l'origine : la pompe tourne à 1 045 × V − 115 tr/min. Droite ajustée
-/// sur trois purges du 23/11/2026, carte combined v3, consignes calculées
-/// avec [`PUMP_VMAX_V`] : 835, 2 409 et 4 594 tr/min pour 0,90, 2,43 et
-/// 4,50 V, à moins de 16 tr/min de la droite. Sous 835 tr/min, c'est une
-/// extrapolation.
-pub const PUMP_RPM_PER_VOLT: f32 = 1045.0;
-pub const PUMP_RPM_OFFSET: f32 = 115.0;
+/// à l'origine : à sortie libre, la MPB015 tourne à 1 055 × V − 37 tr/min.
+/// Droite ajustée au banc le 1/12/2026 (carte combined v3, consignes
+/// calculées avec [`PUMP_VMAX_V`]) sur cinq points de 0,49 à 2 V, à moins de
+/// 18 tr/min. Sous 0,49 V, la pompe tourne plus vite que la droite et ne
+/// descend pas sous ≈ 215 tr/min.
+pub const PUMP_RPM_PER_VOLT: f32 = 1055.0;
+pub const PUMP_RPM_OFFSET: f32 = 37.0;
 /// Consigne au rapport cyclique plein : les 4,98 V du fil jaune de la pompe,
 /// × 176 / (176 + 4,4) parce que les 176 kΩ d'entrée de la pompe chargent
 /// les 4,4 kΩ du filtre. Les écarts du fil jaune sont absorbés par la droite
 /// de [`PUMP_RPM_PER_VOLT`], ajustée avec cette valeur : les deux vont
 /// ensemble.
 pub const PUMP_VMAX_V: f32 = 4.86;
+/// Consigne minimale dès que la pompe doit tourner. Au banc, la MPB015
+/// démarre depuis l'arrêt à 0,16 et 0,18 V, pas à 0,12 V ; lancée, elle
+/// coupe entre 0,12 et 0,10 V. Sous ce plancher, elle tient ≈ 215 tr/min.
+pub const PUMP_MIN_START_V: f32 = 0.18;
+/// Vitesse que le contrôleur de la pompe perd par bar au refoulement, à
+/// consigne égale. Au banc contre l'OPV, la MPB015 perd 192 tr/min à
+/// 1,9 bar, 434 à 5 bar, 673 à 8,3 bar et ≈ 700 vers 9 bar, quelle que soit
+/// la vitesse : ≈ 80 tr/min par bar. La consigne les ajoute pour que la
+/// vitesse visée soit celle de la pompe en charge. La boucle ainsi formée
+/// reste stable : 80 tr/min par bar rendent 0,48 ml/s par bar, moins que ce
+/// que la fuite interne seule reprend (≥ 0,58 ml/s par bar jusqu'à 9 bar).
+pub const PUMP_RPM_PER_BAR: f32 = 80.0;
+/// Pression au-delà de laquelle la compensation ne croît plus : l'OPV
+/// s'ouvre avant 10 bar.
+pub const PUMP_COMPENSATION_MAX_BAR: f32 = 12.0;
 
 /// Vitesse visée pour `pump_pct` (0 à 100, plafonné), en tr/min.
 pub const fn pump_target_rpm(pump_pct: u8) -> u16 {
@@ -43,15 +57,17 @@ pub const fn pump_target_rpm(pump_pct: u8) -> u16 {
 }
 
 /// Rapport cyclique LEDC (14 bits) qui donne la vitesse visée pour
-/// `pump_pct`. 0 % donne exactement 0 ; une fraction de Vmax de 1 ou plus
-/// donne [`PUMP_DUTY_FULL`].
-pub fn pump_duty(pump_pct: u8) -> u16 {
+/// `pump_pct` sous `pressure_bar` au refoulement. 0 % donne exactement 0 ;
+/// sinon la consigne ne descend pas sous [`PUMP_MIN_START_V`]. Une pression
+/// négative ou absente (0) ne retire rien.
+pub fn pump_duty(pump_pct: u8, pressure_bar: f32) -> u16 {
     let rpm = pump_target_rpm(pump_pct);
     if rpm == 0 {
         return 0;
     }
-    let volts = (f32::from(rpm) + PUMP_RPM_OFFSET) / PUMP_RPM_PER_VOLT;
-    duty_for_fraction(volts / PUMP_VMAX_V)
+    let load_rpm = pressure_bar.clamp(0.0, PUMP_COMPENSATION_MAX_BAR) * PUMP_RPM_PER_BAR;
+    let volts = (f32::from(rpm) + load_rpm + PUMP_RPM_OFFSET) / PUMP_RPM_PER_VOLT;
+    duty_for_fraction(volts.max(PUMP_MIN_START_V) / PUMP_VMAX_V)
 }
 
 /// Rapport cyclique pour une fraction de la consigne au rapport plein.
@@ -189,42 +205,61 @@ mod tests {
     #[test]
     fn target_rpm_is_linear_and_capped() {
         assert_eq!(pump_target_rpm(0), 0);
-        assert_eq!(pump_target_rpm(20), 900);
+        assert_eq!(pump_target_rpm(20), 500);
         assert_eq!(pump_target_rpm(100), PUMP_MAX_RPM);
         assert_eq!(pump_target_rpm(200), PUMP_MAX_RPM);
     }
 
     #[test]
     fn zero_percent_is_exactly_zero_duty() {
-        assert_eq!(pump_duty(0), 0);
+        assert_eq!(pump_duty(0, 0.0), 0);
+        assert_eq!(pump_duty(0, 9.0), 0);
     }
 
     #[test]
-    fn duty_is_monotonic_and_below_full_at_100_percent() {
+    fn duty_never_decreases_and_stays_below_full() {
         let mut previous = 0;
         for pct in 1..=100 {
-            let duty = pump_duty(pct);
-            assert!(duty > previous, "{pct} % : {duty} après {previous}");
+            let duty = pump_duty(pct, 0.0);
+            assert!(duty >= previous, "{pct} % : {duty} après {previous}");
             previous = duty;
         }
-        assert!(pump_duty(100) < PUMP_DUTY_FULL);
+        assert!(pump_duty(100, PUMP_COMPENSATION_MAX_BAR) < PUMP_DUTY_FULL);
+    }
+
+    #[test]
+    fn low_setpoints_start_the_pump() {
+        // 0,18 V sur 4,86 V : 0,037037 × 16 384 = 607 pas.
+        for pct in 1..=6 {
+            let duty = pump_duty(pct, 0.0);
+            assert!((606..=608).contains(&duty), "{pct} % : {duty}");
+        }
+        assert!(pump_duty(7, 0.0) > 608);
     }
 
     #[test]
     fn hand_checked_points() {
-        // 100 % : (4 500 + 115) / 1 045 = 4,4163 V sur 4,86 V, soit
-        // 0,90870 × 16 384 = 14 888 pas.
-        let duty = pump_duty(100);
-        assert!((14_887..=14_889).contains(&duty), "{duty}");
-        // 54 % : (2 430 + 115) / 1 045 = 2,4354 V, 0,50111 × 16 384 = 8 210.
-        let duty = pump_duty(54);
-        assert!((8_209..=8_211).contains(&duty), "{duty}");
-        // 20 % : (900 + 115) / 1 045 = 0,9713 V, 0,19985 × 16 384 = 3 274.
-        let duty = pump_duty(20);
-        assert!((3_273..=3_275).contains(&duty), "{duty}");
-        // 1 % : (45 + 115) / 1 045 = 0,1531 V, 0,03150 × 16 384 = 516.
-        let duty = pump_duty(1);
-        assert!((515..=517).contains(&duty), "{duty}");
+        // 100 % : (2 500 + 37) / 1 055 = 2,4047 V sur 4,86 V, soit
+        // 0,49480 × 16 384 = 8 107 pas.
+        let duty = pump_duty(100, 0.0);
+        assert!((8_106..=8_108).contains(&duty), "{duty}");
+        // 50 % à 9 bar : (1 250 + 720 + 37) / 1 055 = 1,9024 V, 0,39143 ×
+        // 16 384 = 6 413.
+        let duty = pump_duty(50, 9.0);
+        assert!((6_412..=6_414).contains(&duty), "{duty}");
+        // 20 % : (500 + 37) / 1 055 = 0,5090 V, 0,10473 × 16 384 = 1 716.
+        let duty = pump_duty(20, 0.0);
+        assert!((1_715..=1_717).contains(&duty), "{duty}");
+    }
+
+    #[test]
+    fn pressure_compensation_is_clamped() {
+        assert_eq!(pump_duty(40, -1.0), pump_duty(40, 0.0));
+        assert_eq!(
+            pump_duty(40, 20.0),
+            pump_duty(40, PUMP_COMPENSATION_MAX_BAR)
+        );
+        assert!(pump_duty(40, 9.0) > pump_duty(40, 5.0));
     }
 
     #[test]

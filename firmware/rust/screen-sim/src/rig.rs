@@ -95,8 +95,8 @@ impl Rig {
             flags: StatusActuatorsPayload::FLAG_PUMP_PRESENT
                 | StatusActuatorsPayload::FLAG_PUMP_READY,
         }));
-        // 45 tr/min par point de commande, 2 impulsions par tour (50 ms).
-        let rpm = u16::from(self.pump) * 45;
+        // 25 tr/min par point de commande, 2 impulsions par tour (50 ms).
+        let rpm = u16::from(self.pump) * 25;
         self.pump_turns += f32::from(rpm) / 1200.0;
         self.rx(Message::StatusPump(StatusPumpPayload {
             tach_pulses: (self.pump_turns * 2.0) as u32,

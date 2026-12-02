@@ -111,32 +111,36 @@ fn pressure_regulation() {
     // sans nouvelle mesure, pas de nouvelle commande
     assert_eq!(machine.tick(2050, &i).pump_pct, 100);
     i.pressure_bar = 7.0;
-    assert_eq!(tick_sampled(&mut machine, 2100, &mut i), 99); // P dominant
+    // intégrale 100 − 6 × 2,1 = 87,4 ; 6 × 2 + 87,4 = 99,4, intégrale
+    // retenue au plafond
+    assert_eq!(tick_sampled(&mut machine, 2100, &mut i), 99);
     i.pressure_bar = 8.0;
-    // 5,5 bar/s sur deux intervalles : le terme dérivé coupe avant la cible
-    assert_eq!(tick_sampled(&mut machine, 2200, &mut i), 68);
+    // 5,5 bar/s sur deux intervalles : 6 × 1 + 87,85 − 0,75 × 5,5 = 89,73
+    assert_eq!(tick_sampled(&mut machine, 2200, &mut i), 90);
     i.pressure_bar = 9.0;
-    assert_eq!(tick_sampled(&mut machine, 2300, &mut i), 39); // 10 bar/s
-    assert_eq!(tick_sampled(&mut machine, 2400, &mut i), 54); // 5 bar/s
+    assert_eq!(tick_sampled(&mut machine, 2300, &mut i), 80); // 10 bar/s
+    assert_eq!(tick_sampled(&mut machine, 2400, &mut i), 84); // 5 bar/s
     i.pressure_bar = 9.5;
-    assert_eq!(tick_sampled(&mut machine, 2500, &mut i), 54);
-    assert_eq!(tick_sampled(&mut machine, 2600, &mut i), 54);
-    // pente nulle : sommet, le terme dérivé s'éteint
-    assert_eq!(tick_sampled(&mut machine, 2700, &mut i), 61);
+    assert_eq!(tick_sampled(&mut machine, 2500, &mut i), 83);
+    assert_eq!(tick_sampled(&mut machine, 2600, &mut i), 83);
+    // pente nulle : sommet, le terme dérivé s'éteint ; −3 + 87,18 = 84,18
+    assert_eq!(tick_sampled(&mut machine, 2700, &mut i), 84);
     i.pressure_valid = false;
-    assert_eq!(tick_sampled(&mut machine, 2800, &mut i), 61);
+    assert_eq!(tick_sampled(&mut machine, 2800, &mut i), 84);
     i.pressure_valid = true;
-    // Bien au-dessus de la cible : le PI plafonne à MINIMUM_BREW_PUMP_PCT.
-    i.pressure_bar = 20.0;
+    // Bien au-dessus de la cible (6 × 16 bar dépassent l'intégrale) : le PI
+    // plafonne à MINIMUM_BREW_PUMP_PCT.
+    i.pressure_bar = 25.0;
     let mut now = 3000;
     while now <= 5000 {
-        assert_eq!(tick_sampled(&mut machine, now, &mut i), 10);
+        assert_eq!(tick_sampled(&mut machine, now, &mut i), 15);
         now += 100;
     }
     i.pressure_bar = 9.0;
     tick_sampled(&mut machine, 5100, &mut i);
     tick_sampled(&mut machine, 5200, &mut i);
-    assert_eq!(tick_sampled(&mut machine, 5300, &mut i), 69); // pas de windup à la borne basse
+    // pas de windup à la borne basse : l'intégrale est restée à 87,18
+    assert_eq!(tick_sampled(&mut machine, 5300, &mut i), 87);
 }
 
 #[test]
@@ -153,10 +157,11 @@ fn derivative_cuts_a_fast_rise_before_the_target() {
     assert_eq!(tick_sampled(&mut machine, 2100, &mut i), 100); // sous 6 bar
     i.pressure_bar = 6.2;
     // activation : P + I reprend 100 %, le terme dérivé (7,5 bar/s) en
-    // retire 22,5
-    assert_eq!(tick_sampled(&mut machine, 2200, &mut i), 78);
+    // retire 5,6
+    assert_eq!(tick_sampled(&mut machine, 2200, &mut i), 94);
     i.pressure_bar = 6.9;
-    assert_eq!(tick_sampled(&mut machine, 2300, &mut i), 68);
+    // 6 × 2,1 + 84,15 − 0,75 × 7,5 = 91,12
+    assert_eq!(tick_sampled(&mut machine, 2300, &mut i), 91);
 }
 
 #[test]
@@ -174,16 +179,16 @@ fn derivative_stops_at_the_first_pressure_peak() {
     tick_sampled(&mut machine, 2100, &mut i);
     i.pressure_bar = 8.8;
     // 4 bar/s sur deux intervalles : le terme dérivé agit encore
-    // 15 × 0,2 + 85,06 − 3 × 4 = 76,06
-    assert_eq!(tick_sampled(&mut machine, 2200, &mut i), 76);
+    // 6 × 0,2 + 94,09 − 0,75 × 4 = 92,29
+    assert_eq!(tick_sampled(&mut machine, 2200, &mut i), 92);
     i.pressure_bar = 8.6;
-    // −2 bar/s : sommet passé ; 15 × 0,4 + 85,18 = 91,18
-    assert_eq!(tick_sampled(&mut machine, 2300, &mut i), 91);
+    // −2 bar/s : sommet passé ; 6 × 0,4 + 94,27 = 96,67
+    assert_eq!(tick_sampled(&mut machine, 2300, &mut i), 97);
     i.pressure_bar = 9.0;
     tick_sampled(&mut machine, 2400, &mut i);
     i.pressure_bar = 9.6;
-    // +5 bar/s, sans effet (il retirerait 15 %) : −15 × 0,6 + 85,00 = 76
-    assert_eq!(tick_sampled(&mut machine, 2500, &mut i), 76);
+    // +5 bar/s, sans effet (il retirerait 3,75 %) : −6 × 0,6 + 94,00 = 90,40
+    assert_eq!(tick_sampled(&mut machine, 2500, &mut i), 90);
 }
 
 #[test]
@@ -202,7 +207,8 @@ fn pressure_regulation_waits_for_two_thirds_of_a_low_target() {
     i.pressure_bar = 4.3;
     assert_eq!(tick_sampled(&mut machine, 2600, &mut i), 100); // activation sans saut
     i.pressure_bar = 7.0;
-    assert_eq!(tick_sampled(&mut machine, 2900, &mut i), 59);
+    // −6 × 1 + 89,8 − 4,5 × 1 × 0,3 = 82,45
+    assert_eq!(tick_sampled(&mut machine, 2900, &mut i), 82);
 }
 
 #[test]
@@ -223,8 +229,8 @@ fn intermittent_pressure_integrates_real_elapsed_time() {
     assert_eq!(tick_sampled(&mut machine, 3000, &mut i), after_jump);
     i.pressure_valid = true;
     // la pente est trop étalée pour compter ; seule l'intégrale avance, de
-    // −3 %/(bar·s) × 1 bar × 0,4 s
-    assert_eq!(tick_sampled(&mut machine, 3100, &mut i), 54);
+    // −4,5 %/(bar·s) × 1 bar × 0,4 s : −6 + 87,55 − 1,8 = 79,75
+    assert_eq!(tick_sampled(&mut machine, 3100, &mut i), 80);
 }
 
 #[test]
@@ -235,10 +241,10 @@ fn ramp_never_starts_below_the_minimum() {
     let i = input(0.0, false, 0.0);
     assert!(machine.start(1000, &c, &i));
     assert_eq!(machine.tick(2000, &i).pump_pct, 5);
-    // la rampe part du plancher, pas du niveau de pause : 18 pas de 5 %
-    assert_eq!(machine.tick(6000, &i).pump_pct, 10);
-    assert_eq!(machine.tick(6137, &i).pump_pct, 10);
-    assert_eq!(machine.tick(6138, &i).pump_pct, 15);
+    // la rampe part du plancher, pas du niveau de pause : 17 pas de 5 %
+    assert_eq!(machine.tick(6000, &i).pump_pct, 15);
+    assert_eq!(machine.tick(6146, &i).pump_pct, 15);
+    assert_eq!(machine.tick(6147, &i).pump_pct, 20);
 }
 
 #[test]
@@ -249,8 +255,8 @@ fn safe_direct_config_never_below_minimum() {
     c.brew_pump_pct = 5;
     let i = valid(0.0, false, 10.0);
     assert!(machine.start(1000, &c, &i));
-    assert_eq!(machine.tick(2000, &i).pump_pct, 10);
-    assert_eq!(machine.tick(2200, &i).pump_pct, 10);
+    assert_eq!(machine.tick(2000, &i).pump_pct, 15);
+    assert_eq!(machine.tick(2200, &i).pump_pct, 15);
 }
 
 #[test]

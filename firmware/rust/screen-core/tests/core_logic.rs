@@ -1035,9 +1035,9 @@ fn pump_status_is_converted_and_goes_stale() {
     let s = rig.snapshot();
     assert_eq!((s.pump_tach_pulses, s.pump_rpm), (4000, 1800));
     assert!(s.pump_tach_seen && s.pump_dry && !s.pump_fault);
-    // 2 impulsions par tour, 0,1 ml par tour.
-    assert!((s.pump_displaced_ml - 200.0).abs() < 1e-3);
-    assert!((s.pump_displaced_ml_s - 3.0).abs() < 1e-4);
+    // 2 impulsions par tour, 0,36 ml par tour.
+    assert!((s.pump_displaced_ml - 720.0).abs() < 1e-2);
+    assert!((s.pump_displaced_ml_s - 10.8).abs() < 1e-3);
     assert_eq!(s.pump_freshness, Freshness::Fresh);
     // Sans nouvelle trame, la vitesse périmée retombe à zéro.
     rig.sensors_online = false;
@@ -1045,7 +1045,7 @@ fn pump_status_is_converted_and_goes_stale() {
     let s = rig.snapshot();
     assert_eq!((s.pump_rpm, s.pump_displaced_ml_s), (0, 0.0));
     assert_ne!(s.pump_freshness, Freshness::Fresh);
-    assert!((s.pump_displaced_ml - 200.0).abs() < 1e-3);
+    assert!((s.pump_displaced_ml - 720.0).abs() < 1e-2);
 }
 
 #[test]

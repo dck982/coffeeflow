@@ -8,10 +8,14 @@ Le modèle relie la commande de la pompe à engrenage à la pression mesurée :
 
 - retard pur entre la commande calculée par l'écran et son effet (CAN,
   driver, tachymètre, mesure de pression : tout est regroupé) ;
-- moteur du premier ordre, consigne = 45 tr/min par % moins 50 tr/min par
-  bar de charge (≈ 4 500 tr/min à 100 % à vide, ≈ 4 050 à 9 bar) ;
-- débit refoulé de 0,1 ml/tour, moins une fuite interne de 0,33 ml/s par
-  bar (≈ 3,2 ml/s à 9,7 bar contre l'OPV, 14/11) ;
+- moteur du premier ordre ; ``--pump`` choisit la pompe :
+  - ``mpb003`` (défaut) : consigne = 45 tr/min par % moins 50 tr/min par
+    bar de charge, 0,1 ml/tour, fuite de 0,33 ml/s par bar (≈ 3,2 ml/s à
+    9,7 bar contre l'OPV, 14/11) ;
+  - ``mpb015`` : 25 tr/min par %, 0,36 ml/tour, 80 tr/min perdus par bar,
+    que les capteurs rajoutent à la consigne d'après la pression lue
+    100 ms plus tôt ; fuite interpolée sur le banc du 1/12 (1,75 ml/s à
+    1,9 bar, 3,46 à 5 bar, ≈ 5,3 de 8,3 à 9,1 bar) ;
 - galette linéaire : débit = pression / R ;
 - compliance du circuit : dP/dt = (débit net − débit galette) / C.
 
@@ -49,10 +53,7 @@ from pathlib import Path
 STEP_S = 0.005
 SAMPLE_PERIOD_S = 0.1
 TARGET_BAR = 9.0
-PUMP_FLOOR_PCT = 10.0
 PUMP_CEILING_PCT = 100.0
-KP_PCT_PER_BAR = 15.0
-KI_PCT_PER_BAR_SECOND = 3.0
 MAX_INTEGRATION_S = 0.4
 SLOPE_MAX_SPAN_S = 0.4
 ACTIVATION_FRACTION = 2.0 / 3.0
@@ -67,9 +68,33 @@ class Plant:
     rpm_drop_per_bar: float = 50.0
     slip_ml_s_per_bar: float = 0.33
     ml_per_rev: float = 0.1
+    # Fuite interne en points (bar, ml/s), interpolée ; vide : linéaire.
+    slip_table: tuple[tuple[float, float], ...] = ()
+    # Vitesse rajoutée par bar par les capteurs, sur une pression en retard.
+    compensation_rpm_per_bar: float = 0.0
+    compensation_delay_s: float = 0.1
+
+    def slip_ml_s(self, pressure_bar: float) -> float:
+        if not self.slip_table:
+            return self.slip_ml_s_per_bar * pressure_bar
+        points = ((0.0, 0.0),) + self.slip_table
+        for (p0, q0), (p1, q1) in zip(points, points[1:]):
+            if pressure_bar <= p1:
+                return q0 + (q1 - q0) * (pressure_bar - p0) / (p1 - p0)
+        (p0, q0), (p1, q1) = points[-2], points[-1]
+        return q1 + (q1 - q0) / (p1 - p0) * (pressure_bar - p1)
 
     def net_flow_ml_s(self, rpm: float, pressure_bar: float) -> float:
-        return rpm / 60.0 * self.ml_per_rev - self.slip_ml_s_per_bar * pressure_bar
+        return rpm / 60.0 * self.ml_per_rev - self.slip_ml_s(pressure_bar)
+
+
+PUMPS = {
+    "mpb003": Plant(),
+    "mpb015": Plant(rpm_per_pct=25.0, rpm_drop_per_bar=80.0, ml_per_rev=0.36,
+                    slip_table=((1.93, 1.75), (4.95, 3.46), (8.3, 5.35), (9.13, 5.3),
+                                (12.0, 5.6)),
+                    compensation_rpm_per_bar=80.0),
+}
 
 
 @dataclass(frozen=True)
@@ -79,6 +104,10 @@ class Regulation:
     kd_pct_per_bar_per_s: float = 0.0
     derivative: str = "rise"
     period_s: float | None = None  # None : une commande par mesure
+    kp_pct_per_bar: float = 15.0
+    ki_pct_per_bar_second: float = 3.0
+    floor_pct: float = 10.0
+    ceiling_pct: float = 100.0
 
 
 REGULATIONS = {
@@ -124,18 +153,18 @@ class Controller:
         error_bar = TARGET_BAR - pressure_bar
         if not self.active and pressure_bar >= TARGET_BAR * ACTIVATION_FRACTION:
             self.active = True
-            self.integral_pct = clamp(self.command_pct - KP_PCT_PER_BAR * error_bar,
-                                      PUMP_FLOOR_PCT, PUMP_CEILING_PCT)
+            self.integral_pct = clamp(self.command_pct - self.reg.kp_pct_per_bar * error_bar,
+                                      self.reg.floor_pct, PUMP_CEILING_PCT)
         elif self.active:
-            candidate = self.integral_pct + KI_PCT_PER_BAR_SECOND * error_bar * elapsed_s
-            output = KP_PCT_PER_BAR * error_bar + candidate - derivative_pct
+            candidate = self.integral_pct + self.reg.ki_pct_per_bar_second * error_bar * elapsed_s
+            output = self.reg.kp_pct_per_bar * error_bar + candidate - derivative_pct
             winds_up_high = output > PUMP_CEILING_PCT and error_bar > 0.0
-            winds_up_low = output < PUMP_FLOOR_PCT and error_bar < 0.0
+            winds_up_low = output < self.reg.floor_pct and error_bar < 0.0
             if not winds_up_high and not winds_up_low:
-                self.integral_pct = clamp(candidate, PUMP_FLOOR_PCT, PUMP_CEILING_PCT)
+                self.integral_pct = clamp(candidate, self.reg.floor_pct, PUMP_CEILING_PCT)
         if self.active:
-            output = KP_PCT_PER_BAR * error_bar + self.integral_pct - derivative_pct
-            self.command_pct = float(round_half_away(clamp(output, PUMP_FLOOR_PCT, PUMP_CEILING_PCT)))
+            output = self.reg.kp_pct_per_bar * error_bar + self.integral_pct - derivative_pct
+            self.command_pct = float(round_half_away(clamp(output, self.reg.floor_pct, PUMP_CEILING_PCT)))
         return self.command_pct
 
 
@@ -149,13 +178,16 @@ class Trace:
 def simulate(plant: Plant, regulation: Regulation, resistance: float, *,
              start_bar: float = 3.0, seconds: float = 12.0,
              noise_bar: float = 0.02, seed: int = 0) -> Trace:
-    """Montée depuis ``start_bar`` à 100 %, puis régulation ; ``resistance``
-    en bar·s/ml de débit net dans la galette."""
+    """Montée depuis ``start_bar`` au plafond de la régulation, puis
+    régulation ; ``resistance`` en bar·s/ml de débit net dans la galette."""
     rng = random.Random(seed)
-    controller = Controller(regulation)
+    controller = Controller(regulation, start_pct=regulation.ceiling_pct)
     delay_steps = max(1, round(plant.delay_s / STEP_S))
     pending = [controller.command_pct] * delay_steps
-    rpm = plant.rpm_per_pct * 100.0 - plant.rpm_drop_per_bar * start_bar
+    comp_steps = max(1, round(plant.compensation_delay_s / STEP_S))
+    seen_bar = [start_bar] * comp_steps
+    rpm = (plant.rpm_per_pct * regulation.ceiling_pct - plant.rpm_drop_per_bar * start_bar
+           + plant.compensation_rpm_per_bar * start_bar)
     pressure = start_bar
     next_sample_s = 0.0
     trace = Trace([], [], [])
@@ -166,7 +198,10 @@ def simulate(plant: Plant, regulation: Regulation, resistance: float, *,
             controller.sample(t, pressure + rng.gauss(0.0, noise_bar))
         pending.append(controller.command_pct)
         applied = pending.pop(0)
-        setpoint = max(plant.rpm_per_pct * applied - plant.rpm_drop_per_bar * pressure, 0.0)
+        seen_bar.append(pressure)
+        compensation = plant.compensation_rpm_per_bar * seen_bar.pop(0)
+        setpoint = max(plant.rpm_per_pct * applied - plant.rpm_drop_per_bar * pressure
+                       + compensation, 0.0)
         rpm += (setpoint - rpm) * STEP_S / plant.motor_tau_s
         flow = plant.net_flow_ml_s(rpm, pressure) - pressure / resistance
         pressure = max(pressure + flow / plant.compliance_ml_per_bar * STEP_S, 0.0)
@@ -291,9 +326,10 @@ VARIANTS = {
 }
 
 
-def compare(delays: list[float], resistances: list[float], seeds: int) -> int:
+def compare(delays: list[float], resistances: list[float], seeds: int,
+            pump: str = "mpb003") -> int:
     for delay in delays:
-        plant = Plant(delay_s=delay)
+        plant = replace(PUMPS[pump], delay_s=delay)
         print(f"\nretard {delay:.2f} s, moteur {plant.motor_tau_s:.2f} s, "
               f"compliance {plant.compliance_ml_per_bar:.2f} ml/bar")
         for resistance in resistances:
@@ -308,6 +344,37 @@ def compare(delays: list[float], resistances: list[float], seeds: int) -> int:
                 print(f"    {name:30s} pic {mean(lambda s: s.peak_bar):5.2f} bar  plateau "
                       f"{low:5.2f}–{high:5.2f} bar  commande {mean(lambda s: s.command_low_pct):3.0f}–"
                       f"{mean(lambda s: s.command_high_pct):3.0f} %{tail}")
+    return 0
+
+
+def tune(pump: str, delays: list[float], resistances: list[float], seeds: int,
+         floor_pct: float, ceiling_pct: float) -> int:
+    """Cherche Kp, Ki, Kd (montée seulement) : chaque réglage est simulé sur
+    toutes les galettes et tous les retards ; on garde le pire pic et la pire
+    bande de plateau, et on rejette ceux qui oscillent."""
+    rows = []
+    for kp, ki, kd in itertools.product((3.0, 4.0, 5.0, 6.0, 7.5, 9.0, 11.0),
+                                        (1.0, 2.0, 3.0, 4.5, 6.0),
+                                        (0.0, 0.75, 1.5, 2.0, 3.0)):
+        regulation = Regulation(kd, "rise", kp_pct_per_bar=kp, ki_pct_per_bar_second=ki,
+                                floor_pct=floor_pct, ceiling_pct=ceiling_pct)
+        peaks, bands, lows, oscillating = [], [], [], False
+        for delay, resistance, seed in itertools.product(delays, resistances, range(seeds)):
+            plant = replace(PUMPS[pump], delay_s=delay)
+            summary = summarize_trace(simulate(plant, regulation, resistance, seed=seed))
+            peaks.append(summary.peak_bar)
+            bands.append(summary.plateau_high_bar - summary.plateau_low_bar)
+            lows.append(summary.plateau_low_bar)
+            oscillating |= summary.oscillates
+        score = max(peaks) - TARGET_BAR + max(bands) + max(TARGET_BAR - 0.3 - min(lows), 0.0)
+        rows.append((oscillating, score, kp, ki, kd, max(peaks), max(bands), min(lows)))
+    rows.sort()
+    print(f"{pump}, retards {delays}, galettes {resistances} bar·s/ml, "
+          f"plancher {floor_pct:.0f} %, plafond {ceiling_pct:.0f} %")
+    for osc, score, kp, ki, kd, peak, band, low in rows[:12]:
+        flag = " oscille" if osc else ""
+        print(f"  Kp {kp:4.1f}  Ki {ki:4.2f}  Kd {kd:4.2f}  pic max {peak:5.2f} bar  "
+              f"bande max {band:4.2f} bar  plateau min {low:5.2f} bar  score {score:4.2f}{flag}")
     return 0
 
 
@@ -331,10 +398,22 @@ def main(argv: list[str] | None = None) -> int:
     cmp_.add_argument("--resistance", type=float, nargs="+", default=[4.0, 5.2, 6.4, 8.0],
                       help="bar·s/ml de débit net (défaut : 4,0 5,2 6,4 8,0)")
     cmp_.add_argument("--seeds", type=int, default=3)
+    cmp_.add_argument("--pump", choices=PUMPS, default="mpb003")
+    tun = sub.add_parser("tune", help="cherche Kp, Ki, Kd pour une pompe")
+    tun.add_argument("--pump", choices=PUMPS, default="mpb015")
+    tun.add_argument("--delay", type=float, nargs="+", default=[0.25, 0.35, 0.4])
+    tun.add_argument("--resistance", type=float, nargs="+", default=[4.0, 5.2, 6.4, 8.0])
+    tun.add_argument("--seeds", type=int, default=2)
+    tun.add_argument("--floor", type=float, default=15.0, help="plancher de commande, %%")
+    tun.add_argument("--ceiling", type=float, default=100.0,
+                     help="plafond, brew.pump_pct du profil, %%")
     args = parser.parse_args(argv)
     if args.command == "calibrate":
         return calibrate(args.captures)
-    return compare(args.delay, args.resistance, args.seeds)
+    if args.command == "tune":
+        return tune(args.pump, args.delay, args.resistance, args.seeds, args.floor,
+                    args.ceiling)
+    return compare(args.delay, args.resistance, args.seeds, args.pump)
 
 
 if __name__ == "__main__":

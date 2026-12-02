@@ -1696,6 +1696,180 @@ Le profil « turbo shot » garde 100 / 100 / 50, à revoir avant de l'utiliser.
 - Le courant à haute vitesse sous 9 bar. Au banc, la pompe tirait 25 W au
   secteur à 1 352 tr/min ; à 100 %, ce serait bien davantage.
 
+### Essai 1 : purge sans porte-filtre (2 décembre 2026)
+
+Firmware 0.5.21, purge à 50 % pendant 10 s, `captures/261202-110402.json`.
+Eau à l'ambiante aspirée dans un pichet externe pesé. L'eau sortie de la
+douche est pesée sur une balance externe : le contenant touche les faces de la
+machine et fausse la balance intégrée (+68 g lus pour 63,8 g).
+
+| | Attendu | Mesuré |
+| --- | ---: | ---: |
+| Vitesse | ≈ 1 264 tr/min (1 250 + 80 × 0,18 bar) | 1 160 tr/min, à ±3 près de 1 à 9,9 s |
+| Pression | ≈ 0 | 0,17 à 0,18 bar |
+| Refoulé (tachymètre × 0,36 ml) | — | 68,9 ml, 6,96 ml/s |
+| Digmesa (2 490 imp/L) | ≈ 7,5 ml/s | 63,9 ml, 6,39 ml/s |
+| Pichet | — | 65,0 g perdus |
+| Douche | — | 63,8 g |
+
+- **Le Digmesa est juste** : 63,9 ml comptés pour 63,8 g pesés. Le pichet a
+  perdu 1,2 g de plus, restés dans le circuit ou sur la douche.
+- **Le tachymètre est propre** : aucun front parasite, 0,5 s jusqu'à
+  l'arrêt.
+- **La pompe recircule ≈ 0,4 à 0,5 ml/s à 0,18 bar** : 4 à 5 ml sur 68,9,
+  soit ≈ 0,34 ml livré par tour au lieu de 0,36.
+- **La vitesse est 8 % trop basse, ≈ 100 tr/min sous la consigne.** La
+  perte sous charge mesurée au banc ne fait que ≈ 15 tr/min à 0,18 bar, et
+  la compensation les rattrape. Deux causes possibles, non tranchées :
+  - la dépression à l'aspiration (tube depuis le pichet, puis le Digmesa,
+    en amont de la pompe), que le capteur de pression ne voit pas ;
+  - une tension du fil jaune ou de la consigne différente sur la carte de la
+    machine.
+
+  En infusion, le PI absorbe l'écart. En boucle ouverte (remplissage,
+  pré-infusion), 8 % de débit en moins ne change rien à l'usage.
+- **De fines bulles sortent du Digmesa**, aucune en amont. Le Digmesa est à
+  l'aspiration : à 6,4 ml/s, sa buse fait perdre ≈ 0,44 bar. Soit l'eau
+  dégaze en sortie de buse, soit le raccord de sortie aspire de l'air. Pas
+  encore tranché ; en infusion, ≈ 2 ml/s ne font perdre que ≈ 0,05 bar.
+
+### Purges sous pression, 20 à 35 % (2 décembre 2026)
+
+Même jour, même firmware, purges de 20 à 25 s. Pichet externe pesé quand
+c'est noté, tasse sur la balance intégrée.
+
+**Panier aveugle, 20 %** (`261202-111613`, 20 s ; `261202-111721`, 10 s) :
+la pression monte sans plateau, 0,1 → 2,73 bar puis 0,12 → 2,64 bar. Le
+Digmesa compte encore 0,6 à 0,8 ml/s en fin de marche (26,5 ml et 12,9 ml ;
+pichet −25 g et −12 g) : l'eau comprime de l'air, ≈ 38 ml puis ≈ 19 ml au
+départ, selon la loi des gaz. La vanne 3 voies décharge le groupe après
+chaque purge : chaque purge repart de ≈ 0 bar, l'air de nouveau détendu.
+
+**Panier de 0,2 mm, 20 %** (`261202-112346`, 25 s) : 0,15 → 2,49 bar, encore
+en montée, ≈ 38 ml d'air comprimé. Le trou est au fond du panier, l'eau le
+recouvre : il ne laisse pas sortir l'air.
+
+**Panier de 0,2 mm, 25 à 35 %**, après une purge d'air par la buse vapeur :
+
+| Purge | Capture | Vitesse à ≈ 1 bar → au plateau | Plateau | Atteint en | Refoulé | Digmesa | Fuite | Fuite par bar |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 25 % | `261202-112526` | 553 → 580 tr/min | 3,66 bar | ≈ 15 s | 3,48 ml/s | 0,56 ml/s | 2,9 ml/s | 0,80 |
+| 30 % | `261202-112642` | 665 → 727 | 5,11 | ≈ 12 s | 4,36 | 0,72 | 3,6 | 0,71 |
+| 35 % | `261202-112755` | 770 → 887 | 6,93 | ≈ 9 s | 5,32 | 0,80 | 4,5 | 0,65 |
+
+- **La fuite par bar baisse quand la pression monte**, comme au banc
+  (0,9 à 1,9 bar, 0,7 à 5 bar, 0,65 à 8,3 bar). Avec 0,8 constant, les
+  plateaux prévus (4,4 et 5,2 bar) étaient trop bas.
+- **Le Digmesa suit le trou de 0,2 mm** : un orifice à coefficient 0,6 donne
+  0,51, 0,60 et 0,70 ml/s aux trois plateaux. À 30 %, le pichet perd 28 g
+  pour 28,5 ml comptés.
+- **La tasse ne reçoit pas tout à 30 et 35 %** : 0,1 à 0,2 g/s au plateau
+  contre 0,7 à 0,8 ml/s au Digmesa ; à 30 %, 4,4 g en tasse pour 28 g sortis
+  du pichet, dont ≈ 15 ml restés dans le circuit à la place de l'air
+  comprimé : ≈ 9 g manquent. À 25 %, tasse et Digmesa
+  concordaient (≈ 0,55). Le jet très fin du trou de 0,2 mm fait une brume,
+  qui en emporte une partie. La balance intégrée est aussi en cause : à
+  l'infusion qui suit, elle lit 6,6 g pour 22,4 g pesés à part, et son zéro
+  baisse de 18 g puis de 33 g d'une purge à l'autre, tasse en place. La
+  grande tasse posée pour recueillir la brume touchait sans doute le bord :
+  après coup, 100 g posés lisent 100 g.
+- **La compensation tient la vitesse, puis la dépasse** au-dessus de
+  ≈ 4 bar : au plateau, −3 % à 30 % et +1 % à 35 % de la vitesse visée,
+  contre −7 à −12 % à basse pression. La perte sous charge par bar baisse
+  avec la pression, les 80 tr/min par bar sont constants. L'effet reste
+  stable : la vitesse gagnée (≈ 0,13 ml/s par bar) est bien sous la pente de
+  la fuite (≈ 0,6 ml/s par bar).
+- **≈ 17 à 21 ml d'air** sous la douche et dans le porte-filtre, aux trois
+  paliers. 0 → 6 bar en ≈ 5,5 s à 35 %.
+- **9 bar sur ce panier** demanderaient ≈ 1 070 tr/min (fuite ≈ 5,6 ml/s,
+  trou ≈ 0,85 ml/s), soit ≈ 42 %.
+- **À l'arrêt**, la pression baisse de 0,5 à 1 bar puis reste fixe : clapet
+  anti-retour d'un côté, vanne 3 voies fermée de l'autre.
+
+### Essai 3 : infusion sur panier de 0,2 mm (2 décembre 2026)
+
+`captures/261202-114428.json`, profil « single espresso » (plafond 60 %),
+panier non vidé depuis la purge à 35 %. **Chauffe active** : chaudière à
+89,6 °C, alors que les purges précédentes avaient tourné à ≈ 14 °C. L'eau
+de la pompe vient toujours du pichet, à l'ambiante : sa fuite interne ne
+change pas.
+
+| Phase | Commande | Vitesse | Pression |
+| --- | ---: | ---: | --- |
+| Préchauffe (8 s, pompe arrêtée) | 0 | 0 | 8,97 → 9,44 bar |
+| Remplissage | 40 % | 880 à 919 tr/min | 0,84 → 2,4 bar en 1,3 s |
+| Pré-infusion (6 s) | 25 % | 566 → 582 | 2,8 → 3,78 bar |
+| Rampe (1,2 s) | 25 → 45 % | 583 → 1 102 | 3,8 → 7 bar |
+| Plateau (20 à 36,3 s) | **41 à 42 %** | 1 053 à 1 072 | **8,95 à 9,05 bar**, moyenne 8,99 |
+
+- **Le PI tient sans dépassement** : pic à 9,05 bar ; 8,85 bar 3,3 s après
+  le début de la rampe, 9,0 bar après 4,4 s. Pas d'oscillation, OPV muette.
+- **Commande au plateau comme prévu** (≈ 42 %, ≈ 1 070 tr/min).
+- **Fuite à 9 bar : 5,5 ml/s** (refoulé 6,37 ml/s, Digmesa 0,88 ml/s), soit
+  0,61 ml/s par bar ; au banc, 5,3 à 5,5.
+- **La vitesse au plateau dépasse de 3 % la vitesse visée** (1 025 tr/min
+  pour 41 %) : la compensation de 80 tr/min par bar est un peu forte à
+  9 bar, sans effet sur le PI.
+- **Tasse : 22,4 g sur balance externe** pour 29,3 ml au Digmesa ; ≈ 7 g
+  restent dans le circuit (air comprimé du panier) ou partent en brume. La
+  balance intégrée n'a lu que 6,6 g.
+- **Avant l'infusion, la pression était déjà à 9 bar, pompe arrêtée** :
+  l'eau chauffée de ≈ 14 à 90 °C, enfermée entre le clapet anti-retour et la
+  vanne 3 voies, se dilate. Pendant la préchauffe, la pression monte encore
+  à 9,44 bar et s'y arrête : l'OPV décharge la dilatation. Après
+  l'infusion, elle retombe à 6,3 bar et y reste.
+- La chauffe ne se coupe pas pour l'essai : l'infusion ne démarre qu'à 1 °C
+  de la consigne.
+
+### OPV : purge à 50 % sur panier aveugle (2 décembre 2026)
+
+`captures/261202-114725.json`, chaudière à 89 °C, 20 s. Aucune fuite vue à
+10 bar.
+
+- **L'OPV ouvre vers 9,4 bar et plafonne la pression à 9,77–9,81 bar**,
+  pour ≈ 1,8 ml/s qui la traversent (Digmesa). 0,3 → 4,9 bar en 5,2 s
+  (air du panier), puis 4,9 → 9,44 bar en 1,6 s.
+- **Vitesse 1 275 à 1 280 tr/min** pour 1 250 visés à 50 % : la
+  compensation suit la perte sous charge jusqu'à 9,8 bar, +2 %.
+- **Fuite à 9,8 bar : ≈ 5,9 ml/s** (refoulé 7,67 ml/s, Digmesa 1,8 ml/s),
+  0,6 ml/s par bar.
+- La chaudière passe de 89 à 78,6 °C : ≈ 55 ml d'eau froide entrent,
+  chauffe arrêtée en purge.
+- La marge entre la consigne de 9 bar et le plafond de l'OPV n'est que de
+  0,8 bar : le profil « turbo shot » à 100 % y arrivera.
+
+### Purge à 100 %, machine remontée, réservoir (2 décembre 2026)
+
+`captures/261202-120638.json`, 10 s sans porte-filtre, aspiration par le
+réservoir d'origine (connecteur gris, puis filtre, Digmesa, pompe).
+
+| | Mesuré |
+| --- | ---: |
+| Vitesse | 2 346 tr/min (2 529 visés, −7 %) |
+| Pression | 0,36 bar |
+| Refoulé | 14,1 ml/s |
+| Balance | **7,4 g/s** (69 g en 10 s) |
+| Digmesa | 4,8 ml/s (1 622 imp/L en marche au lieu de 2 490) |
+
+- **L'aspiration plafonne vers 7,4 ml/s.** La pompe déplace 14,1 ml/s et
+  n'en livre que la moitié, alors qu'à 0,36 bar la fuite interne ne prend
+  que ≈ 0,5 ml/s : elle cavite. À 0,44 L/min, la buse du Digmesa fait
+  perdre ≈ 0,6 bar ; avec le connecteur du réservoir, le filtre et les
+  tuyaux, l'aspiration atteint les −0,85 bar de la pompe.
+- **Des bulles fines sortent du Digmesa**, comme à 50 % au pichet : l'eau
+  dégaze dans la dépression en aval de sa buse. Au-dessus de ≈ 6,5 ml/s, le
+  Digmesa compte 35 % trop bas ; à 50 % au pichet (6,4 ml/s), il était juste.
+- **Une petite bulle reste au raccord bas du connecteur du réservoir** à
+  vitesse moyenne ; serrer à la main ne change rien, et elle part à 100 %.
+  C'est de l'air piégé que le débit balaie, pas une prise d'air : une prise
+  d'air grandirait avec la dépression.
+- **Commande utile à basse pression : ≈ 50 % au plus.** Au-delà, la pompe
+  tourne plus vite sans livrer plus. Sous pression, le débit net reste bas
+  (≈ 2 ml/s en infusion) et l'aspiration ne limite rien.
+- **Choix de David : régler, sans plafond dans le firmware ni autre
+  Digmesa.** Purge à 50 % ; le remplissage du profil « turbo shot » passe de
+  100 à 40–50 % avant l'essai 5.
+
 ## Alternative : MPB030
 
 Même famille, 99 mm de long. Pas de fiche dans le dépôt ; seule la courbe est

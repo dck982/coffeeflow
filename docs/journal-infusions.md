@@ -4511,3 +4511,44 @@ reconduit à 13 h 39 :
 | Chauffe | tasse entre +0,4 et +3 °C sur 90 °C | **+3,04 °C** après 130 s : juste au-dessus |
 | Mesures | TDS si possible | pas de TDS |
 | Tasse | goût au regard des north stars | **très bon** ; galette plus dégradée à l'œil |
+
+**Décision** (David). **Rien ne change** : MPB015, 0.5.21, ViCafé,
+Philos 27, 7,5 g, transvasement puis WDT, consigne 90 °C, remplissage à
+40 % fini à 0,8 bar, pré-infusion de 6 s à 25 % sans fin sur le poids,
+plafond de 60 %, sans cible débit, plafond de 9 bar, anticipation de
+0,5 g, cible 20 g.
+
+**Remarque de David.** Prolonger le remplissage viserait une première
+goutte pendant la pré-infusion ; c'est le goût qui tranchera, et la
+tasse de 14 h 00 est très bonne sans elle. Le levier, si besoin : le seuil
+de fin du remplissage (`filling.pressure_bar`, ≈ 0,95 bar pour ≈ 30 à
+32 ml, estimé sur les deux courbes de la MPB015), sans firmware.
+
+*Attendus estimés.* Les deux infusions à la MPB015 donnent les plages
+hydrauliques ; la résistance garde la plage de la série au chiffre 27 avec
+la MPB003, deux infusions ne suffisant pas à la resserrer.
+
+**Prochaine infusion** : réglages inchangés.
+
+| Point | Attendu (prochaine infusion, MPB015, écran et sensors 0.5.21, remplissage 40 % à 0,8 bar, pré-infusion 6 s à 25 %, plafond 60 %, consigne 90 °C, sans cible débit, plafond 9,0 bar, anticipation 0,5 g, ViCafé, Philos 27) |
+| --- | --- |
+| Moulin | chiffre 27 ; grains, poids sortis et retrait notés ; 7,5 g en panier |
+| Préparation | transvasement puis WDT ; blocs vus notés |
+| Dose | 7,5 g ; ratio = poids final / dose |
+| Routine | NTC à l'ouverture du guide, retour à la consigne et durée sur le groupe notés |
+| Départ | ±0,3 g au début de la capture et jusqu'à l'infusion |
+| Remplissage | fin sur la pression vers 0,85 bar, 4,3 à 4,5 ml/s, **25 à 35 ml** ; pression d'écoulement ≈ 0,4 bar notée |
+| Pré-infusion | 6 s à l'échéance, 11 à 14 ml, fin vers 1,6 à 2,0 bar ; poids ≤ 0,5 g |
+| Mouillage | première goutte (0,3 g) entre la fin de la pré-infusion et +3,5 s ; marge de 15 à 20 ml |
+| Montée | 8 bar vers +3,5 à +4,5 s ; **pic sous 9,4 bar** (ouverture de l'OPV) |
+| Régulation | pression seule ; plateau à 9,0 ± 0,1 bar, pompe à 44 à 48 % ; glissement de 5,4 à 5,8 ml/s |
+| Résistance | 5,4 à 10,4 bar·s/g, à 9,0 bar |
+| Tenue | maximum, instant, fin et perte notés (8 et 11 % à la MPB015, 12 à 37 % avant) ; temps à ≥ 8 bar égal à la durée depuis 8 bar |
+| Débit | 0,85 à 1,65 g/s depuis 8 bar ; hausse en cours d'infusion notée |
+| Arrêt | pression à l'arrêt et remontée notées ; gouttes de 0,9 à 1,6 g |
+| Rendement | 19,5 à 19,8 g à l'arrêt ; 20,4 à 21,4 g au final |
+| Balance | ni accélération avant l'arrêt, ni chute après |
+| Arrivée | 18 g entre 14 et 24 s après le début de l'infusion |
+| Chauffe | tasse entre +2 et +3,5 °C sur 90 °C ; énergie pendant l'infusion notée (0 et 1,6 kJ) ; durée sur le groupe notée |
+| Mesures | TDS si possible |
+| Tasse | goût au regard de 14 h 00 (très bon) ; aspect de la galette noté |

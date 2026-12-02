@@ -1635,6 +1635,67 @@ retiré ci-dessous ; eau de l'OPV pesée à 2 et 2,5 V.
   ≈ 7,4 W à l'eau, dont ≈ 2,6 W livrés : ≈ 33 % de rendement moteur et
   pompe.
 
+### MPB015 dans la machine : plan d'essai (firmware 0.5.21)
+
+Firmware 0.5.21 flashé le 2 décembre 2026. Détails du firmware dans
+`docs/firmware.md` (« Consigne de la pompe (0.5.21, MPB015) »).
+
+**Le firmware, en bref :**
+
+- **Échelle :** 100 % vaut 2 500 tr/min, soit 25 tr/min et 0,15 ml/s par
+  pour cent en sortie libre.
+- **Consigne :** V = (tr/min + 37) / 1 055, la loi de sortie libre du banc.
+  Elle ne descend jamais sous 0,18 V, pour que la pompe démarre toujours.
+- **Charge :** `sensors` ajoute 80 tr/min par bar de pression relue, plafonné
+  à 12 bar et recalculé toutes les 100 ms, sans rien ajouter si le capteur
+  ne répond pas. Le tachymètre devrait donc afficher la vitesse demandée
+  même sous pression.
+- **PI de pression :** Kp 6, Ki 4,5, Kd 0,75 en %/bar, plancher de commande
+  à 15 %. Ces gains sortent de `simulate_brew_pressure.py tune --pump mpb015`
+  avec un plafond `brew.pump_pct` de 60 % : pic ≤ 9,55 bar, plateau entre
+  8,9 et 9,2 bar. À 100 %, aucun gain ne tient le pic sous 14 bar, à cause
+  des 0,25 à 0,4 s de retard de commande. Retard et compliance restent ceux
+  mesurés avec la MPB003.
+- **Seuils :**
+  - marche à sec à partir de 500 tr/min ;
+  - en fin d'infusion, la vanne attend la pression du groupe si la pompe
+    tourne à 2 000 tr/min au plus.
+
+**Profils.** Les % de la MPB003 donnent ≈ 2,5 fois plus de débit avec la
+MPB015. Équivalents :
+
+| Réglage | MPB003 | MPB015 | Débit en sortie libre |
+| --- | ---: | ---: | ---: |
+| `brew.pump_pct` (plafond du PI) | 100 | 60 | 9 ml/s |
+| `filling.pump_pct` | 100 | 40 | 6 ml/s |
+| `preinfusion.pump_pct` | 50 | 25 | 3,75 ml/s |
+| purge | 100 | 50 | 7,5 ml/s |
+
+La config 261202-104419 applique ces valeurs au profil « single espresso ».
+Le profil « turbo shot » garde 100 / 100 / 50, à revoir avant de l'utiliser.
+
+**Essais, dans l'ordre :**
+
+| # | Essai | Attendu | Si ça s'écarte |
+| --- | --- | --- | --- |
+| 1 | Purge sans porte-filtre, 50 % | ≈ 1 250 tr/min ; débit pompe ≈ Digmesa ≈ 7,5 ml/s ; pression ≈ 0 | Vitesse basse : loi consigne-vitesse ou tension du jaune. Pompe plus haute que le Digmesa : cylindrée, ou fuite à la tête |
+| 2 | Pré-infusion à 25 % sur panier aveugle, quelques s | ≈ 625 tr/min, démarrage franc ; pression qui monte doucement | Calage ou démarrage hésitant : seuil de démarrage sous pression ; remonter `PUMP_MIN_START_V` |
+| 3 | Infusion sur panier aveugle, `brew.pump_pct` 60, cible 9 bar | Pic ≤ ≈ 9,5 bar ; plateau 8,9 à 9,2 bar ; commande ≈ 35 % (≈ 880 tr/min : la fuite seule, 5,3 ml/s) ; l'OPV ne siffle pas | Oscillations au plateau : baisser `PUMP_RPM_PER_BAR` (`sensors-logic/src/pump.rs`), puis Kp. Dépassement : baisser le plafond, puis Kp. Plateau sous la cible qui traîne : Ki |
+| 4 | Infusion réelle, single espresso | Commande ≈ 45 à 50 % au plateau à 2 g/s (≈ 7,3 ml/s entre fuite et galette) ; ratio pression·temps/g proche de la MPB003 (5,5 à 6,3 bar·s/g) | Comparer au journal et à la north star 261120-074705 |
+| 5 | Turbo shot, plafond à remonter pas à pas (60, 80, 100) | Pic sous 10 bar | Garder le plafond le plus haut qui ne siffle pas |
+
+**Ce que la machine doit confirmer :**
+
+- Le démarrage à 0,18 V contre 1 à 9 bar. Au banc, la pompe n'a démarré
+  au plancher que sortie libre.
+- Les gains du PI. Ils ont été réglés avec le retard et la compliance de la
+  MPB003.
+- La compensation. Elle annule exactement la perte de vitesse mesurée, et
+  au-dessus de 8 bar la fuite ne croît presque plus avec la pression. Le
+  plateau ne tient alors plus que par la galette et le PI.
+- Le courant à haute vitesse sous 9 bar. Au banc, la pompe tirait 25 W au
+  secteur à 1 352 tr/min ; à 100 %, ce serait bien davantage.
+
 ## Alternative : MPB030
 
 Même famille, 99 mm de long. Pas de fiche dans le dépôt ; seule la courbe est

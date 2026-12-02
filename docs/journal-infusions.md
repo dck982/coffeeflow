@@ -4306,7 +4306,11 @@ en place **266,4 s** après la consigne ; préparation de 149,2 s. Tasse de
 remplissage** (+1,03 °C hier), +0,42 °C pendant la pré-infusion
 (−1,76 °C hier) ; 93,01 °C au début de l'infusion, 90,10 à 93,23 °C
 pompe en marche, 90,11 °C à l'arrêt. **Tasse : 92,07 °C, +2,07 °C sur la
-consigne de 90 °C** (+2,31 °C hier).
+consigne de 90 °C** (+2,31 °C hier). Minimum pendant l'écoulement :
+90,10 °C ; minimum total de 87,80 °C dans les 10 s après l'arrêt, 88,05 °C
+en fin de capture. Énergie, commande / SSR : précharge 8,32 / 8,28 kJ,
+remplissage 6,77 / 6,92 kJ, pré-infusion 4,55 / 4,95 kJ, infusion 1,62 /
+1,67 kJ.
 
 **Lecture.**
 
@@ -4403,6 +4407,8 @@ après la consigne ; préparation de 179,0 s. Tasse de 125,4 g.
 | Infusion | 20,39 s | 17,37 s | 30,9 ml | 1,80 → 8,98 bar (9,35 max) |
 
 - **Départ** : entre −0,03 et +0,10 g de la capture jusqu'à l'infusion.
+- **Fin réelle du remplissage** : 0,85 bar, passage en pré-infusion à
+  14,32 s (0,85 bar à 14,28 s à 13 h 39).
 - **Remplissage identique à 13 h 39** : 27,3 ml, pression à ≈ 0,40 bar
   pendant les 11 premiers ml, puis montée jusqu'au seuil. Le départ à
   0,4 bar se répète ; précharge à 0,48 → 0,54 bar.
@@ -4441,7 +4447,12 @@ après la consigne ; préparation de 179,0 s. Tasse de 125,4 g.
 **Thermique.** NTC à 90,14 °C au départ, +2,03 °C pendant le remplissage,
 +0,54 °C pendant la pré-infusion ; 92,70 °C au début de l'infusion, 90,13
 à **94,58 °C** pompe en marche, 90,74 °C à l'arrêt. **Tasse : 93,04 °C,
-+3,04 °C sur la consigne de 90 °C** (+2,07 °C à 13 h 39).
++3,04 °C sur la consigne de 90 °C** (+2,07 °C à 13 h 39). Minimum pendant
+l'écoulement : 90,13 °C ; minimum total de 87,91 °C en fin de capture,
+10 s après l'arrêt. Énergie, commande / SSR : précharge 8,45 / 8,29 kJ,
+remplissage 6,70 / 6,64 kJ, pré-infusion 4,53 / 4,24 kJ, **infusion 0 /
+0 kJ** (1,62 / 1,67 kJ à 13 h 39) : la NTC est restée au-dessus de la
+consigne pendant toute l'infusion.
 
 **Lecture.**
 

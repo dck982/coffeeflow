@@ -20,8 +20,10 @@ Retendre le fil du sabot n'a rien changé : la fuite vient d'un jeu
 ([Dans la machine, contre l'OPV](#dans-la-machine-contre-lopv-14-novembre-2026)) :
 malgré sa fuite, elle livre 2 ml/s à 9–10 bar vers 78 % et jusqu'à 3,9 ml/s
 à 100 %. **David la valide au goût le 17 novembre 2026**
-([Validation au goût](#validation-au-goût-17-novembre-2026)). La décision sera revue à l'arrivée de la
-[MPB010](#alternative--mpb010). Les valeurs viennent de la
+([Validation au goût](#validation-au-goût-17-novembre-2026)). **Le
+1er décembre 2026, après les essais au banc de la MPB010 et de la MPB015,
+David choisit de monter la MPB015** dans la machine
+([Choix selon les usages](#choix-selon-les-usages)). Les valeurs viennent de la
 fiche du vendeur, de la notice du fabricant
 ([gearpump-mpb003.pdf](datasheets/gearpump-mpb003.pdf), Chenhui Technology) et de la notice SOVOFLO de la famille de groupes moteur-pompe
 (série FG, électronique 82 040 001, dont le brochage diffère de l'article ;
@@ -1409,7 +1411,9 @@ Valeurs lues sur sa courbe, à 9 bar :
   Digmesa la compensent ; le tachymètre ne donne plus le débit.
 - **Fuite ≈ 3 fois celle de l'exemplaire MPB003 défectueux à 9 bar**, ≈ 15 fois
   celle d'une MPB003 conforme. Elle dépend de la viscosité, donc de la
-  température de l'eau (≈ 2 %/°C), et augmente avec l'usure.
+  température de l'eau (≈ 2 %/°C), et augmente avec l'usure. La pompe,
+  en amont de la chaudière, ne voit que l'eau froide du réservoir : les
+  mesures du banc à l'ambiante valent pour la machine.
 - **Petits débits sous pression faciles** : la fuite sert de dérivation,
   0,5 ml/s à 9 bar vers 2 600 tr/min. À basse pression, 500 tr/min déplacent
   déjà 2,3 ml/s : pas de purge lente sous ≈ 2 ml/s.
@@ -1419,6 +1423,75 @@ Valeurs lues sur sa courbe, à 9 bar :
   sous les 4 A de l'alimentation.
 - **Encombrement** : 100 mm de long au lieu de 81, tête Ø44 au lieu de Ø38 ;
   l'équerre est à vérifier sur les trous à 40 mm de la plaque du fond.
+
+### MPB010 au banc, sortie libre (1er décembre 2026)
+
+Même banc, même carte et même script que la
+[MPB015](#mpb015-au-banc-sortie-libre-1er-décembre-2026), juste après elle. Les
+quatre fils de signal suivent les mêmes couleurs ; amorçage à 20 % en
+moins de 3 s.
+
+| Consigne | MPB010 | MPB015 | Écart entre fronts, MPB010 |
+| ---: | ---: | ---: | ---: |
+| 2,000 V | 2 149 tr/min | 2 064 | ±0,7 % |
+| 1,500 V | 1 625 | 1 565 | ±0,7 % |
+| 0,972 V | 1 016 | 983 | ±0,5 % |
+| 0,589 V | 597 | 584 | ±0,5 % |
+| 0,493 V | 492 | 483 | ±0,5 % |
+| 0,397 V | 410 | 407 | ±0,5 % |
+| 0,301 V | 330 | 331 | ±0,6 % |
+| 0,206 V | 254 | 258 | ±0,6 % |
+| 0,160 V | 215 ; 223 depuis l'arrêt | 224 ; 234 depuis l'arrêt | ±0,5 % |
+| 0,140 V | 204 | 214 | 0 |
+| 0,120 V | 204 ; ne démarre pas | 216 ; ne démarre pas | 0 |
+| 0,100 V | arrêt | arrêt | — |
+
+- **Même électronique** : même plancher (≈ 205 tr/min), même arrêt entre
+  0,12 et 0,10 V, même démarrage à 0,16 V et pas à 0,12 V.
+- **Droite, de 0,49 à 2 V** : tr/min ≈ 1 106 × V − 53, soit
+  **V = (tr/min + 53) / 1 106**. La pente dépasse de 5 % celle de la
+  MPB015 : le contrôleur ne tient pas sa vitesse contre la charge, et la
+  tête de la MPB010, plus petite, freine moins. Les écarts à la droite
+  ont la même forme sur les deux pompes (+18 à 19 tr/min à 1,5 V,
+  −10 à 2 V) : ils viennent de la chaîne de consigne, pas de la pompe.
+- **Plancher en débit** : ≈ 0,95 ml/s à 0 bar à 0,28 ml/tour.
+- **Cylindrée** : 38 g pesés pour 130,5 tours (261 fronts) à 1,5 V pendant
+  5 s, soit 0,29 ml/tour. La sortie gouttait un peu en dehors du run :
+  quelques gouttes de trop sur la balance. **0,28 ml/tour de la fiche
+  retenus** ; les 2 impulsions par tour sont confirmées.
+
+### MPB010 contre l'OPV (1er décembre 2026)
+
+Même banc, refoulement vers le XDB401 puis l'OPV réglée à 10 bar, l'eau de
+l'OPV dans un bac sur la balance. Raccords à joints plats : celui du XDB401
+fuyait au premier essai, refait ; l'aspiration suintait encore un peu,
+sans effet visible sur la pression. XDB401 lu par le Core2,
+`captures/xdb401-261201-165514.csv`, +0,035 bar à l'air, retiré
+ci-dessous. Paliers lancés depuis l'arrêt ; sous l'ouverture de l'OPV, rien
+ne sort et la fuite interne égale le déplacé.
+
+| Consigne | Vitesse | Sortie libre | Pression | Déplacé | Livré | Fuite | Fuite par bar |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0,5 V, 2 s | 397 tr/min | 492 (−19 %) | ≈ 1,4 bar, montait encore | 1,85 ml/s | 0 | 1,85 ml/s | ≈ 1,3 |
+| 1,0 V, 3 s | 785 | ≈ 1 050 (−25 %) | 3,57 | 3,66 | 0 | 3,66 | ≈ 1,0 |
+| 1,5 V, 3 s | 1 214 | 1 625 (−25 %) | ≈ 6,3 | 5,67 | 0 | 5,67 | ≈ 0,9 |
+| 2,0 V, 3 s | 1 622 | 2 149 (−25 %) | 8,6, OPV ouverte | 7,57 | continu, non pesé | < 7,6 | — |
+| 2,5 V, 3 s | 2 168 | ≈ 2 710 (−20 %) | 9,15 | 10,1 | ≈ 3 (8,1 g en ≈ 2,7 s) | ≈ 7,1 | ≈ 0,78 |
+
+- **Fuite ≈ 7 ml/s à 9 bar**, contre 11,5 à 12 sur la courbe de la
+  MPB010 : autant que la courbe de la MPB015. La fuite par bar baisse
+  quand la pression monte, de ≈ 1,3 à ≈ 0,8 ml/s.
+- **Le contrôleur perd 20 à 25 % de vitesse sous charge**, dès 3,6 bar et
+  jusqu'à 9 bar. La droite de sortie libre ne donne donc pas la vitesse en
+  service : la vitesse se relit au tachymètre.
+- **Montée rapide** : 3,5 bar en 0,8 s à 1 V, 9 bar en 0,3 s à 2,5 V.
+  Après l'arrêt, la pression retombe par la fuite, sous 0,1 bar en ≈ 3 s.
+- **Pression plus agitée en montant** : ±0,05 bar à 3,6 bar, ±0,2 bar à
+  6,3 bar, ±0,1 bar à l'OPV ; le tachymètre reste régulier (±1 à 2 %).
+- **OPV** : un débit continu à 8,6 bar, 9,15 bar pour ≈ 3 ml/s ; jamais
+  10 bar sur ces débits.
+- **Espresso** : 2 ml/s livrés à 9 bar vers 1 950 tr/min (interpolé entre
+  les deux derniers paliers), au lieu de ≈ 3 000 lus sur la courbe.
 
 ## Alternative : MPB015
 
@@ -1444,19 +1517,24 @@ long.
 
 - **Jeux fixes, comme la MPB010** : la fuite croît à peu près en proportion
   de la pression, ≈ 0,8 ml/s par bar, sans plafond. Une table fuite = f(P)
-  et le Digmesa la compensent ; elle dépend de la température de l'eau.
+  et le Digmesa la compensent ; elle dépend de la température de l'eau du
+  réservoir, froide comme au banc.
 - **Moins de fuite que la MPB010 avec plus de cylindrée** : ≈ 7 ml/s à
   9 bar contre ≈ 11,5. La chambre plus grande ne gagne pas seulement en
   proportion : la fuite baisse aussi en valeur absolue.
 - **Vitesse deux fois plus basse sous pression** : 2 ml/s à 9 bar vers
   1 550 tr/min, contre ≈ 3 000 pour la MPB010 et pour l'exemplaire MPB003
   qui fuit. Une MPB003 conforme fait à peu près pareil (≈ 1 750 tr/min).
-  Moins de bruit à prévoir, ≈ 6 W de recirculation dans l'eau.
-- **Tenir 9 bar sans débit** : ≈ 1 150 tr/min.
-- **Pas de purge lente** : à 500 tr/min, si le bas de plage est le même
-  que pour les autres modèles, elle déplace déjà ≈ 3 ml/s à 0 bar. La
-  pré-infusion sous quelques bars reste possible : la fuite sert de
-  dérivation.
+  Moins de bruit à prévoir, ≈ 6 W de recirculation dans l'eau. **Au
+  banc : ≈ 1 250 tr/min, ≈ 4,8 W** (voir
+  [MPB015 contre l'OPV](#mpb015-contre-lopv-1er-décembre-2026)).
+- **Tenir 9 bar sans débit** : ≈ 1 150 tr/min ; au banc, ≈ 890 tr/min.
+- **Bas de plage plus bas que prévu** : la vitesse plancher mesurée est
+  ≈ 215 tr/min, soit ≈ 1,3 ml/s à 0 bar (voir
+  [MPB015 au banc](#mpb015-au-banc-sortie-libre-1er-décembre-2026)), et non
+  ≈ 3 ml/s à 500 tr/min. Sous pression, la fuite en reprend une partie :
+  ≈ 0,5 ml/s à 1 bar (estimé). La pré-infusion sous quelques bars reste
+  possible : la fuite sert de dérivation.
 - **Commande plus grossière** : avec ≈ 1 000 tr/min par volt, 0,1 V vaut
   ≈ 0,6 ml/s, contre 0,47 pour la MPB010 et 0,17 pour la MPB003. En
   service, la consigne reste entre ≈ 0,6 et 2 V.
@@ -1467,6 +1545,95 @@ long.
   compartiment sous le réservoir, flèche du couvercle vers l'avant. Seule la
   longueur compte : la MPB003 (81 mm) laisse ≈ 25 mm jusqu'à la face, la
   MPB010 (100 mm) ≈ 6 mm, la MPB015 (101 mm) ≈ 5 mm.
+
+### MPB015 au banc, sortie libre (1er décembre 2026)
+
+Pompe hors machine, aspiration depuis un pichet par un tube silicone plein,
+refoulement libre dans un bac. Alimentation 24 V à part, signaux sur J9 d'une
+combined v3 de rechange, J7 vide, XIAO sur l'USB du Mac : les deux masses ne se
+rejoignent qu'à travers U8. Script : `tests/test_gear_pump_bench.py`
+(consigne en PWM, vitesse au tachymètre, 2 impulsions par tour supposées).
+
+- **Brochage** : les quatre fils de signal suivent les couleurs de la
+  MPB003. Le jaune alimente le côté B de U8, la consigne pilote la vitesse,
+  le bleu donne des fronts réguliers. Au repos, pompe alimentée, le
+  tachymètre est à l'état haut ; aucun front parasite.
+- **Amorçage** : à 20 % (0,972 V), pompe vide, tube d'aspiration plein,
+  l'eau sort en moins de 3 s. 980 et 983 tr/min sur deux essais.
+- **Droite consigne-vitesse, de 0,49 à 2 V** : tr/min ≈ 1 055 × V − 37,
+  soit **V = (tr/min + 37) / 1 055**, à 18 tr/min près sur cinq points.
+  Même pente que la MPB003 (1 045), décalage différent (+115 pour la
+  MPB003). La loi de la MPB003, appliquée à cette pompe, la fait tourner
+  60 à 130 tr/min trop vite en bas de plage.
+- **Sous 0,49 V, la pente baisse jusqu'à un plancher** : ≈ 215 tr/min de
+  0,14 à 0,12 V. La pompe coupe entre 0,12 et 0,10 V en descendant.
+- **Démarrage depuis l'arrêt** : oui à 0,18 V (241 tr/min) et 0,16 V
+  (234 tr/min), non à 0,12 V. Les deux démarrages montrent, après la
+  première seconde, un intervalle entre fronts à ≈ 395 tr/min ; la MPB010
+  fait de même : c'est la fin du démarrage du contrôleur.
+- **Régularité** : ±1 % entre fronts de 1 000 à 2 000 tr/min, ±2 à 3 % vers
+  400 à 600 tr/min, ±6 à 7 % au plancher. La MPB010, même moteur et même
+  carte, tient ±0,5 % partout : la variation vient du couple de la tête de
+  la MPB015 au cours du tour, pas du tachymètre.
+
+| Consigne | Vitesse | Note |
+| ---: | ---: | --- |
+| 2,000 V | 2 064 tr/min | |
+| 1,500 V | 1 565 | |
+| 0,972 V | 983 | 20 % |
+| 0,589 V | 584 | |
+| 0,493 V | 483 | |
+| 0,397 V | 407 | |
+| 0,301 V | 331 | |
+| 0,206 V | 258 | |
+| 0,180 V | 241 | démarre depuis l'arrêt |
+| 0,160 V | 224 à 234 | démarre depuis l'arrêt |
+| 0,140 V | 214 | en descente |
+| 0,120 V | 216 | en descente ; ne démarre pas depuis l'arrêt |
+| 0,100 V | arrêt | |
+
+**Cylindrée** : 37,4 g pesés pour 100,5 tours (201 fronts) à 1,5 V pendant
+4 s, soit 0,37 ml/tour ; la même pesée donnait 4 % de trop sur la MPB010
+(gouttes hors run). **0,36 ml/tour retenus**, 2 impulsions par tour
+confirmées. Un premier essai n'avait donné aucun front, pompe tournante :
+le contact du bleu dans J9, refait.
+
+Plancher de consigne à retenir : 0,16 ou 0,18 V. Le démarrage sous pression
+n'est pas essayé : les paliers contre l'OPV partent de 0,5 V.
+
+### MPB015 contre l'OPV (1er décembre 2026)
+
+Même banc et même OPV que la
+[MPB010](#mpb010-contre-lopv-1er-décembre-2026), juste après elle. XDB401
+lu par le Core2, `captures/xdb401-261201-172620.csv`, +0,035 bar à l'air,
+retiré ci-dessous ; eau de l'OPV pesée à 2 et 2,5 V.
+
+| Consigne | Vitesse | Sortie libre | Pression | Déplacé | Livré | Fuite | Fuite par bar |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0,5 V, 2 s | 291 tr/min | 483 (−40 %) | 1,93 bar | 1,75 ml/s | 0 | 1,75 ml/s | ≈ 0,9 |
+| 1,0 V, 3 s | 576 | ≈ 1 010 (−43 %) | 4,95 | 3,46 | 0 | 3,46 | ≈ 0,7 |
+| 1,5 V, 3 s | 892 | 1 565 (−43 %) | 8,3, OPV au seuil | 5,35 | 4 gouttes | ≈ 5,35 | ≈ 0,65 |
+| 2,0 V, 3 s | 1 352 | 2 064 (−35 %) | 9,13 | 8,1 | ≈ 2,8 (6,9 g en ≈ 2,5 s) | ≈ 5,3 | ≈ 0,58 |
+| 2,5 V, 3 s | 1 912 | ≈ 2 600 (−26 %) | 9,83 au pic, puis 8,8 | 11,5 | ≈ 6 (16,5 g en ≈ 2,7 s) | ≈ 5,5 | ≈ 0,62 |
+
+- **Fuite ≈ 5,3 à 5,5 ml/s de 8,3 à 9,1 bar**, contre ≈ 7 sur la courbe
+  et ≈ 7,1 pour la MPB010 au même banc.
+- **9 bar à ≈ 890 tr/min** sans débit (courbe : ≈ 1 150) ; **2 ml/s à
+  9 bar vers 1 250 tr/min** (interpolé ; courbe : ≈ 1 550).
+- **Le contrôleur perd 35 à 43 % de vitesse sous charge**, presque deux
+  fois plus que sur la MPB010 : le couple croît avec la cylindrée. À
+  9 bar, il faut ≈ 2 V de consigne là où la droite de sortie libre en
+  donnerait 1,2.
+- **Montée** : 4,9 bar en 1 s à 1 V, 8,3 bar en 0,6 s à 1,5 V.
+- **À 2,5 V, l'OPV siffle fort** : pic à 9,83 bar, puis 8,8 bar sous
+  ≈ 6 ml/s, moins qu'à 2 V. Le tachymètre s'élargit alors à ±3 %.
+- **Régularité** : ±1 à 2,5 % sous pression, ±3 % avec l'OPV qui siffle.
+- **Puissance à 2 V** (9,13 bar, 1 352 tr/min) : **25 W au secteur**, en
+  amont de l'alimentation 24 V qui ne fournit que la pompe (J7 vide). Avec
+  ≈ 90 % de rendement, ≈ 22 W et ≈ 0,95 A côté 24 V ; la courbe donne
+  1,3 A à 1 500 tr/min sous 9 bar. La pompe transmet 9,13 bar × 8,1 ml/s
+  ≈ 7,4 W à l'eau, dont ≈ 2,6 W livrés : ≈ 33 % de rendement moteur et
+  pompe.
 
 ## Alternative : MPB030
 
@@ -1503,17 +1670,20 @@ dans la machine. Les besoins viennent de trois usages :
 [flowcontrol.md](flowcontrol.md) pour l'espresso et le contrôle du débit,
 [turboshot.md](turboshot.md#avec-la-pompe-à-engrenage) pour les turbo
 shots. Valeurs de la MPB003 mesurées sur l'exemplaire en service ; celles
-de la MPB010 et de la MPB015 lues sur leurs courbes, **à vérifier au banc**.
+de la MPB010 et de la MPB015 mesurées au banc le 1er décembre 2026 (sortie
+libre, puis contre l'OPV), sauf mention « courbe ».
 
 | Usage | Besoin | MPB003 (exemplaire) | MPB010 | MPB015 |
 | --- | --- | --- | --- | --- |
-| Espresso à pression | 0,85 à 1,75 ml/s à 9 bar | 2 500 à 2 900 tr/min au plateau | ≈ 3 000 tr/min pour 2 ml/s | **≈ 1 350 à 1 550 tr/min** |
-| Débit maximal, 2 à 6 bar | turbo 4,5 à 5 g/s ; « soupe » 5 à 10 g/s | **≈ 4 à 4,5 ml/s** (estimé : 3,86 ml/s à 10 bar, 5,5 ml/s sous 0,9 bar, fuite plafonnée à ≈ 3 ml/s dès 3 bar) | ≈ 16 ml/s à 3 bar, 9,8 à 9 bar | **≈ 20 ml/s à 3 bar**, 18 à 9 bar (4 000 tr/min) |
+| Espresso à pression | 0,85 à 1,75 ml/s à 9 bar | 2 500 à 2 900 tr/min au plateau | ≈ 1 950 tr/min pour 2 ml/s (courbe : ≈ 3 000) | **≈ 1 250 tr/min** pour 2 ml/s (courbe : ≈ 1 550) |
+| Débit maximal, 2 à 6 bar | turbo 4,5 à 5 g/s ; « soupe » 5 à 10 g/s | **≈ 4 à 4,5 ml/s** (estimé : 3,86 ml/s à 10 bar, 5,5 ml/s sous 0,9 bar, fuite plafonnée à ≈ 3 ml/s dès 3 bar) | ≈ 3 ml/s à 9,15 bar à 2 170 tr/min ; courbe : ≈ 16 ml/s à 3 bar, 9,8 à 9 bar | ≈ 6 ml/s à 8,8 bar dès 1 900 tr/min ; courbe : **≈ 20 ml/s à 3 bar**, 18 à 9 bar (4 000 tr/min) |
 | Remplissage | 34 à 45 ml de circuit avant la galette | 5,5 ml/s, 6 à 8 s | — | 15 à 20 ml/s possibles, 2 à 3 s |
-| Débit bas sous 1 bar | pré-infusion lente (café clair), purge lente chauffée à 1–2 ml/s | **oui**, ≈ 0,3 à 0,5 ml/s à 500 tr/min (estimé) | non : ≈ 2,3 ml/s au plus bas | non : ≈ 2,2 ml/s à 500 tr/min sous 1 bar (à mesurer) ; moins si la pression monte, la fuite faisant dérivation |
-| Pas de commande (1 % = 45 tr/min) | finesse du débit dans la galette | 0,075 ml/s, tout dans la galette | 0,21 ml/s, ≈ 0,02 ml/s dans la galette à 9 bar | 0,27 ml/s, **≈ 0,04 ml/s** dans la galette à 9 bar |
-| Bruit | — | crie à 4 500 tr/min au remplissage | vitesse haute sous pression | vitesse basse sous pression ; haute en turbo |
-| Recirculation dans l'eau à 9 bar | — | ≈ 3 W | ≈ 10 W | ≈ 6 W |
+| Débit bas sous 1 bar | pré-infusion lente (café clair), purge lente chauffée à 1–2 ml/s | **oui**, ≈ 0,3 à 0,5 ml/s à 500 tr/min (estimé) | ≈ 0,95 ml/s à 0 bar au plancher de ≈ 205 tr/min | **≈ 1,3 ml/s à 0 bar** au plancher mesuré de ≈ 215 tr/min, ≈ 0,5 ml/s sous 1 bar (estimé) ; moins si la pression monte, la fuite faisant dérivation |
+| Pas de commande (1 % = 45 tr/min) | finesse du débit dans la galette | 0,075 ml/s, tout dans la galette | ≈ 0,19 ml/s sous charge, ≈ 0,03 ml/s dans la galette à 9 bar | ≈ 0,27 ml/s sous charge, **≈ 0,05 ml/s** dans la galette à 9 bar |
+| Bruit | — | crie à 4 500 tr/min au remplissage | nettement plus bas que la MPB003 ; à peine audible à 9 bar (banc, à l'oreille) | nettement plus bas que la MPB003 ; à peine audible à 9 bar (banc, à l'oreille) |
+| Recirculation dans l'eau à 9 bar | — | ≈ 3 W | ≈ 6,5 W | ≈ 4,8 W |
+| Vitesse perdue sous charge | — | ≈ 10 à 20 % (dans la machine) | 20 à 25 % | 35 à 43 % |
+| Régularité au tachymètre | — | — | ±0,5 % libre, ±1 à 2 % sous pression | ±1,5 à 7 % libre, ±1 à 3 % sous pression |
 | Encombrement | ≈ 25 mm libres devant la MPB003 | 81 mm | 100 mm, ≈ 6 mm libres | 101 mm, ≈ 5 mm libres |
 
 - **Pas de commande et fuite.** La consigne part en pour cent entiers
@@ -1521,18 +1691,18 @@ de la MPB010 et de la MPB015 lues sur leurs courbes, **à vérifier au banc**.
   sur la MPB015. Mais à jeux fixes, la fuite croît avec la pression et
   absorbe une partie du pas : en régime établi, le débit dans la galette
   change de pas × (1/R) / (1/R + k), avec R la résistance de la galette en
-  bar·s/ml et k la pente de fuite (≈ 0,8 ml/s par bar pour la MPB015,
-  ≈ 1,3 pour la MPB010, ≈ 0 pour le sabot plaqué de la MPB003). Sur une
-  galette à 7 bar·s/ml, ≈ 0,04 ml/s par pas pour la MPB015 : plus fin que
-  la MPB003 (estimé). Le gain de la boucle de pression change d'autant :
+  bar·s/ml et k la pente de fuite mesurée au banc vers 9 bar (≈ 0,6 ml/s
+  par bar pour la MPB015, ≈ 0,8 pour la MPB010, ≈ 0 pour le sabot plaqué
+  de la MPB003). Sur une galette à 7 bar·s/ml, ≈ 0,05 ml/s par pas pour la
+  MPB015 et ≈ 0,03 pour la MPB010 : plus fin que la MPB003 (estimé). Le gain de la boucle de pression change d'autant :
   les gains du PI sont à refaire.
 - **Turbo.** La MPB003 livre moins que la pompe vibratoire qu'elle
   remplace (≈ 4,4 à 4,9 g/s à 2 à 5 bar) : un turbo à 4,5 à 5 g/s est
   hors de portée, la « soupe » aussi. Le rapport cyclique plein
   (≈ 4 960 tr/min, voir [firmware.md](firmware.md)) ajouterait ≈ 10 %,
   au-delà de la vitesse annoncée.
-- **Purge lente chauffée** : seule la MPB003 descend sous ≈ 2 ml/s à
-  0 bar. La purge en service est à 100 % : la purge lente n'est pas
+- **Purge lente chauffée** : les trois descendent sous ≈ 2 ml/s à 0 bar
+  (MPB010 ≈ 0,95 et MPB015 ≈ 1,3 ml/s au plancher, mesurés au banc). La purge en service est à 100 % : la purge lente n'est pas
   utilisée aujourd'hui.
 - **Remplissage rapide** : il raccourcit le mouillage avant la goutte,
   qui éloignait les turbo shots de leurs recettes ; un débit de 15 à
@@ -1544,11 +1714,18 @@ Lecture, sans décision :
 - **MPB003** : l'espresso tel qu'il est aujourd'hui, la purge lente et la
   pré-infusion lente sous 1 bar ; pas de turbo shot à 4,5 g/s.
 - **MPB015** : l'espresso à vitesse basse, donc plus silencieux au
-  plateau, les turbo shots et la « soupe », un remplissage rapide ; pas
-  de débit sous ≈ 2 ml/s à basse pression ; PI à refaire, table de fuite
+  plateau, les turbo shots et la « soupe », un remplissage rapide ; débit
+  bas jusqu'à ≈ 1,3 ml/s à 0 bar ; PI à refaire, table de fuite
   inutile tant que la boucle se ferme sur la balance et le Digmesa.
-- **MPB010** : rien que la MPB015 ne fasse mieux, avec une fuite plus
-  forte et une vitesse plus haute sous pression.
+- **MPB010** : rien que la MPB015 ne fasse mieux. Au banc, elle fuit
+  ≈ 7 ml/s à 9 bar (11,5 sur sa courbe) contre ≈ 5,3 pour la MPB015, et
+  tourne ≈ 1,5 fois plus vite pour le même débit. Elle tourne plus
+  régulièrement et perd moins de vitesse sous charge.
+
+**Décision (1er décembre 2026) : la MPB015 va dans la machine.** C'est la
+plus adaptée à long terme : elle laisse essayer d'autres recettes (turbo
+shots, remplissage rapide) et c'est la plus silencieuse sous pression. La
+perte de vitesse sous charge (35 à 43 %) se traite dans le firmware.
 
 ## À relever à réception
 
@@ -1562,6 +1739,6 @@ Lecture, sans décision :
 | Sabot : précharge | fait le 14 novembre : fil retendu, paliers inchangés, hors de cause |
 | Sabot : bascule | fait le 14 novembre : fuite plafonnée jusqu'à 10 bar, de 60 à 100 % ; l'hystérésis n'est pas mesurable sans changer la commande en cours de purge |
 | Sabot : jeu | si le fil ne change rien : épaisseur des engrenages contre hauteur sous le couvercle du sabot |
-| MPB010 et MPB015 : brochage, tachymètre, fixation | comparer aux 7 fils, aux 2 impulsions par tour et à l'équerre de la MPB003 avant de brancher combined |
+| MPB010 et MPB015 : brochage, tachymètre, fixation | comparer aux 7 fils, aux 2 impulsions par tour et à l'équerre de la MPB003 avant de brancher combined. Signaux des deux pompes conformes au banc le 1er décembre ; impulsions par tour (pesée) et équerre à vérifier |
 | MPB015 : pré-infusion au bas de la plage | 500 et 600 tr/min sous ≈ 1 bar : débit au Digmesa (≈ 2,2 et 2,8 ml/s attendus) et régularité du tachymètre |
-| Bruit, MPB003 contre MPB015 | à 9 bar (OPV ou galette) et à ≈ 5,5 ml/s vers 1 bar : niveau au téléphone, distance fixe, machine fermée si possible. La MPB003 crie à 4 500 tr/min au remplissage ; la MPB015 y tournerait vers 1 050 tr/min, et vers 1 350 à 1 550 au plateau |
+| Bruit, MPB003 contre MPB015 | fait à l'oreille au banc le 1er décembre : la MPB010 et la MPB015 sont nettement plus silencieuses, à peine audibles à 9 bar ; pas de mesure chiffrée |

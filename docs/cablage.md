@@ -151,10 +151,13 @@ Les quatre fils de signal de la pompe sont sertis directement dans un boîtier *
 | 3 | bleu | TACHO_P, tachymètre |
 | 4 | jaune | +5V_P, 5 V fourni par la pompe |
 
-Le **blanc** (sens) n'est pas branché, extrémité isolée sous gaine. Ces quatre fils ne
-touchent que le côté pompe des deux optocoupleurs : ils ne rejoignent jamais une masse ni
-une alimentation de la carte. Détail dans [pompe-engrenage.md](pompe-engrenage.md),
-« Interface électrique ».
+Le **blanc** (sens) n'est pas branché, extrémité isolée sous gaine. Sur `combined` v3, ces
+quatre fils ne touchent que le côté B de l'isolateur numérique **U8** (CA-IS3721CLS),
+alimenté par le jaune : la consigne (GPIO1, PWM filtrée vers le marron) passe par sa voie 1
+et le tachymètre (bleu vers GPIO3, non inversé) par sa voie 2. Ils ne rejoignent jamais une
+masse ni une alimentation de la carte, que le vert soit relié au noir dans la pompe ou non.
+**J9 ne se branche jamais pompe sous tension** : ses contacts ne s'enfichent pas dans
+l'ordre. Détail dans [pompe-engrenage.md](pompe-engrenage.md), « Interface électrique ».
 
 ---
 

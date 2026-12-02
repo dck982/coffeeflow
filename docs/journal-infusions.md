@@ -4323,11 +4323,15 @@ consigne de 90 °C** (+2,31 °C hier).
   la plage habituelle.
 - *Remplissage plus court, mesuré ; cause non mesurée.* 39,7 ml avant la
   rampe au lieu de 49,8 ml, pour la même marge jusqu'à la goutte. Le
-  remplissage s'arrête sur 0,8 bar après 27,3 ml au lieu de 39,8 ml.
-  Hypothèses non testées : la MPB015 à 40 % pousse 4,4 ml/s contre
-  5,5 ml/s, et la galette laisse passer une plus grande part de ce débit
-  avant 0,8 bar ; ou la galette de ce jour, moins résistante (6,45 bar·s/g),
-  se mouille autrement.
+  remplissage s'arrête bien sur la pression (0,80 bar à 14,02 s, 10 s au
+  plus), après 27,3 ml au lieu de 39,8 ml : le plus petit volume de la
+  série (33,3 à 52,2 ml avec la MPB003). **La pression de départ est plus
+  haute** : ≈ 0,40 bar pendant les 15 premiers ml, contre 0,25 à 0,38 bar
+  avec la MPB003 (0,27 hier), à débit plus faible. Il ne reste que
+  ≈ 0,45 bar à monter jusqu'au seuil, contre 0,66 bar hier ; la pression
+  se met à monter après ≈ 15 ml au lieu de ≈ 26 ml. Cause de ce départ à
+  0,4 bar non mesurée : zéro du capteur à chaud, ou chaudière fermée qui
+  garde 0,43 à 0,48 bar pendant la précharge (0,25 hier).
 - *Résistance, mesuré.* 6,45 bar·s/g, dans la plage de la série (5,4 à
   10,4), sous la moyenne de 7,91 à pression égale. Une infusion ne sépare
   pas la pompe de la variance de la galette.

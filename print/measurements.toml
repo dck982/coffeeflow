@@ -1644,3 +1644,43 @@ how = "ISO 7089 / DIN 125 M3 plain washer, thickness."
 value = 3.2
 unit = "mm"
 how = "ISO 7089 / DIN 125 M3 plain washer, bore."
+
+[mpb015_corps_diametre]
+value = 66.0
+unit = "mm"
+how = "user 2026-12-01 : MPB015, diamètre du corps cylindrique (moteur noir)."
+
+[mpb015_plaque_longueur]
+value = 72.0
+unit = "mm"
+how = "user 2026-12-01 : plaque arrière de la MPB015, du côté rond au bord droit (forme en D)."
+
+[mpb015_plaque_epaisseur]
+value = 10.1
+unit = "mm"
+how = "user 2026-12-01 : épaisseur du rebord de la plaque arrière en D."
+
+[mpb015_trous_bord]
+value = 8.75
+unit = "mm"
+how = "user 2026-12-01 : axe des deux trous taraudés M4 de l'équerre d'origine, depuis le bord droit de la plaque arrière."
+
+[mpb015_trous_entraxe]
+value = 48.5
+unit = "mm"
+how = "user 2026-12-01 : entraxe des deux trous taraudés M4 de la plaque arrière."
+
+[fond_trous_m6_entraxe]
+value = 40.0
+unit = "mm"
+how = "user 2026-12-01 : entraxe des deux trous M6 de la tôle de fond, près de la pompe (photo annotée)."
+
+[ecrou_m6_plats]
+value = 9.8
+unit = "mm"
+how = "user 2026-12-01 : hexagone M6 de l'atelier, mesuré sur plats."
+
+[mpb015_vis_m4_longueur]
+value = 13.0
+unit = "mm"
+how = "user 2026-12-01 : vis M4x13 d'origine de l'équerre, vissée dans les trous taraudés de la plaque arrière."

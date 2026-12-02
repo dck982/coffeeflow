@@ -23,7 +23,9 @@ malgré sa fuite, elle livre 2 ml/s à 9–10 bar vers 78 % et jusqu'à 3,9 ml/s
 ([Validation au goût](#validation-au-goût-17-novembre-2026)). **Le
 1er décembre 2026, après les essais au banc de la MPB010 et de la MPB015,
 David choisit de monter la MPB015** dans la machine
-([Choix selon les usages](#choix-selon-les-usages)). Les valeurs viennent de la
+([Choix selon les usages](#choix-selon-les-usages)). **Montée le 2 décembre 2026, David la
+confirme au goût le même jour**
+([MPB015 au goût](#mpb015-au-goût-2-décembre-2026)). Les valeurs viennent de la
 fiche du vendeur, de la notice du fabricant
 ([gearpump-mpb003.pdf](datasheets/gearpump-mpb003.pdf), Chenhui Technology) et de la notice SOVOFLO de la famille de groupes moteur-pompe
 (série FG, électronique 82 040 001, dont le brochage diffère de l'article ;
@@ -1869,6 +1871,27 @@ réservoir d'origine (connecteur gris, puis filtre, Digmesa, pompe).
 - **Choix de David : régler, sans plafond dans le firmware ni autre
   Digmesa.** Purge à 50 % ; le remplissage du profil « turbo shot » passe de
   100 à 40–50 % avant l'essai 5.
+
+
+### MPB015 au goût (2 décembre 2026)
+
+Deux infusions « single espresso » de suite, à 13 h 39 et 14 h 00, détail
+dans [journal-infusions.md](journal-infusions.md). La première n'est pas
+bue (première après un changement de pompe) ; la seconde est **très
+bonne**. **David confirme le choix de la MPB015.**
+
+- **Plateau sur la consigne** : 9,02 et 9,03 bar à 45 à 47 %, contre
+  8,84 bar avec la MPB003, qui restait sous la consigne à 64 à 72 %.
+- **Infusions répétables** : même remplissage (27,3 ml), même
+  pré-infusion (12,4 ml), goutte à +2,1 et +2,2 s ; résistances de 6,45 et
+  6,78 bar·s/g.
+- **Galette qui s'ouvre peu** : perte de résistance de 11 et 8 %, contre
+  12 à 37 % avec la MPB003. Deux infusions ne la séparent pas de la
+  variance de la galette.
+- **À suivre** : pic de 9,25 et 9,35 bar, à 0,05 bar de l'ouverture de
+  l'OPV ; tasse à +2,07 et +3,04 °C, la précharge ayant été réglée pour
+  plus d'eau froide avant la rampe ; départ du remplissage à 0,4 bar
+  au lieu de ≈ 0,3, cause non mesurée.
 
 ## Alternative : MPB030
 

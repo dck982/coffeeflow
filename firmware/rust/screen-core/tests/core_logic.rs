@@ -313,6 +313,14 @@ fn sensors_ota_confirmation_conditions() {
     exact.pong();
     exact.advance(3000);
     assert!(confirm_frames(&mut exact) >= 2);
+    // Majeure 1 : la même interface, confirmée aussi, chauffe gardée.
+    let mut major = Rig::new();
+    major.sensors_version = Version::new(1, 0, 0);
+    major.pong();
+    major.publish_heating();
+    assert!(major.snapshot().heating_power_capable);
+    major.advance(3000);
+    assert!(confirm_frames(&mut major) >= 2);
 
     // Pompe en marche : non.
     let mut pumping = Rig::new();

@@ -70,7 +70,9 @@ fn heating_protocol_version() {
     assert!(heating_protocol_supported(0, 2, 63));
     assert!(heating_protocol_supported(0, 2, 69));
     assert!(heating_protocol_supported(0, 3, 0));
-    assert!(!heating_protocol_supported(1, 0, 0));
+    assert!(heating_protocol_supported(1, 0, 0));
+    assert!(heating_protocol_supported(1, 0, 1));
+    assert!(heating_protocol_supported(2, 0, 0));
     assert!(FIRMWARE_VERSION.heating_protocol_supported());
 }
 

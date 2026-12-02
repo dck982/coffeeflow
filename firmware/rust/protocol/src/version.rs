@@ -33,7 +33,7 @@ impl core::fmt::Display for Version {
 
 /// Version des deux firmwares Rust (`screen` et `sensors` avancent ensemble).
 /// À incrémenter à chaque image flashée, dans les deux projets.
-pub const FIRMWARE_VERSION: Version = Version::new(0, 5, 21);
+pub const FIRMWARE_VERSION: Version = Version::new(1, 0, 0);
 
 /// Version minimale de l'interface chauffage, comparée sur les trois nombres.
 pub const HEATING_PROTOCOL_MIN: Version = Version::new(0, 2, 63);
@@ -43,9 +43,10 @@ pub const HEATING_PROTOCOL_MIN: Version = Version::new(0, 2, 63);
 pub const HEATING_PROTOCOL_CONFIRMATION_TOKEN: u8 = 63;
 
 /// Le pair parle-t-il une interface chauffage que ce firmware comprend ?
-/// Même majeure 0 et au moins 0.2.63.
+/// Au moins 0.2.63, majeure comprise : 1.0.0 et au-delà parlent la même
+/// interface. Si elle change un jour, c'est le minimum qui monte.
 pub const fn heating_protocol_supported(major: u8, minor: u8, patch: u8) -> bool {
-    major == HEATING_PROTOCOL_MIN.major
-        && (minor > HEATING_PROTOCOL_MIN.minor
-            || (minor == HEATING_PROTOCOL_MIN.minor && patch >= HEATING_PROTOCOL_MIN.patch))
+    let min = HEATING_PROTOCOL_MIN;
+    major > min.major
+        || (major == min.major && (minor > min.minor || (minor == min.minor && patch >= min.patch)))
 }

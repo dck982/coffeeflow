@@ -3499,7 +3499,7 @@ dependencies = [
 
 [[package]]
 name = "screen-sim"
-version = "0.5.21"
+version = "1.0.0"
 dependencies = [
  "png",
  "protocol",

@@ -4565,7 +4565,16 @@ plafond de 9,0 bar, anticipation de 0,5 g, cible 20 g. ViCafé, Philos 27,
 **7,5 g de mouture**, transvasement puis WDT. Infusion guidée, la première
 du matin. Pas de TDS. Boîtier de l'écran à 36,2 °C et 27,0 %.
 
-**Observé par David.** **Goût un peu acide.** **Galette un peu dégradée.**
+**Observé par David.** **Moins bonne que la première infusion à la
+MPB015** : jet moins « onctueux », galette plus dégradée, goût un peu plus
+« channelisé », **acidité et amertume en même temps**. **Électricité
+statique forte** : 7,85 g de grains au moulin, **7,4 g sortis** d'abord,
+7,8 g après le « dose finisher » du Philos ; au transvasement, une bonne
+part de la mouture est restée collée au fond du dosing cup, et la mouture
+s'agglomère : le WDT compte davantage. Humidité : salon à 43 % (point de
+rosée 8,7 °C), extérieur à 91 % (point de rosée 3,4 °C). Le RDT réduirait
+la statique ; David s'en méfie, de peur qu'une mouture humide colle aux
+parois du moulin et l'encrasse.
 
 **Routine** : guide ouvert à **88,57 °C** ; rinçage de 5,0 s, 29,7 ml,
 27,9 g, pression maximale 0,26 bar. **Retour à la consigne en 42,2 s**,
@@ -4655,11 +4664,13 @@ précharge 8,44 / 8,56 kJ, remplissage 6,90 / 6,84 kJ, pré-infusion 4,52 /
   la pompe, et 18 g à 18,0 s au lieu de 19,6 s (cible débit à 1,30 g/s
   ce jour-là, jamais atteinte). La tenue ne sépare donc pas ces deux
   tasses.
-- *Acidité, hypothèse non testée.* Une galette qui s'ouvre de 26 % fait
-  passer une part croissante de l'eau par un chemin plus facile : la part
-  de café traversée par ce chemin s'extrait plus, le reste moins, ce qui
-  peut laisser une acidité. Sans TDS, rien ne départage une extraction
-  plus faible d'une extraction inégale.
+- *Goût « channelisé », observé ; cause estimée.* Acidité et amertume
+  ensemble, jet moins onctueux et galette plus dégradée vont avec la
+  perte de 26 % mesurée : une part croissante de l'eau passe par un chemin
+  plus facile, le café qu'il traverse s'extrait trop (amertume), le reste
+  trop peu (acidité). Cause probable, non mesurée : une mouture agglomérée
+  par la statique et mal répartie au panier. Sans TDS, rien ne chiffre
+  l'extraction.
 - *Dispersion de la résistance, mesuré.* 6,45, 6,78 et 7,42 bar·s/g sur
   trois infusions à la MPB015 : moyenne de 6,88, ±7 % autour ; pertes de
   11, 8 et 26 %. La faible perte d'hier n'était donc pas un effet de la
@@ -4668,16 +4679,17 @@ précharge 8,44 / 8,56 kJ, remplissage 6,90 / 6,84 kJ, pré-infusion 4,52 /
   attendue (+2 à +3,5 °C) ; 0,73 kJ pendant l'infusion. Sur les trois
   infusions à la MPB015, la tasse ne suit pas la durée sur le groupe
   (+2,07 °C après 266 s, +3,04 °C après 130 s, +3,24 °C après 807 s).
-- *Rétention du moulin.* Poids des grains non donné : rétention non
-  relevée.
+- *Rétention du moulin, mesuré.* 7,85 g de grains, 7,4 g sortis sans le
+  dose finisher (0,45 g retenus, 6 %), 7,8 g avec (0,05 g retenus) ; une
+  part laissée ensuite au fond du dosing cup.
 - *Pression après l'arrêt, mesuré.* Quinzième remontée de suite.
 
 Bilan de cette infusion par rapport à l'attendu du 02/12 à 14 h 00 :
 
 | Point | Attendu | Mesuré |
 | --- | --- | --- |
-| Moulin | chiffre 27 ; grains, poids sortis et retrait notés ; 7,5 g en panier | 27 ; 7,5 g ; grains non notés |
-| Préparation | transvasement puis WDT ; blocs vus notés | inchangée ; aucun bloc signalé |
+| Moulin | chiffre 27 ; grains, poids sortis et retrait notés ; 7,5 g en panier | 27 ; 7,85 g de grains, **7,4 g sortis**, 7,8 g après le dose finisher ; 7,5 g en panier |
+| Préparation | transvasement puis WDT ; blocs vus notés | inchangée ; **mouture agglomérée par la statique**, une part collée au dosing cup |
 | Dose | 7,5 g ; ratio = poids final / dose | 7,5 g ; ratio 2,74 |
 | Routine | NTC à l'ouverture du guide, retour à la consigne et durée sur le groupe notés | 88,57 °C ; retour en 42,2 s (min. 84,6 °C) ; **807,0 s** sur le groupe |
 | Départ | ±0,3 g au début de la capture et jusqu'à l'infusion | −0,03 à +0,08 g : atteint |
@@ -4695,4 +4707,41 @@ Bilan de cette infusion par rapport à l'attendu du 02/12 à 14 h 00 :
 | Arrivée | 18 g entre 14 et 24 s après le début de l'infusion | 18,0 s : atteint |
 | Chauffe | tasse entre +2 et +3,5 °C sur 90 °C ; énergie pendant l'infusion notée (0 et 1,6 kJ) ; durée sur le groupe notée | +3,24 °C ; 0,73 kJ ; 807 s : atteint |
 | Mesures | TDS si possible | pas de TDS |
-| Tasse | goût au regard de 14 h 00 (très bon) ; aspect de la galette noté | **un peu acide** ; galette un peu dégradée |
+| Tasse | goût au regard de 14 h 00 (très bon) ; aspect de la galette noté | **moins bonne : acidité et amertume ensemble**, jet moins onctueux ; galette plus dégradée |
+
+**Décision** (David). **Rien ne change** : MPB015, 1.0.0, ViCafé,
+Philos 27, 7,5 g, consigne 90 °C, remplissage à 40 % fini à 0,8 bar,
+pré-infusion de 6 s à 25 % sans fin sur le poids, plafond de 60 %, sans
+cible débit, plafond de 9 bar, anticipation de 0,5 g, cible 20 g.
+**WDT soigné** contre l'agglomération ; pas de RDT pour l'instant.
+
+*Attendus estimés.* Les plages hydrauliques sont celles des trois
+infusions à la MPB015. Si le WDT soigné répartit mieux la mouture, la
+résistance devrait tenir mieux : perte vers 8 à 15 %, comme hier, et
+maximum plus tard dans le plateau ; une perte de 20 % ou plus avec un WDT
+soigné dirait que la répartition au panier n'explique pas tout.
+
+**Prochaine infusion** : réglages inchangés, WDT soigné.
+
+| Point | Attendu (prochaine infusion, MPB015, écran et sensors 1.0.0, remplissage 40 % à 0,8 bar, pré-infusion 6 s à 25 %, plafond 60 %, consigne 90 °C, sans cible débit, plafond 9,0 bar, anticipation 0,5 g, ViCafé, Philos 27) |
+| --- | --- |
+| Moulin | chiffre 27 ; grains, poids sortis (avant et après le dose finisher) notés ; 7,5 g en panier |
+| Préparation | transvasement puis **WDT soigné** ; mouture restée au dosing cup et agglomérats notés ; humidité du salon si donnée |
+| Dose | 7,5 g ; ratio = poids final / dose |
+| Routine | NTC à l'ouverture du guide, retour à la consigne et durée sur le groupe notés |
+| Départ | ±0,3 g au début de la capture et jusqu'à l'infusion |
+| Remplissage | fin sur la pression vers 0,85 à 0,9 bar, 4,3 à 4,5 ml/s, 25 à 35 ml ; pression d'écoulement ≈ 0,4 bar |
+| Pré-infusion | 6 s à l'échéance, 11 à 14 ml, fin vers 1,6 à 2,0 bar ; poids ≤ 0,5 g |
+| Mouillage | première goutte (0,3 g) entre la fin de la pré-infusion et +3,5 s ; marge de 15 à 20 ml |
+| Montée | 8 bar vers +3 à +4,5 s ; pic sous 9,4 bar (9,25 à 9,41 bar jusqu'ici) |
+| Régulation | pression seule ; plateau à 9,0 ± 0,1 bar, pompe à 42 à 48 % ; glissement de 5,4 à 5,8 ml/s |
+| Résistance | 5,4 à 10,4 bar·s/g, à 9,0 bar (6,45 à 7,42 à la MPB015) |
+| Tenue | maximum, instant, fin et perte notés ; **perte de 8 à 15 % si le WDT répartit mieux** (8, 11 et 26 % à la MPB015) ; temps à ≥ 8 bar égal à la durée depuis 8 bar |
+| Débit | 0,85 à 1,65 g/s depuis 8 bar ; hausse en cours d'infusion notée |
+| Arrêt | pression à l'arrêt et remontée notées ; gouttes de 0,9 à 1,6 g |
+| Rendement | 19,5 à 19,8 g à l'arrêt ; 20,4 à 21,4 g au final |
+| Balance | ni accélération avant l'arrêt, ni chute après |
+| Arrivée | 18 g entre 14 et 24 s après le début de l'infusion |
+| Chauffe | tasse entre +2 et +3,5 °C sur 90 °C ; énergie pendant l'infusion et durée sur le groupe notées |
+| Mesures | TDS si possible |
+| Tasse | goût au regard du 02/12 à 14 h 00 (très bon) et d'aujourd'hui (channelisé) ; jet et aspect de la galette notés |

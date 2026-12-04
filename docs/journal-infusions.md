@@ -39,7 +39,7 @@ L'historique des réglages avant le 4 novembre est dans
 | Précharge | 8 s à 90 % | 4 octobre |
 | Consigne | **90 °C** à partir de l'infusion qui suit le 30/11 à 14 h 04 | 30 novembre (92 °C du 17 novembre ; 90 °C du 29 octobre ; 91 °C du 24 octobre ; 92 °C du 13 octobre ; 90 °C avant) |
 | Remplissage | pompe à **40 %** (MPB015), fin à 0,8 bar (10 s au plus) | 2 décembre (100 % avec la MPB003 depuis le 16 novembre, 15 h 02 (70 % du 24 octobre ; 75 % avant) |
-| Pré-infusion | pompe à **25 %** (MPB015, 50 % avec la MPB003 jusqu'au 1/12), **durée 0 s (sans pré-infusion)**, fin sur le poids désactivée | 0 s à partir de l'infusion qui suit le 4/12 à 9 h 43 (8 s du 3/12 à 13 h 38 au 4/12 à 9 h 43 ; 6 s depuis l'infusion qui suit le 29/11 à 13 h 19 ; fin à 4 s ou au premier poids en tasse depuis le 5 octobre, 7 h 59) |
+| Pré-infusion | pompe à **25 %** (MPB015, 50 % avec la MPB003 jusqu'au 1/12), **désactivée (mode « aucun » : fin au temps et fin sur le poids décochées, durée de 8 s laissée)** | désactivée à partir de l'infusion qui suit le 4/12 à 9 h 43 (8 s du 3/12 à 13 h 38 au 4/12 à 9 h 43 ; 6 s depuis l'infusion qui suit le 29/11 à 13 h 19 ; fin à 4 s ou au premier poids en tasse depuis le 5 octobre, 7 h 59) |
 | Infusion | pompe jusqu'à **60 %** (MPB015, 100 % avec la MPB003 jusqu'au 1/12), cible 9 bar, arrêt à **20 g** ou 27 s, pompe arrêtée **0,5 g** avant la cible à partir de l'infusion qui suit le 29/11 à 13 h 19 (1,0 g depuis le 4 novembre après 9 h 44, 1,5 g du 31 octobre) ; **sans cible débit** à partir de l'infusion qui suit le 01/12 à 9 h 38 (1,30 g/s depuis l'infusion qui suit le 27/11 à 14 h 41 ; aucune du 24/11 à 14 h 18 au 27/11 à 14 h 41) | cible depuis le 1er novembre, 13 h 31 |
 | Purge | pompe à **50 %** (MPB015), 10 s au plus (lu dans `configs/261202-104419.json`) | 2 décembre (100 % avec la MPB003) ; 15 s depuis la configuration du 25/11 ; 100 % et 30 s dans celle du 20/11 ; 80 % et 10 s au plus du 24 octobre, 10 h 22 |
 | Machine | fermée (panneaux posés), filtre ECM Aqua Aroma Crema dans le réservoir ; état final. Remplissage à 70 % : 2,9 à 3,3 ml/s avec la vibratoire, 3,6 ml/s avec la MPB003 | 10 octobre |
@@ -3841,18 +3841,18 @@ Bilan de cette infusion par rapport à l'attendu du 03/12 à 13 h 38 :
 | Mesures | TDS si possible | pas de TDS |
 | Tasse | amertume au regard d'hier (légèrement amère) et du 02/12 à 14 h 00 (très bon) ; jet et aspect notés | **plus amère** ; jet et galette non signalés |
 
-**Décision** (David). **Pas de pré-infusion** : pré-infusion à **0 s**, la
-rampe part à la fin du remplissage. Pour David, une phase à basse pression
+**Décision** (David). **Pas de pré-infusion** : fin au temps et fin sur le poids
+décochées (durée de 8 s laissée), la rampe part à la fin du remplissage. Pour David, une phase à basse pression
 trop longue (remplissage + pré-infusion) détruit la galette de ce café et
 réduit sa résistance ; l'essai sans pré-infusion est le test limite. Rien
 d'autre ne change : MPB015, 1.0.0, ViCafé, Philos 27, 7,5 g, WDT soigné,
 remplissage à 40 % fini à 0,8 bar, consigne 90 °C, plafond de 60 %, sans
 cible débit, plafond de 9 bar, anticipation de 0,5 g, cible 20 g.
 
-*Faisabilité, lue dans le code.* `preinfusion.time_s` accepte 0 (la
-validation ne borne que le maximum à 20 s), et la machine saute la
-pré-infusion quand le mode est « temps » et que la durée est 0
-(`machine.rs`, vers la ligne 756). Le passage direct du remplissage à
+*Faisabilité, lue dans le code.* La machine saute la pré-infusion quand
+le mode effectif est « aucun » (ou « temps » avec une durée de 0 ;
+`machine.rs`, vers la ligne 754). David a choisi le mode « aucun », ce qui
+revient au même que 0 s. Le passage direct du remplissage à
 l'infusion n'a pas été observé sur une capture : rien ne dit que la rampe
 démarre comme prévu.
 
@@ -3874,7 +3874,7 @@ n'est pas contrôlée.
 contrôlée (tare vérifiée, poids de la mouture avant et après le dose
 finisher notés).
 
-| Point | Attendu (prochaine infusion, MPB015, écran et sensors 1.0.0, remplissage 40 % à 0,8 bar, **sans pré-infusion (0 s)**, plafond 60 %, consigne 90 °C, sans cible débit, plafond 9,0 bar, anticipation 0,5 g, ViCafé, Philos 27) |
+| Point | Attendu (prochaine infusion, MPB015, écran et sensors 1.0.0, remplissage 40 % à 0,8 bar, **sans pré-infusion (mode « aucun »)**, plafond 60 %, consigne 90 °C, sans cible débit, plafond 9,0 bar, anticipation 0,5 g, ViCafé, Philos 27) |
 | --- | --- |
 | Moulin | chiffre 27 ; grains, poids sortis (avant et après le dose finisher) notés ; 7,5 g en panier, tare vérifiée |
 | Préparation | transvasement puis WDT soigné ; mouture restée au dosing cup et agglomérats notés ; humidité du salon si donnée |

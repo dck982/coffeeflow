@@ -370,6 +370,18 @@ def test_journal_measures_follow_the_journal_definitions():
     assert m["dose_source"] == "profil" and abs(m["ratio"] - 22.0 / 7.0) < 1e-9
 
 
+def test_journal_filling_delta_ends_at_the_infusion_without_preinfusion():
+    from describe_hf_capture import journal_measures
+
+    capture = _journal_capture()
+    for sample in capture["samples"]:
+        if sample["mode"] == "preinfusion":
+            sample["mode"] = "infusion"
+    thermal = journal_measures(capture)["thermal"]
+    assert abs(thermal["filling_delta_c"] - 1.0) < 1e-9
+    assert math.isnan(thermal["preinfusion_delta_c"])
+
+
 def test_journal_first_drop_ignores_the_tare_settling_before_filling():
     from describe_hf_capture import journal_measures
 

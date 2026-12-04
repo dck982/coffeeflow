@@ -1345,6 +1345,8 @@ def journal_measures(capture: dict[str, Any], target_pressure_bar: float = 9.0,
                 for grams in (1, 5, 10, 18)}
 
     filling, preinfusion = first_mode("filling"), first_mode("preinfusion")
+    # Sans pré-infusion, le remplissage s'arrête au début de l'infusion.
+    filling_end = preinfusion if preinfusion is not None else first
     shot = shot_summary(samples, target_pressure_bar)
     profile = capture.get("profile") if isinstance(capture.get("profile"), dict) else {}
     heating = profile.get("heating") if isinstance(profile.get("heating"), dict) else {}
@@ -1381,7 +1383,7 @@ def journal_measures(capture: dict[str, Any], target_pressure_bar: float = 9.0,
         "arrivals_s": arrivals,
         "thermal": {
             "start_c": next((value for value in temperatures if math.isfinite(value)), nan),
-            "filling_delta_c": at(temperatures, preinfusion) - at(temperatures, filling),
+            "filling_delta_c": at(temperatures, filling_end) - at(temperatures, filling),
             "preinfusion_delta_c": at(temperatures, first) - at(temperatures, preinfusion),
             "infusion_start_c": at(temperatures, first), "stop_c": at(temperatures, stop),
             "pump_drop_c": max(0.0, shot["start_temperature_c"] - shot["min_temperature_c"])

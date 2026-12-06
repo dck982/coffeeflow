@@ -7,6 +7,7 @@
 //! ou `--ip`, `--token`). `--usb[=PORT]` passe par le port série, pour les
 //! seules commandes qui ont un sens sur le bus CAN.
 
+mod capture;
 mod decoder;
 mod difluid;
 mod flash;
@@ -62,6 +63,48 @@ struct Usb {
         default_missing_value = DEFAULT_USB_PORT
     )]
     usb: Option<String>,
+}
+
+#[derive(Subcommand)]
+enum CaptureAction {
+    /// Convertit une capture HF d'infusion en fichier Decent JSON (visualizer.coffee)
+    Convert {
+        capture: PathBuf,
+        /// Format de sortie
+        #[arg(long, value_enum, default_value = "decent")]
+        format: CaptureFormat,
+        /// Fichier de sortie (défaut : <nom>.decent.json à côté de l'entrée)
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+        /// Écrase la sortie si elle existe
+        #[arg(long)]
+        force: bool,
+        /// Moulin (grinder_model)
+        #[arg(long)]
+        grinder: Option<String>,
+        /// Réglage du moulin (grinder_setting)
+        #[arg(long)]
+        setting: Option<String>,
+        /// TDS en %
+        #[arg(long)]
+        tds: Option<f64>,
+        /// Plaisir, de 0 à 100
+        #[arg(long, value_parser = clap::value_parser!(u8).range(0..=100))]
+        enjoyment: Option<u8>,
+        #[arg(long)]
+        notes: Option<String>,
+        #[arg(long)]
+        bean_brand: Option<String>,
+        #[arg(long)]
+        bean_type: Option<String>,
+        #[arg(long)]
+        roast_date: Option<String>,
+    },
+}
+
+#[derive(ValueEnum, Clone, Copy, Debug)]
+enum CaptureFormat {
+    Decent,
 }
 
 #[derive(Subcommand)]
@@ -158,6 +201,11 @@ enum Command {
     },
     /// Télécharge la dernière capture haute fréquence dans captures/
     DownloadHf,
+    /// Opérations sur les captures HF enregistrées
+    Capture {
+        #[command(subcommand)]
+        action: CaptureAction,
+    },
     /// Purge Wi-Fi de la durée donnée (60 s au plus, exacte si multiple de 5)
     Purge { seconds: f64 },
     /// Mesure le TDS au réfractomètre DiFluid R2, en BLE
@@ -594,6 +642,36 @@ fn run(cli: Cli) -> Result<bool> {
         Command::Profile { action } => {
             let mut client = connection.client()?;
             print!("{}", profile::run(&action, &mut client)?);
+        }
+        Command::Capture {
+            action:
+                CaptureAction::Convert {
+                    capture,
+                    format: CaptureFormat::Decent,
+                    output,
+                    force,
+                    grinder,
+                    setting,
+                    tds,
+                    enjoyment,
+                    notes,
+                    bean_brand,
+                    bean_type,
+                    roast_date,
+                },
+        } => {
+            let recipe = capture::Recipe {
+                grinder,
+                setting,
+                tds,
+                enjoyment,
+                notes,
+                bean_brand,
+                bean_type,
+                roast_date,
+            };
+            let (path, _) = capture::convert_file(&capture, output.as_deref(), force, &recipe)?;
+            println!("{}", path.display());
         }
         Command::DownloadHf => {
             let mut client = connection.client()?;

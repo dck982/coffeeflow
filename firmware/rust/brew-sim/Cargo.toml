@@ -1,0 +1,9 @@
+[package]
+name = "brew-sim"
+version = "0.1.0"
+edition = "2024"
+description = "Simulateur hôte du moteur de phases : pompe, galette et capteurs en boucle fermée"
+
+[dependencies]
+brew = { version = "0.1.0", path = "../brew", features = ["serde"] }
+serde_json = "1"

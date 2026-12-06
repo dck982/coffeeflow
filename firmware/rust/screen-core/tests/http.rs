@@ -48,20 +48,14 @@ fn config_patch_is_atomic_and_persisted() {
     assert_eq!(response.status, "400 Bad Request");
     assert_eq!(*rig.core.config(), before);
     assert_eq!(rig.core.store.writes, writes);
-    let response = post_config(
-        &mut rig,
-        br#"{"version":15,"brew":{"pump_max_pct":65}}"#,
-    );
+    let response = post_config(&mut rig, br#"{"version":15,"brew":{"pump_max_pct":65}}"#);
     assert_eq!(response.status, "200 OK");
     assert_eq!(rig.core.config().brew_pump_max_pct, 65);
     assert_eq!(rig.core.store.writes, writes + 1);
     assert_eq!(response.body, handle_get_config(&rig.core).body);
     rig.core.store.fail_writes = true;
     let before = rig.core.config().clone();
-    let response = post_config(
-        &mut rig,
-        br#"{"version":15,"brew":{"pump_max_pct":70}}"#,
-    );
+    let response = post_config(&mut rig, br#"{"version":15,"brew":{"pump_max_pct":70}}"#);
     assert_eq!(response.status, "500 Internal Server Error");
     assert_eq!(response.body, r#"{"error":"storage","field":"nvs"}"#);
     assert_eq!(*rig.core.config(), before);

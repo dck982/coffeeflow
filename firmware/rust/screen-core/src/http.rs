@@ -605,11 +605,7 @@ pub fn handle_get_profile<S: ConfigStore>(core: &Core<S>) -> HttpResponse {
     profile_response(core)
 }
 
-fn reject_profile<S: ConfigStore>(
-    core: &mut Core<S>,
-    field: &str,
-    detail: &str,
-) -> HttpResponse {
+fn reject_profile<S: ConfigStore>(core: &mut Core<S>, field: &str, detail: &str) -> HttpResponse {
     core.note_config_rejected(Some("profile"));
     let mut object = Json::object();
     object.push_str("error", "invalid_value");

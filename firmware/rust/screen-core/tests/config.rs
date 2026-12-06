@@ -92,7 +92,10 @@ fn validation_bounds_and_steps() {
     assert_eq!(ok(&|c| c.brew_preheat_time_s = 0.0), None);
     assert_eq!(ok(&|c| c.brew_pump_max_pct = 10), Some("brew.pump_max_pct"));
     assert_eq!(ok(&|c| c.brew_pump_max_pct = 12), Some("brew.pump_max_pct"));
-    assert_eq!(ok(&|c| c.brew_pump_max_pct = 105), Some("brew.pump_max_pct"));
+    assert_eq!(
+        ok(&|c| c.brew_pump_max_pct = 105),
+        Some("brew.pump_max_pct")
+    );
     assert_eq!(ok(&|c| c.brew_pump_max_pct = 15), None);
     assert_eq!(ok(&|c| c.brew_pump_max_pct = 100), None);
     assert_eq!(ok(&|c| c.purge_pump_pct = 15), Some("purge.pump_pct"));
@@ -157,19 +160,31 @@ fn set_profile_validates_persists_and_skips_a_no_op() {
     let mut store = MemoryConfigStore::default();
     let (mut manager, _) = ConfigManager::init(&mut store);
     let mut profile = brew::default_profile();
-    assert_eq!(manager.set_profile(&mut store, &profile).status, ConfigStatus::Ok);
+    assert_eq!(
+        manager.set_profile(&mut store, &profile).status,
+        ConfigStatus::Ok
+    );
     assert_eq!((manager.get().revision, store.writes), (1, 1));
     profile.stop_lead_g = 1.5;
-    assert_eq!(manager.set_profile(&mut store, &profile).status, ConfigStatus::Ok);
+    assert_eq!(
+        manager.set_profile(&mut store, &profile).status,
+        ConfigStatus::Ok
+    );
     assert_eq!((manager.get().revision, store.writes), (2, 2));
     assert_eq!(manager.get().profile.stop_lead_g, 1.5);
     profile.name.clear();
     let r = manager.set_profile(&mut store, &profile);
-    assert_eq!((r.status, r.field), (ConfigStatus::InvalidValue, Some("profile")));
+    assert_eq!(
+        (r.status, r.field),
+        (ConfigStatus::InvalidValue, Some("profile"))
+    );
     store.fail_writes = true;
     profile.name = "x".into();
     let r = manager.set_profile(&mut store, &profile);
-    assert_eq!((r.status, r.field), (ConfigStatus::StorageError, Some("nvs")));
+    assert_eq!(
+        (r.status, r.field),
+        (ConfigStatus::StorageError, Some("nvs"))
+    );
     assert_eq!(manager.get().profile.name, "single espresso");
 }
 
@@ -185,10 +200,25 @@ fn target_weight_edits_weight_and_ratio_exits_equal_to_the_old_target() {
     p.dose_g = Some(10.0);
     let last = p.phases.last_mut().unwrap();
     last.exits.retain(|e| e.measure != Measure::Weight);
-    last.exits.push(Exit { measure: Measure::Ratio, op: Op::Gte, value: old / 10.0 });
-    p.phases[1].exits.push(Exit { measure: Measure::Weight, op: Op::Gte, value: 3.0 });
+    last.exits.push(Exit {
+        measure: Measure::Ratio,
+        op: Op::Gte,
+        value: old / 10.0,
+    });
+    p.phases[1].exits.push(Exit {
+        measure: Measure::Weight,
+        op: Op::Gte,
+        value: 3.0,
+    });
     let edited = profile_with_target_weight(&p, 40.0).unwrap();
-    let ratio = edited.phases.last().unwrap().exits.iter().find(|e| e.measure == Measure::Ratio).unwrap();
+    let ratio = edited
+        .phases
+        .last()
+        .unwrap()
+        .exits
+        .iter()
+        .find(|e| e.measure == Measure::Ratio)
+        .unwrap();
     assert_eq!(ratio.value, 4.0);
     assert_eq!(edited.phases[1].exits.last().unwrap().value, 3.0);
     assert_eq!(edited.target_weight_g(), Some(40.0));
@@ -331,7 +361,11 @@ fn v13_and_v12_migrate_the_same_way() {
     let (manager, report) = ConfigManager::init(&mut store);
     assert!(report.found && report.migrated);
     assert_eq!(
-        (manager.get().revision, manager.get().brew_pump_max_pct, manager.get().brew_preheat_time_s),
+        (
+            manager.get().revision,
+            manager.get().brew_pump_max_pct,
+            manager.get().brew_preheat_time_s
+        ),
         (4, 90, 3.0)
     );
     let mut store = MemoryConfigStore {
@@ -341,7 +375,10 @@ fn v13_and_v12_migrate_the_same_way() {
     let (manager, report) = ConfigManager::init(&mut store);
     assert!(report.found && report.migrated);
     let c = manager.get();
-    assert_eq!((c.revision, c.standby_after_s, c.scace_enabled), (6, 900, true));
+    assert_eq!(
+        (c.revision, c.standby_after_s, c.scace_enabled),
+        (6, 900, true)
+    );
 }
 
 #[test]
@@ -484,7 +521,10 @@ fn apply_validates_and_alternates_slots() {
     next.purge_max_s = 30;
 
     let r = manager.apply(&mut store, &next, 0);
-    assert_eq!((r.status, r.field), (ConfigStatus::StaleRevision, Some("revision")));
+    assert_eq!(
+        (r.status, r.field),
+        (ConfigStatus::StaleRevision, Some("revision"))
+    );
     let r = manager.apply(&mut store, &next, 1);
     assert_eq!(r.status, ConfigStatus::Ok);
     assert_eq!((manager.get().revision, manager.get().purge_max_s), (2, 30));
@@ -502,11 +542,17 @@ fn apply_validates_and_alternates_slots() {
     let mut invalid = manager.get().clone();
     invalid.purge_max_s = 3;
     let r = manager.apply(&mut store, &invalid, 3);
-    assert_eq!((r.status, r.field), (ConfigStatus::InvalidValue, Some("purge.max_s")));
+    assert_eq!(
+        (r.status, r.field),
+        (ConfigStatus::InvalidValue, Some("purge.max_s"))
+    );
     let mut wrong_version = manager.get().clone();
     wrong_version.version = 14;
     let r = manager.apply(&mut store, &wrong_version, 3);
-    assert_eq!((r.status, r.field), (ConfigStatus::VersionMismatch, Some("version")));
+    assert_eq!(
+        (r.status, r.field),
+        (ConfigStatus::VersionMismatch, Some("version"))
+    );
     assert_eq!(manager.get().revision, 3);
 }
 
@@ -518,7 +564,10 @@ fn storage_error_changes_nothing() {
     let mut next = manager.get().clone();
     next.purge_max_s = 40;
     let r = manager.apply(&mut store, &next, 1);
-    assert_eq!((r.status, r.field), (ConfigStatus::StorageError, Some("nvs")));
+    assert_eq!(
+        (r.status, r.field),
+        (ConfigStatus::StorageError, Some("nvs"))
+    );
     assert_eq!(manager.get().revision, 1);
     assert_eq!(manager.get().purge_max_s, 20);
 }

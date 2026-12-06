@@ -53,9 +53,8 @@ use protocol::{
 use crate::calibration;
 use crate::can_link::{self, Inbound, OtaConfirmState, Presence};
 use crate::config::{
-    self,
-    BREW_TEMPERATURE_TOLERANCE_C, Config, ConfigManager, ConfigResult, ConfigStatus, ConfigStore,
-    LoadReport,
+    self, BREW_TEMPERATURE_TOLERANCE_C, Config, ConfigManager, ConfigResult, ConfigStatus,
+    ConfigStore, LoadReport,
 };
 use crate::enclosure;
 use crate::events::{EventKind, EventLog};
@@ -1920,7 +1919,8 @@ impl<S: ConfigStore> Core<S> {
     /// la consigne change, et elle est coupée si elle est désactivée.
     fn note_config_applied(&mut self, previous: &Config) {
         let applied = self.config.get();
-        if !applied.heating_enabled || applied.brew_temperature_c() != previous.brew_temperature_c() {
+        if !applied.heating_enabled || applied.brew_temperature_c() != previous.brew_temperature_c()
+        {
             self.snapshot.brew_temperature_ready = false;
             if !applied.heating_enabled {
                 self.snapshot.heating_power_pct = 0.0;

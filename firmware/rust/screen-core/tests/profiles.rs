@@ -88,7 +88,10 @@ fn put_profile_replaces_it_persists_and_serves_it_back() {
     assert_eq!(rig.core.store.writes, writes + 1);
     // Relu de la NVS, identique.
     let mut store = rig.core.store.clone();
-    assert_eq!(ConfigManager::init(&mut store).0.get().profile, rig.core.config().profile);
+    assert_eq!(
+        ConfigManager::init(&mut store).0.get().profile,
+        rig.core.config().profile
+    );
     // La consigne de chauffe suit le profil.
     assert_eq!(rig.core.config().brew_temperature_c(), 88.0);
     // Le même profil n'écrit rien.
@@ -109,15 +112,18 @@ fn put_profile_is_all_or_nothing() {
     high_exit.phases[0].exits[0].value = 11.0;
     let mut no_weight = valid.clone();
     for phase in &mut no_weight.phases {
-        phase.exits.retain(|e| {
-            !matches!(e.measure, brew::Measure::Weight | brew::Measure::Ratio)
-        });
+        phase
+            .exits
+            .retain(|e| !matches!(e.measure, brew::Measure::Weight | brew::Measure::Ratio));
     }
     for (body, field) in [
         (body_of(&empty_name), "name"),
         (body_of(&high_exit), "phases[0].exits[0].value"),
         (body_of(&no_weight), "phases"),
-        (body_of(&valid).replace("\"format\":1", "\"format\":2"), "format"),
+        (
+            body_of(&valid).replace("\"format\":1", "\"format\":2"),
+            "format",
+        ),
         (r#"{"format":1}"#.to_string(), "profile"),
         (body_of(&valid).replace("\"name\"", "\"nom\""), "profile"),
     ] {
@@ -151,10 +157,18 @@ fn a_full_profile_fits_in_the_request_body_limit() {
             let mut p = phase.clone();
             p.name = format!("phase {i} avec un nom long ok");
             p.name.truncate(24);
-            p.kind = if i < 3 { brew::Kind::Filling } else { brew::Kind::Brew };
+            p.kind = if i < 3 {
+                brew::Kind::Filling
+            } else {
+                brew::Kind::Brew
+            };
             p.exits = (0..3)
                 .map(|j| brew::Exit {
-                    measure: if j == 0 { brew::Measure::Weight } else { brew::Measure::Pressure },
+                    measure: if j == 0 {
+                        brew::Measure::Weight
+                    } else {
+                        brew::Measure::Pressure
+                    },
                     op: brew::Op::Gte,
                     value: 1.0 + j as f32 + i as f32 / 10.0,
                 })
@@ -178,7 +192,10 @@ fn a_full_profile_fits_in_the_request_body_limit() {
 #[test]
 fn put_profile_is_refused_during_a_cycle() {
     let mut rig = prepared_rig();
-    assert_eq!(act(&mut rig, Action::StartBrew, ActionSource::Ui), ActionStatus::Ok);
+    assert_eq!(
+        act(&mut rig, Action::StartBrew, ActionSource::Ui),
+        ActionStatus::Ok
+    );
     let before = rig.core.config().clone();
     let writes = rig.core.store.writes;
     let mut other = brew::default_profile();
@@ -207,7 +224,11 @@ fn set_target_weight_rewrites_and_persists_the_profile() {
     assert_eq!(c.revision, before + 1);
     let mut store = rig.core.store.clone();
     assert_eq!(
-        ConfigManager::init(&mut store).0.get().profile.target_weight_g(),
+        ConfigManager::init(&mut store)
+            .0
+            .get()
+            .profile
+            .target_weight_g(),
         Some(30.5)
     );
     // Bornes et pas.
@@ -248,7 +269,10 @@ fn the_profile_actions_are_for_the_ui_and_refused_during_a_cycle() {
         ActionStatus::Unavailable
     );
     assert_eq!(*rig.core.config(), before);
-    assert_eq!(act(&mut rig, Action::StartBrew, ActionSource::Ui), ActionStatus::Ok);
+    assert_eq!(
+        act(&mut rig, Action::StartBrew, ActionSource::Ui),
+        ActionStatus::Ok
+    );
     assert_eq!(
         act(&mut rig, Action::SetTargetWeight(30.0), ActionSource::Ui),
         ActionStatus::CycleActive
@@ -280,7 +304,10 @@ fn start_is_refused_without_a_scale() {
     assert_eq!(result.reason, "no_scale");
     assert!(!rig.core.snapshot(clock).cycle_state.is_active());
     rig.attach_scale(0.0);
-    assert_eq!(act(&mut rig, Action::StartBrew, ActionSource::Ui), ActionStatus::Ok);
+    assert_eq!(
+        act(&mut rig, Action::StartBrew, ActionSource::Ui),
+        ActionStatus::Ok
+    );
 }
 
 // --- Capture HF ------------------------------------------------------------------------
@@ -314,7 +341,10 @@ fn hf_capture_v3_header_carries_firmware_and_the_starting_profile() {
     profile.basket = "IMS 58 mm".into();
     profile.dose_g = Some(14.5);
     let clock = rig.clock();
-    assert_eq!(rig.core.put_profile(clock, &profile).status, ConfigStatus::Ok);
+    assert_eq!(
+        rig.core.put_profile(clock, &profile).status,
+        ConfigStatus::Ok
+    );
     run_brew(&mut rig);
 
     let root = header_of(&rig);
@@ -347,7 +377,11 @@ fn hf_capture_v3_header_carries_firmware_and_the_starting_profile() {
             && matches!(
                 s.get("regulation").and_then(Json::as_str),
                 Some(
-                    "off" | "pressure" | "pressure_limit" | "pump_flow" | "pump_flow_limit"
+                    "off"
+                        | "pressure"
+                        | "pressure_limit"
+                        | "pump_flow"
+                        | "pump_flow_limit"
                         | "cup_flow"
                 )
             )
@@ -374,9 +408,7 @@ fn hf_capture_v3_header_carries_firmware_and_the_starting_profile() {
     // Un changement de profil après l'infusion ne réécrit pas la capture.
     let clock = rig.clock();
     assert_eq!(
-        rig.core
-            .put_profile(clock, &brew::default_profile())
-            .status,
+        rig.core.put_profile(clock, &brew::default_profile()).status,
         ConfigStatus::Ok
     );
     assert_eq!(

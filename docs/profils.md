@@ -417,6 +417,57 @@ tasse, déclins), aux gains de la boucle Digmesa (remplissage tenu à
 redonne, sur les douze infusions MPB015, les critères des gains actuels :
 pic sous 9,55 bar, plateau entre 8,9 et 9,2 bar.
 
+## Points à vérifier lors de la première infusion
+
+Firmware 1.1.0, single espresso, conditions du niveau 1. Les plages sont
+celles du niveau 1 ; ce qui suit dit où les lire, et ajoute ce que le
+moteur et la migration doivent montrer. Les champs cités sont ceux de la
+capture v4 (`regulation`, `pump_pct_commanded`, `phase_index`…) et du
+rapport `describe_hf_capture.py`.
+
+### Avant l'infusion
+
+| Point | Attendu |
+|---|---|
+| Version | bandeau `v1.1.0` ; la télémétrie donne 1.1.0 pour l'écran et les capteurs |
+| Migration | `/config` a gardé la précharge et le plafond de pompe (`brew.pump_max_pct` = 60) ; `profile diff profiles/single-espresso.json` dit que la machine porte le fichier, avant même `profile load` (le profil migré est le même) |
+| Accueil | pastille « single espresso », « 20,0 g » en grand, ligne `7,5 g → 20 g · LM1 41 mm · 90 °C` ; balance éteinte : « infuser » grisé, « balance absente » en rouge |
+| Page du profil | quatre lignes : `4,5 ml/s` / `≥ 0,8 bar · 10 s`, `2,8 ml/s · ≤ 2,75 bar` / `6 s`, `9 ml/s · ≤ 9,0 bar → en 2,5 s` / `≥ 8,0 bar · 15 s`, `9,0 bar · ≤ 9 ml/s` / `≥ 20 g · 60 s` |
+| Réglages | onglet « infusion » : précharge inchangée, anticipation 0,5 g, plafond 60 % |
+| Chauffe | consigne de repos 90 °C (celle du profil), infusion directe disponible à température |
+
+### Pendant l'infusion
+
+| Phase | Titre et régulation | À relever |
+|---|---|---|
+| Pré-chauffe | « pré-chauffe », pompe arrêtée | durée = précharge globale ; tare à la fin |
+| Remplissage | « remplissage », `pump_flow` | commande ≈ 40 % d'emblée (anticipation), sans correction la première seconde ; débit Digmesa 4,3 à 4,6 ml/s ; fin à ≥ 0,8 bar tenu 150 ms, jamais pendant la première seconde |
+| Pré-infusion | « pré-infusion », `pump_flow` puis `pressure_limit` | commande ≈ 25 % au départ ; **pression à laquelle `pressure_limit` prend la main** et pic (≤ 2,75 + 0,3 bar) ; volume, comparé aux 9 à 13 ml (à 2,8 ml/s tenus, il peut dépasser : voir « Nos deux profils convertis ») |
+| Montée | « montée », `pump_flow` puis `pressure_limit` | **commande de pompe pendant la montée** : elle doit rester au plafond de 60 % jusque vers 7 bar ; 8 bar entre +2,5 et +4 s après la pré-infusion ; pic sous 9,5 bar |
+| Infusion | « infusion », `pressure` tout du long | 9,0 ± 0,1 bar, pompe entre 41 et 48 % ; la limite de 9 ml/s (lue en g/s dans la tasse) ne doit jamais prendre la main |
+| Arrêt | « dernières gouttes » | arrêt au poids cible moins l’anticipation (19,5 g), pas à l’échéance de 60 s ; final 20,4 à 21,4 g |
+
+Deux points du tableau tranchent le point ouvert du suivi de l'intégrale
+de la limite (section « Régulation ») : la limite freine la pompe dans une
+bande de (commande − 15 %) ÷ 6 %/bar sous sa valeur, soit jusqu'à 7,5 bar
+sous les 9 bar de la montée à 60 %. Si la commande quitte le plafond bien
+avant 7 bar et que les 8 bar arrivent après +4 s, la bande ralentit la
+montée : passer à « intégrale = commande appliquée ». Si la pré-infusion
+dépasse 2,75 bar de plus de 0,3 bar, c'est l'inverse.
+
+### Après l'infusion
+
+| Point | Attendu |
+|---|---|
+| Frise et résumé | segments remplissage, pré-infusion, montée, infusion, gouttes ; temps d'infusion compté depuis le début de la phase « infusion », ≈ 0,2 s plus court qu'avec l'ancienne définition (confirmation de pression) ; plateau vers 9,0 bar |
+| Capture | schéma `coffeeflow.hf_capture.v4`, profil complet dans l'en-tête ; `phase_index` 0 à 3 pendant les phases, null en pré-chauffe et en gouttes |
+| Rapport | `describe_hf_capture.py` : fins de phase `pressure >= 0.8`, `durée 6.0 s`, `pressure >= 8`, `weight >= 20 (anticipation)` ; les autres lignes restent comparables aux rapports d'avant |
+| Chauffe | pas d'écart à la consigne plus grand qu'aux infusions du 4 au 6/12 |
+| Outils | `coffeetool tds` et `capture convert` lisent la capture v4 |
+
+Un point hors plage sur la machine arrête la suite (section
+« Validation ») ; noter dans le journal la valeur et la phase.
+
 ## Stockage et transport
 
 - **NVS** : schéma 15. Le blob garde les réglages globaux et un profil codé

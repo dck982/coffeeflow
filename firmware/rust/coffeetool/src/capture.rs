@@ -292,8 +292,8 @@ pub fn convert_file(
     }
     let text = std::fs::read_to_string(input)
         .with_context(|| format!("lecture de {}", input.display()))?;
-    let capture: Value =
-        serde_json::from_str(&text).with_context(|| format!("{} n'est pas du JSON", input.display()))?;
+    let capture: Value = serde_json::from_str(&text)
+        .with_context(|| format!("{} n'est pas du JSON", input.display()))?;
     let shot = convert(&capture, recipe)?;
     std::fs::write(&output, serde_json::to_string(&shot)?)
         .with_context(|| format!("écriture de {}", output.display()))?;
@@ -345,12 +345,24 @@ mod tests {
         let shot = convert(&capture(Some(88.0)), &Recipe::default()).unwrap();
         let n = shot["elapsed"].as_array().unwrap().len();
         for path in [
-            "/pressure/pressure", "/pressure/goal", "/flow/flow", "/flow/by_weight",
-            "/flow/by_weight_raw", "/temperature/basket", "/temperature/mix",
-            "/temperature/goal", "/totals/weight", "/totals/water_dispensed",
-            "/resistance/resistance", "/state_change",
+            "/pressure/pressure",
+            "/pressure/goal",
+            "/flow/flow",
+            "/flow/by_weight",
+            "/flow/by_weight_raw",
+            "/temperature/basket",
+            "/temperature/mix",
+            "/temperature/goal",
+            "/totals/weight",
+            "/totals/water_dispensed",
+            "/resistance/resistance",
+            "/state_change",
         ] {
-            assert_eq!(shot.pointer(path).unwrap().as_array().unwrap().len(), n, "{path}");
+            assert_eq!(
+                shot.pointer(path).unwrap().as_array().unwrap().len(),
+                n,
+                "{path}"
+            );
         }
     }
 
@@ -364,7 +376,10 @@ mod tests {
     fn totals_are_relative_to_filling_start() {
         let shot = convert(&capture(None), &Recipe::default()).unwrap();
         assert_eq!(shot["totals"]["weight"], json!([0.0, 0.0, 2.0, 6.0, 9.0]));
-        assert_eq!(shot["totals"]["water_dispensed"], json!([0.0, 2.0, 5.0, 9.0, 9.0]));
+        assert_eq!(
+            shot["totals"]["water_dispensed"],
+            json!([0.0, 2.0, 5.0, 9.0, 9.0])
+        );
         assert_eq!(shot["app"]["data"]["settings"]["drink_weight"], json!("9"));
         assert_eq!(shot["app"]["data"]["settings"]["bean_weight"], json!("10"));
     }
@@ -398,7 +413,11 @@ mod tests {
 
     #[test]
     fn extraction_yield_needs_dose() {
-        let recipe = Recipe { tds: Some(9.0), enjoyment: Some(80), ..Recipe::default() };
+        let recipe = Recipe {
+            tds: Some(9.0),
+            enjoyment: Some(80),
+            ..Recipe::default()
+        };
         let shot = convert(&capture(None), &recipe).unwrap();
         let settings = &shot["app"]["data"]["settings"];
         assert_eq!(settings["drink_tds"], json!("9"));

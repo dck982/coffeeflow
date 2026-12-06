@@ -23,7 +23,7 @@ use crate::snapshot::{FlashTarget, Freshness, Snapshot};
 
 /// Taille maximale d'un corps de requête JSON. Un profil de dix phases à
 /// quatre conditions, en JSON compact, tient dans cette limite.
-pub const MAX_BODY: usize = 4096;
+pub const MAX_BODY: usize = 8192;
 
 /// Réponse HTTP : ligne d'état (`"409 Conflict"`) et corps JSON. L'en-tête
 /// `Content-Type: application/json` et `Cache-Control: no-store` sont ajoutés

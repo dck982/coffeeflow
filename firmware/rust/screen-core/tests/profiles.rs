@@ -162,7 +162,7 @@ fn a_full_profile_fits_in_the_request_body_limit() {
             } else {
                 brew::Kind::Brew
             };
-            p.exits = (0..3)
+            p.exits = (0..4)
                 .map(|j| brew::Exit {
                     measure: if j == 0 {
                         brew::Measure::Weight

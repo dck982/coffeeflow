@@ -26,13 +26,14 @@ et le plafond de pompe.
 | Boucle | Réglage |
 | --- | --- |
 | Pression | PI de 6 %/bar et 4,5 %/bar·s ; terme dérivé 0,75 %/(bar/s) sur la pente mesurée, actif à l'entrée d'une phase dont la pression visée dépasse la mesure de plus de 1 bar, jusqu'au premier sommet de pression |
-| Débit, Digmesa | anticipation de 1 % par 0,112 ml/s, Kp 3 %/(ml/s), intégrale de 2 s bornée à ± 30 % ; la mesure est ignorée pendant la première seconde où la pompe démarre depuis l'arrêt (retard du Digmesa) |
+| Débit, Digmesa | anticipation de 1 % par 0,112 ml/s, plus 0,4 ml/s par bar mesuré (fuite interne de la pompe, au-delà de celle que contient la loi sous 1 bar), Kp 3 %/(ml/s), intégrale de 1 s bornée à ± 30 % ; la mesure est ignorée pendant la première seconde où la pompe démarre depuis l'arrêt et pendant la première seconde d'une phase (retard du Digmesa) |
 | Débit, en tasse | la cascade de cette page, **en phases `ramp` et `brew` seulement**, et après la première goutte (0,3 g en tasse) ; avant, et dans les phases `filling` et `preinfusion`, le débit est celui du Digmesa. Sa consigne de pression va de 0 à la limite de pression de la phase |
 | Plancher de pompe | 15 % : une commande plus basse est ramenée là ; seules `off` et une consigne de débit nulle arrêtent la pompe |
 | Plafond de pompe | réglable, 60 % par défaut (`brew.pump_max_pct`, 15 à 100 par 5) |
 
 - Une boucle non retenue suit la commande appliquée, pour reprendre sans
-  à-coup. La boucle de limite de pression garde son intégrale au moins au
+  à-coup. À 0,01 % près, les deux boucles sont à égalité et la boucle de
+  consigne garde la main (et l'étiquette de régulation). La boucle de limite de pression garde son intégrale au moins au
   plancher de pompe ; ce point est à confirmer à l'infusion (voir
   [profils.md](profils.md#régulation)).
 - Capteur de pression invalide : les boucles de pression se mettent au

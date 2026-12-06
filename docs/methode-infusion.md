@@ -77,6 +77,14 @@ phases, première goutte, seuil de 8 bar, poids à l'arrêt et final,
 plateau, arrivées en tasse, thermique, ratio et session guidée. Une mesure qui manque au
 rapport s'ajoute au script, avec un test, avant d'entrer au journal.
 
+Pour une capture v4 (moteur de phases), « début de l'infusion » est le
+début de la première phase `brew` : la montée n'en fait plus partie. Les
+lignes « depuis la fin de la pré-infusion » (goutte, seuil, arrivées en
+tasse, durée jusqu'à l'arrêt) sont celles qui se comparent aux temps
+« depuis le début de l'infusion » des captures antérieures. Le seuil, la
+pression maximale, le temps au-dessus du seuil et le Δ NTC de la
+pré-infusion couvrent la montée, comme avant v4.
+
 La **résistance au plateau** est celle du script, imprimée dans le
 terminal et affichée dans le rapport : pression moyenne de consigne − 1 bar
 + 2 s jusqu'au dernier échantillon d'infusion avant l'arrêt de la pompe,

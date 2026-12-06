@@ -289,7 +289,10 @@ La commande de pompe est le **minimum** de deux boucles : celle de la
 consigne et celle de la limite. Si une limite de débit manque, sa boucle se tait ; une limite de pression
 absente vaut `OPV_LIMIT_BAR`.
 L'intégrale de la boucle non retenue suit la commande appliquée, pour
-qu'elle reprenne sans à-coup. **Point ouvert, à confirmer au niveau 1 :**
+qu'elle reprenne sans à-coup. À 0,01 % près, les deux boucles sont à égalité
+et la boucle de consigne garde la main : sans cette marge, les arrondis du
+suivi faisaient basculer l'étiquette (`cup_flow` 1,2 s sur une infusion à
+9 bar le 6/12, à commande égale). **Point ouvert, à confirmer au niveau 1 :**
 l'implémentation garde l'intégrale de la boucle de **limite de pression** au
 moins au plancher de pompe, au lieu de la faire suivre sans condition la
 commande appliquée. La limite se retient alors dans une bande de
@@ -309,7 +312,7 @@ Le niveau 1 dira laquelle des deux vaut mieux sur une vraie galette.
 | Boucle | Mise en œuvre |
 |---|---|
 | Pression | PI de 6 %/bar et 4,5 %/bar·s, terme dérivé (0,75 %/(bar/s)) sur la mesure à l'entrée d'une phase dont la pression visée dépasse la mesure de plus de 1 bar, jusqu'au premier sommet |
-| Débit, Digmesa | anticipation 1 % par 0,112 ml/s (débit mesuré sous faible charge le 4/12), Kp 3 %/(ml/s), intégrale de 2 s bornée à ± 30 % ; le débit mesuré est ignoré pendant la première seconde où la pompe démarre depuis l'arrêt (retard du Digmesa) |
+| Débit, Digmesa | anticipation 1 % par 0,112 ml/s (débit mesuré sous faible charge le 4/12), plus 0,4 ml/s par bar mesuré pour la fuite interne (0,39 à 0,41 ml/s par bar aux plateaux de 9 bar de la MPB015), Kp 3 %/(ml/s), intégrale de 1 s bornée à ± 30 % ; le débit mesuré est ignoré pendant la première seconde où la pompe démarre depuis l'arrêt et pendant la première seconde de chaque phase (retard du Digmesa). Changé le 6/12 après la première infusion : avec 2 s, sans fuite et sans attente à l'entrée de phase, la pré-infusion partait à 19 % et tenait 2,2 ml/s pour 2,8 |
 | Débit, en tasse | la cascade actuelle : elle déplace la consigne du PI de pression entre 0 et la limite de pression de la phase ; au passage du Digmesa à la tasse, la consigne part de la pression mesurée |
 
 Contraintes de la machine, qui passent avant le profil :
@@ -406,8 +409,10 @@ niveau 1 restent à faire), les tests du moteur rejouent le profil sur un modèl
 simple (pompe à 0,112 ml/s par %, galette résistive) et vérifient l'ordre
 des phases, les commandes de pompe aux bornes et la sortie de chaque
 condition. La boucle de débit Digmesa démarre sur l'anticipation (1 % par
-0,112 ml/s) avec une intégrale lente (2 s) : sur un débit déjà calé, elle
-reproduit la commande en pourcentage d'aujourd'hui.
+0,112 ml/s, plus la fuite sous pression) : sur un débit déjà calé, elle
+reproduit la commande en pourcentage d'avant. Dans le modèle simple, le
+Digmesa compte le débit net de la pompe, fuite interne déduite, comme sur
+les plateaux mesurés.
 
 **Niveau 2, simulateur Rust.** Il fait tourner le crate `brew` sur le modèle
 de pompe et de galette des simulateurs Python, porté en Rust et calé sur

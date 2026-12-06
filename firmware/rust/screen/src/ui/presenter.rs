@@ -1595,7 +1595,10 @@ mod tests {
         p.feedback(Reply::Action(screen_core::core::ActionResult::of(
             ActionStatus::CycleActive,
         )));
-        assert_eq!((p.page, p.editor_error.as_str()), (5, "un cycle est en cours"));
+        assert_eq!(
+            (p.page, p.editor_error.as_str()),
+            (5, "un cycle est en cours")
+        );
         p.command(10, "", 0, &s, &c);
         assert_eq!(p.page, 3);
     }
@@ -1731,9 +1734,15 @@ mod tests {
         assert_eq!(rows[1], ("2,8 ml/s · ≤ 2,75 bar".into(), "6 s".into()));
         assert_eq!(
             rows[2],
-            ("9 ml/s · ≤ 9,0 bar → en 2,5 s".into(), "≥ 8,0 bar · 15 s".into())
+            (
+                "9 ml/s · ≤ 9,0 bar → en 2,5 s".into(),
+                "≥ 8,0 bar · 15 s".into()
+            )
         );
-        assert_eq!(rows[3], ("9,0 bar · ≤ 9 ml/s".into(), "≥ 20 g · 60 s".into()));
+        assert_eq!(
+            rows[3],
+            ("9,0 bar · ≤ 9 ml/s".into(), "≥ 20 g · 60 s".into())
+        );
     }
     #[test]
     fn rows_cover_off_hold_units_and_operators() {

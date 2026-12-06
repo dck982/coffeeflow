@@ -1,52 +1,28 @@
-//! `profile list|add|rename|set|rm|use` : les profils d'infusion passent par
-//! `/config`. Chaque commande relit la configuration, modifie la liste puis la
-//! renvoie entière avec le nom du profil actif ; l'écran vérifie tout et
-//! applique tout ou rien.
+//! `profile load|export|diff` : le profil de la machine passe par
+//! `GET/PUT /profile`. `import` et `check` travaillent sur des fichiers
+//! (`profile_file.rs`).
+
+use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, anyhow, bail};
+use brew::profile::{
+    DOSE_G, EXIT_FLOW_ML_S, EXIT_PRESSURE_BAR, EXIT_PUMPED_ML, EXIT_RATIO, EXIT_WEIGHT_G,
+    FLOW_ML_S, PRESSURE_BAR, Range, STOP_LEAD_G, TEMPERATURE_C, TRANSITION_LENGTH,
+};
+use brew::{Exit, Level, Measure, Phase, Profile, Pump, Transition};
 use clap::Subcommand;
-use serde_json::{Value, json};
+use serde::Serialize;
+use serde_json::Value;
 
-use crate::http::JsonClient;
-
-const MAX_PROFILES: usize = 4;
-const NAME_MAX_CHARS: usize = 20;
-const BASKET_MAX_CHARS: usize = 24;
-const DOSE_RANGE_G: (f64, f64) = (3.0, 30.0);
+use crate::http::{HttpStatusError, JsonClient};
+use crate::profile_file;
 
 #[derive(Subcommand, Debug, PartialEq)]
 pub enum ProfileAction {
-    /// Liste les profils ; l'actif est marqué d'une étoile
-    List,
-    /// Crée un profil : copie `--from`, ou par défaut le profil actif
-    Add {
-        name: String,
-        #[arg(long)]
-        from: Option<String>,
-        /// Dose en grammes (3 à 30, 0 : non renseignée)
-        #[arg(long)]
-        dose: Option<f64>,
-        #[arg(long)]
-        basket: Option<String>,
-    },
-    /// Renomme un profil ; si c'est l'actif, il le reste
-    Rename { old: String, new: String },
-    /// Change la recette : `--dose 0` efface la dose, `--basket ""` le panier
-    Set {
-        name: String,
-        #[arg(long)]
-        dose: Option<f64>,
-        #[arg(long)]
-        basket: Option<String>,
-    },
-    /// Supprime un profil (ni l'actif, ni le dernier)
-    Rm { name: String },
-    /// Rend un profil actif
-    Use { name: String },
     /// Convertit un profil Gaggimate et l'écrit dans `profiles/<nom>.json`
     Import {
         /// Fichier Gaggimate (JSON)
-        file: std::path::PathBuf,
+        file: PathBuf,
         /// Nom local, 20 caractères au plus (obligatoire si `label` est plus long)
         #[arg(long)]
         name: Option<String>,
@@ -67,7 +43,19 @@ pub enum ProfileAction {
         force: bool,
     },
     /// Valide un fichier de profil (notre format) sans rien envoyer
-    Check { file: std::path::PathBuf },
+    Check { file: PathBuf },
+    /// Valide un fichier, l'envoie à l'écran, le relit et compare
+    Load { file: PathBuf },
+    /// Écrit le profil de la machine dans notre format (sortie standard par défaut)
+    Export {
+        file: Option<PathBuf>,
+        /// Écrase le fichier existant
+        #[arg(long)]
+        force: bool,
+    },
+    /// Dit si la machine porte ce fichier ; sinon, liste les champs qui
+    /// diffèrent (code de sortie 1)
+    Diff { file: PathBuf },
 }
 
 impl ProfileAction {
@@ -80,235 +68,352 @@ impl ProfileAction {
     }
 }
 
-/// Liste lue dans `/config`, avec le nom du profil actif.
-struct State {
-    version: i64,
-    profiles: Vec<Value>,
-    active: String,
+/// Ce que la commande affiche, et si elle a réussi (`diff` : la machine porte
+/// le fichier).
+pub struct Outcome {
+    pub text: String,
+    pub success: bool,
 }
 
-fn name_of(profile: &Value) -> &str {
-    profile.get("name").and_then(Value::as_str).unwrap_or("")
-}
-
-fn read_state(client: &mut dyn JsonClient) -> Result<State> {
-    let config = client.call("GET", "/config", None)?;
-    let version = config
-        .get("version")
-        .and_then(Value::as_i64)
-        .ok_or_else(|| anyhow!("GET /config: version absente ou invalide"))?;
-    let profiles = config.get("profiles").and_then(Value::as_array);
-    let active = config.get("active_profile").and_then(Value::as_str);
-    let (Some(profiles), Some(active)) = (profiles, active) else {
-        bail!("GET /config: pas de profils (écran antérieur au schéma 11)");
-    };
-    Ok(State {
-        version,
-        profiles: profiles.clone(),
-        active: active.to_string(),
-    })
-}
-
-/// Envoie la liste et vérifie que l'écran la renvoie telle quelle.
-fn write_state(client: &mut dyn JsonClient, state: &State) -> Result<()> {
-    let body = json!({
-        "version": state.version,
-        "profiles": state.profiles,
-        "active_profile": state.active,
-    });
-    let response = client.call("POST", "/config", Some(&body))?;
-    let names = |list: &[Value]| {
-        list.iter()
-            .map(|p| name_of(p).to_string())
-            .collect::<Vec<_>>()
-    };
-    let confirmed = response.get("active_profile").and_then(Value::as_str) == Some(&state.active)
-        && response
-            .get("profiles")
-            .and_then(Value::as_array)
-            .is_some_and(|list| names(list) == names(&state.profiles));
-    if !confirmed {
-        bail!("POST /config: profils non confirmés");
+impl Outcome {
+    fn ok(text: String) -> Self {
+        Self {
+            text,
+            success: true,
+        }
     }
-    Ok(())
 }
 
-fn find(state: &State, name: &str) -> Result<usize> {
-    state
-        .profiles
-        .iter()
-        .position(|p| name_of(p) == name)
-        .ok_or_else(|| anyhow!("profil inconnu : « {name} »"))
+// --- Comparaison aux pas près -------------------------------------------
+
+/// Un champ qui diffère : chemin dans le profil, valeur du fichier, valeur de
+/// la machine.
+#[derive(Debug, PartialEq)]
+pub struct Difference {
+    pub path: String,
+    pub file: String,
+    pub machine: String,
 }
 
-fn check_name(name: &str) -> Result<()> {
-    let length = name.chars().count();
-    if !(1..=NAME_MAX_CHARS).contains(&length) {
-        bail!("le nom d'un profil fait 1 à {NAME_MAX_CHARS} caractères");
-    }
-    if name.trim() != name {
-        bail!("le nom d'un profil n'a pas d'espace en tête ni en fin");
-    }
-    Ok(())
+/// Entier de pas du format : deux valeurs sont égales si elles tombent sur le
+/// même.
+fn steps(value: f32, range: Range) -> i64 {
+    ((f64::from(value) - f64::from(range.min)) / f64::from(range.step)).round() as i64
 }
 
-fn check_basket(basket: &str) -> Result<()> {
-    if basket.chars().count() > BASKET_MAX_CHARS {
-        bail!("le panier fait au plus {BASKET_MAX_CHARS} caractères");
-    }
-    Ok(())
+fn same(a: f32, b: f32, range: Range) -> bool {
+    steps(a, range) == steps(b, range)
 }
 
-/// 0 efface la dose ; sinon 3,0 à 30,0 g au dixième.
-fn check_dose(dose: f64) -> Result<f64> {
-    let tenths = (dose * 10.0).round();
-    if (dose * 10.0 - tenths).abs() > 1e-6 {
-        bail!("la dose va par pas de 0,1 g");
+fn number(value: f32) -> String {
+    format!("{value}")
+}
+
+fn word<T: Serialize>(value: &T) -> String {
+    match serde_json::to_value(value) {
+        Ok(Value::String(text)) => text,
+        Ok(other) => other.to_string(),
+        Err(_) => "?".to_string(),
     }
-    let dose = tenths / 10.0;
-    if dose != 0.0 && !(DOSE_RANGE_G.0..=DOSE_RANGE_G.1).contains(&dose) {
-        bail!(
-            "la dose vaut 0 (non renseignée) ou {} à {} g",
-            DOSE_RANGE_G.0,
-            DOSE_RANGE_G.1
+}
+
+#[derive(Default)]
+struct Diff(Vec<Difference>);
+
+impl Diff {
+    fn push(&mut self, path: &str, file: String, machine: String) {
+        self.0.push(Difference {
+            path: path.to_string(),
+            file,
+            machine,
+        });
+    }
+
+    fn value<T: PartialEq + Serialize>(&mut self, path: &str, file: &T, machine: &T) {
+        if file != machine {
+            self.push(path, word(file), word(machine));
+        }
+    }
+
+    fn text(&mut self, path: &str, file: &str, machine: &str) {
+        if file != machine {
+            self.push(path, format!("{file:?}"), format!("{machine:?}"));
+        }
+    }
+
+    fn number(&mut self, path: &str, file: f32, machine: f32, range: Range) {
+        if !same(file, machine, range) {
+            self.push(path, number(file), number(machine));
+        }
+    }
+
+    fn optional(&mut self, path: &str, file: Option<f32>, machine: Option<f32>, range: Range) {
+        match (file, machine) {
+            (Some(f), Some(m)) => self.number(path, f, m, range),
+            (None, None) => {}
+            _ => self.push(path, optional_text(file), optional_text(machine)),
+        }
+    }
+
+    fn level(&mut self, path: &str, file: Option<Level>, machine: Option<Level>, range: Range) {
+        match (file, machine) {
+            (Some(Level::Value(f)), Some(Level::Value(m))) => self.number(path, f, m, range),
+            (None, None) => {}
+            _ if file == machine => {}
+            _ => self.push(path, level_text(file), level_text(machine)),
+        }
+    }
+}
+
+fn optional_text(value: Option<f32>) -> String {
+    value.map_or_else(|| "absent".to_string(), number)
+}
+
+fn level_text(level: Option<Level>) -> String {
+    match level {
+        None => "absent".to_string(),
+        Some(Level::Hold) => "hold".to_string(),
+        Some(Level::Value(v)) => number(v),
+    }
+}
+
+fn pump_diff(diff: &mut Diff, at: &str, file: &Pump, machine: &Pump) {
+    diff.value(&format!("{at}.pump.control"), &file.control, &machine.control);
+    diff.level(
+        &format!("{at}.pump.pressure_bar"),
+        file.pressure_bar,
+        machine.pressure_bar,
+        PRESSURE_BAR,
+    );
+    diff.level(
+        &format!("{at}.pump.flow_ml_s"),
+        file.flow_ml_s,
+        machine.flow_ml_s,
+        FLOW_ML_S,
+    );
+}
+
+fn transition_text(t: &Transition) -> String {
+    format!(
+        "{} sur {} {}{}",
+        word(&t.curve),
+        word(&t.over),
+        number(t.length),
+        if t.from_measured {
+            ", depuis la mesure"
+        } else {
+            ""
+        }
+    )
+}
+
+fn transition_diff(
+    diff: &mut Diff,
+    at: &str,
+    file: &Option<Transition>,
+    machine: &Option<Transition>,
+) {
+    match (file, machine) {
+        (None, None) => {}
+        (Some(f), Some(m)) => {
+            let at = format!("{at}.transition");
+            diff.value(&format!("{at}.curve"), &f.curve, &m.curve);
+            diff.value(&format!("{at}.over"), &f.over, &m.over);
+            diff.number(&format!("{at}.length"), f.length, m.length, TRANSITION_LENGTH);
+            diff.value(&format!("{at}.from_measured"), &f.from_measured, &m.from_measured);
+        }
+        _ => {
+            let text = |t: &Option<Transition>| {
+                t.as_ref()
+                    .map_or_else(|| "absente".to_string(), transition_text)
+            };
+            diff.push(&format!("{at}.transition"), text(file), text(machine));
+        }
+    }
+}
+
+fn exit_range(measure: Measure) -> Range {
+    match measure {
+        Measure::Weight => EXIT_WEIGHT_G,
+        Measure::Ratio => EXIT_RATIO,
+        Measure::Pressure => EXIT_PRESSURE_BAR,
+        Measure::Flow => EXIT_FLOW_ML_S,
+        Measure::Pumped => EXIT_PUMPED_ML,
+    }
+}
+
+fn exit_diff(diff: &mut Diff, at: &str, file: &Exit, machine: &Exit) {
+    diff.value(&format!("{at}.measure"), &file.measure, &machine.measure);
+    diff.value(&format!("{at}.op"), &file.op, &machine.op);
+    diff.number(
+        &format!("{at}.value"),
+        file.value,
+        machine.value,
+        exit_range(file.measure),
+    );
+}
+
+fn phase_diff(diff: &mut Diff, at: &str, file: &Phase, machine: &Phase) {
+    diff.text(&format!("{at}.name"), &file.name, &machine.name);
+    diff.value(&format!("{at}.kind"), &file.kind, &machine.kind);
+    pump_diff(diff, at, &file.pump, &machine.pump);
+    transition_diff(diff, at, &file.transition, &machine.transition);
+    diff.number(
+        &format!("{at}.duration_s"),
+        file.duration_s,
+        machine.duration_s,
+        brew::profile::DURATION_S,
+    );
+    if file.exits.len() != machine.exits.len() {
+        diff.push(
+            &format!("{at}.exits"),
+            format!("{} conditions", file.exits.len()),
+            format!("{} conditions", machine.exits.len()),
         );
     }
-    Ok(dose)
-}
-
-fn apply_recipe(profile: &mut Value, dose: Option<f64>, basket: Option<&str>) -> Result<()> {
-    if let Some(dose) = dose {
-        profile["dose_g"] = json!(check_dose(dose)?);
+    for (i, (f, m)) in file.exits.iter().zip(&machine.exits).enumerate() {
+        exit_diff(diff, &format!("{at}.exits[{i}]"), f, m);
     }
-    if let Some(basket) = basket {
-        check_basket(basket)?;
-        profile["basket"] = json!(basket);
+}
+
+/// Champs qui diffèrent entre le fichier et la machine, aux pas près. Les
+/// phases en trop d'un côté ne sont comptées que dans `phases`.
+pub fn differences(file: &Profile, machine: &Profile) -> Vec<Difference> {
+    let mut diff = Diff::default();
+    diff.value("format", &file.format, &machine.format);
+    diff.text("name", &file.name, &machine.name);
+    diff.text("basket", &file.basket, &machine.basket);
+    diff.optional("dose_g", file.dose_g, machine.dose_g, DOSE_G);
+    diff.number("temperature_c", file.temperature_c, machine.temperature_c, TEMPERATURE_C);
+    diff.number("stop_lead_g", file.stop_lead_g, machine.stop_lead_g, STOP_LEAD_G);
+    if file.phases.len() != machine.phases.len() {
+        diff.push(
+            "phases",
+            format!("{} phases", file.phases.len()),
+            format!("{} phases", machine.phases.len()),
+        );
     }
-    Ok(())
-}
-
-/// Nombre à la française, sans décimale inutile : « 8 », « 16,5 ».
-fn grams(value: &Value) -> String {
-    let v = value.as_f64().unwrap_or(0.0);
-    let text = if (v - v.round()).abs() < 0.05 {
-        format!("{v:.0}")
-    } else {
-        format!("{v:.1}")
-    };
-    text.replace('.', ",")
-}
-
-/// « 8 g → 22 g · LM1 41 mm », comme sur l'écran.
-fn recipe(profile: &Value) -> String {
-    let dose = profile.get("dose_g").and_then(Value::as_f64).unwrap_or(0.0);
-    let target = profile
-        .get("brew")
-        .and_then(|b| b.get("target_weight_g"))
-        .map_or_else(|| "?".to_string(), grams);
-    let mut text = if dose > 0.0 {
-        format!("{} g → {target} g", grams(&json!(dose)))
-    } else {
-        format!("→ {target} g")
-    };
-    let basket = profile.get("basket").and_then(Value::as_str).unwrap_or("");
-    if !basket.is_empty() {
-        text.push_str(" · ");
-        text.push_str(basket);
+    for (i, (f, m)) in file.phases.iter().zip(&machine.phases).enumerate() {
+        phase_diff(&mut diff, &format!("phases[{i}]"), f, m);
     }
-    text
+    diff.0
 }
 
-fn list(state: &State) -> String {
-    let width = state
-        .profiles
-        .iter()
-        .map(|p| name_of(p).chars().count())
-        .max()
-        .unwrap_or(0);
+fn render_differences(list: &[Difference]) -> String {
     let mut out = String::new();
-    for profile in &state.profiles {
-        let name = name_of(profile);
-        let mark = if name == state.active { '*' } else { ' ' };
-        let pad = " ".repeat(width - name.chars().count());
-        out.push_str(&format!("{mark} {name}{pad}  {}\n", recipe(profile)));
+    for d in list {
+        out.push_str(&format!(
+            "  {} : fichier {}, machine {}\n",
+            d.path, d.file, d.machine
+        ));
     }
     out
 }
 
-/// Exécute la commande et renvoie ce qu'il faut afficher.
-pub fn run(action: &ProfileAction, client: &mut dyn JsonClient) -> Result<String> {
-    if action.is_offline() {
-        bail!("commande hors ligne : pas de client");
+// --- Commandes ----------------------------------------------------------
+
+fn read_file_profile(file: &Path) -> Result<Profile> {
+    let text =
+        std::fs::read_to_string(file).with_context(|| format!("lecture de {}", file.display()))?;
+    let profile: Profile = serde_json::from_str(&text)
+        .with_context(|| format!("{} : format illisible", file.display()))?;
+    profile
+        .validate()
+        .map_err(|e| anyhow!("{} : {e}", file.display()))?;
+    Ok(profile)
+}
+
+/// Le profil en JSON compact, nombres écrits au plus court (`0.1`, pas
+/// `0.10000000149`).
+fn wire(profile: &Profile) -> Result<Value> {
+    Ok(serde_json::from_str(&serde_json::to_string(profile)?)?)
+}
+
+fn machine_profile(client: &mut dyn JsonClient) -> Result<Profile> {
+    let value = client.call("GET", "/profile", None)?;
+    serde_json::from_value(value).context("GET /profile : profil illisible")
+}
+
+/// Explique un refus de l'écran : le champ fautif, ou l'état qui bloque.
+fn explain_rejection(error: anyhow::Error) -> anyhow::Error {
+    let Some(status) = error.downcast_ref::<HttpStatusError>() else {
+        return error;
+    };
+    let body: Value = serde_json::from_str(&status.body).unwrap_or(Value::Null);
+    let text = |key: &str| body.get(key).and_then(Value::as_str).unwrap_or("");
+    match (status.status, text("error")) {
+        (400, "invalid_value") => anyhow!(
+            "profil refusé par l'écran : {} : {}",
+            text("field"),
+            text("detail")
+        ),
+        (400, "invalid_json") => anyhow!("profil refusé par l'écran : JSON invalide"),
+        (409, reason) => anyhow!(
+            "profil refusé par l'écran : cycle en cours ({reason}) ; réessayer à l'arrêt"
+        ),
+        (500, "storage") => anyhow!("l'écran n'a pas pu enregistrer le profil (stockage)"),
+        _ => error,
     }
-    let mut state = read_state(client).context("lecture des profils")?;
+}
+
+fn load(file: &Path, client: &mut dyn JsonClient) -> Result<Outcome> {
+    let profile = read_file_profile(file)?;
+    client
+        .call("PUT", "/profile", Some(&wire(&profile)?))
+        .map_err(explain_rejection)?;
+    let stored = machine_profile(client).context("relecture après envoi")?;
+    let list = differences(&profile, &stored);
+    if !list.is_empty() {
+        bail!(
+            "l'écran a stocké un profil différent du fichier :\n{}",
+            render_differences(&list).trim_end()
+        );
+    }
+    Ok(Outcome::ok(format!(
+        "profil chargé et relu, identique aux pas près\n{}",
+        profile_file::summary(&profile)
+    )))
+}
+
+fn export(file: Option<&Path>, force: bool, client: &mut dyn JsonClient) -> Result<Outcome> {
+    let profile = machine_profile(client)?;
+    let Some(path) = file else {
+        return Ok(Outcome::ok(profile_file::render(&profile)?));
+    };
+    profile_file::write_profile(path, &profile, force)?;
+    Ok(Outcome::ok(format!(
+        "écrit : {}\n{}",
+        path.display(),
+        profile_file::summary(&profile)
+    )))
+}
+
+fn diff(file: &Path, client: &mut dyn JsonClient) -> Result<Outcome> {
+    let profile = read_file_profile(file)?;
+    let list = differences(&profile, &machine_profile(client)?);
+    if list.is_empty() {
+        return Ok(Outcome::ok(
+            "la machine porte ce fichier (égalité aux pas près)\n".to_string(),
+        ));
+    }
+    Ok(Outcome {
+        text: format!(
+            "la machine diffère du fichier ({} champs) :\n{}",
+            list.len(),
+            render_differences(&list)
+        ),
+        success: false,
+    })
+}
+
+/// Exécute une commande qui passe par l'écran.
+pub fn run(action: &ProfileAction, client: &mut dyn JsonClient) -> Result<Outcome> {
     match action {
-        ProfileAction::List => Ok(list(&state)),
-        ProfileAction::Add {
-            name,
-            from,
-            dose,
-            basket,
-        } => {
-            check_name(name)?;
-            if state.profiles.iter().any(|p| name_of(p) == name) {
-                bail!("un profil s'appelle déjà « {name} »");
-            }
-            if state.profiles.len() >= MAX_PROFILES {
-                bail!("{MAX_PROFILES} profils au plus : en supprimer un d'abord");
-            }
-            let source = from.as_deref().unwrap_or(&state.active);
-            let mut profile = state.profiles[find(&state, source)?].clone();
-            profile["name"] = json!(name);
-            apply_recipe(&mut profile, *dose, basket.as_deref())?;
-            state.profiles.push(profile);
-            write_state(client, &state)?;
-            Ok(format!("profil « {name} » créé\n"))
-        }
-        ProfileAction::Rename { old, new } => {
-            check_name(new)?;
-            let index = find(&state, old)?;
-            if old != new && state.profiles.iter().any(|p| name_of(p) == new) {
-                bail!("un profil s'appelle déjà « {new} »");
-            }
-            state.profiles[index]["name"] = json!(new);
-            if state.active == *old {
-                state.active = new.clone();
-            }
-            write_state(client, &state)?;
-            Ok(format!("profil « {old} » renommé « {new} »\n"))
-        }
-        ProfileAction::Set { name, dose, basket } => {
-            if dose.is_none() && basket.is_none() {
-                bail!("rien à changer : donner --dose et/ou --basket");
-            }
-            let index = find(&state, name)?;
-            apply_recipe(&mut state.profiles[index], *dose, basket.as_deref())?;
-            write_state(client, &state)?;
-            Ok(format!(
-                "profil « {name} » : {}\n",
-                recipe(&state.profiles[index])
-            ))
-        }
-        ProfileAction::Rm { name } => {
-            let index = find(&state, name)?;
-            if *name == state.active {
-                bail!("« {name} » est le profil actif : choisir un autre profil à l'écran d'abord");
-            }
-            if state.profiles.len() == 1 {
-                bail!("impossible de supprimer le dernier profil");
-            }
-            state.profiles.remove(index);
-            write_state(client, &state)?;
-            Ok(format!("profil « {name} » supprimé\n"))
-        }
-        ProfileAction::Use { name } => {
-            find(&state, name)?;
-            state.active = name.clone();
-            write_state(client, &state)?;
-            Ok(format!("profil actif : « {name} »\n"))
-        }
+        ProfileAction::Load { file } => load(file, client),
+        ProfileAction::Export { file, force } => export(file.as_deref(), *force, client),
+        ProfileAction::Diff { file } => diff(file, client),
         ProfileAction::Import { .. } | ProfileAction::Check { .. } => {
-            unreachable!("commandes hors ligne, traitées avant la lecture")
+            bail!("commande hors ligne : pas de client")
         }
     }
 }
@@ -317,307 +422,202 @@ pub fn run(action: &ProfileAction, client: &mut dyn JsonClient) -> Result<String
 mod tests {
     use super::*;
     use crate::http::fake::FakeClient;
+    use brew::{Control, default_profile};
+    use serde_json::json;
 
-    fn profile(name: &str, dose: f64, target: f64, basket: &str) -> Value {
-        json!({
-            "name": name, "dose_g": dose, "basket": basket,
-            "brew": {"target_weight_g": target, "target_time_s": 27,
-                     "target_pressure_bar": 9.0, "pump_pct": 100},
-            "heating": {"brew_temperature_c": 91.0, "brew_preheat_time_s": 8.0},
-        })
+    fn single() -> Profile {
+        default_profile()
     }
 
-    fn config() -> Value {
-        json!({
-            "version": 11,
-            "active_profile": "single espresso",
-            "profiles": [
-                profile("single espresso", 8.0, 22.0, "LM1 41 mm"),
-                profile("double espresso", 16.5, 36.0, "58 mm 18 g"),
-                profile("turbo shot", 0.0, 45.0, ""),
-            ],
-        })
+    fn write(dir: &Path, name: &str, profile: &Profile) -> PathBuf {
+        let path = dir.join(name);
+        std::fs::write(&path, profile_file::render(profile).unwrap()).unwrap();
+        path
     }
 
-    /// Écran simulé : sert `config()` en GET et renvoie le corps en POST.
-    fn screen() -> FakeClient {
-        FakeClient::new(|method, _, body| {
-            Ok(if method == "GET" {
-                config()
-            } else {
-                body.unwrap().clone()
-            })
-        })
-    }
-
-    fn posted(client: &FakeClient) -> Value {
-        assert_eq!(client.calls[0].0, "GET");
-        assert_eq!(client.calls.len(), 2, "{:?}", client.calls);
-        assert_eq!(
-            (client.calls[1].0.as_str(), client.calls[1].1.as_str()),
-            ("POST", "/config")
-        );
-        client.calls[1].2.clone().unwrap()
-    }
-
-    fn names(body: &Value) -> Vec<&str> {
-        body["profiles"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(name_of)
-            .collect()
-    }
-
-    #[test]
-    fn list_marks_the_active_profile_and_reads_only() {
-        let mut client = screen();
-        let out = run(&ProfileAction::List, &mut client).unwrap();
-        assert_eq!(client.calls.len(), 1);
-        assert_eq!(
-            out,
-            "* single espresso  8 g → 22 g · LM1 41 mm\n  \
-             double espresso  16,5 g → 36 g · 58 mm 18 g\n  \
-             turbo shot       → 45 g\n"
-        );
-    }
-
-    #[test]
-    fn add_copies_the_active_profile_by_default() {
-        let mut client = FakeClient::new(|method, _, body| {
-            let mut config = config();
-            config["profiles"].as_array_mut().unwrap().pop();
-            Ok(if method == "GET" {
-                config
-            } else {
-                body.unwrap().clone()
-            })
-        });
-        let action = ProfileAction::Add {
-            name: "lungo".into(),
-            from: None,
-            dose: Some(18.0),
-            basket: Some("58 mm 18 g".into()),
-        };
-        run(&action, &mut client).unwrap();
-        let body = posted(&client);
-        assert_eq!(body["version"], 11);
-        assert_eq!(body["active_profile"], "single espresso");
-        assert_eq!(
-            names(&body),
-            ["single espresso", "double espresso", "lungo"]
-        );
-        let added = &body["profiles"][2];
-        assert_eq!(added["dose_g"], 18.0);
-        assert_eq!(added["basket"], "58 mm 18 g");
-        assert_eq!(added["brew"], body["profiles"][0]["brew"]);
-    }
-
-    #[test]
-    fn add_from_another_profile_keeps_its_recipe_without_options() {
-        let mut client = FakeClient::new(|method, _, body| {
-            let mut config = config();
-            config["profiles"].as_array_mut().unwrap().pop();
-            Ok(if method == "GET" {
-                config
-            } else {
-                body.unwrap().clone()
-            })
-        });
-        let action = ProfileAction::Add {
-            name: "copie".into(),
-            from: Some("double espresso".into()),
-            dose: None,
-            basket: None,
-        };
-        run(&action, &mut client).unwrap();
-        let body = posted(&client);
-        assert_eq!(body["profiles"][2]["dose_g"], 16.5);
-        assert_eq!(body["profiles"][2]["basket"], "58 mm 18 g");
-    }
-
-    #[test]
-    fn add_refuses_duplicates_bad_names_and_a_fifth_profile() {
-        let add = |name: &str| ProfileAction::Add {
-            name: name.into(),
-            from: None,
-            dose: None,
-            basket: None,
-        };
-        let mut client = screen();
-        let error = run(&add("turbo shot"), &mut client)
-            .unwrap_err()
-            .to_string();
-        assert!(error.contains("déjà"), "{error}");
-        for bad in ["", " a", "a ", "un nom beaucoup trop long"] {
-            assert!(run(&add(bad), &mut screen()).is_err(), "{bad:?}");
-        }
-        let mut full = FakeClient::new(|_, _, _| {
-            let mut config = config();
-            let list = config["profiles"].as_array_mut().unwrap();
-            list.push(profile("quatrième", 0.0, 30.0, ""));
-            Ok(config)
-        });
-        let error = run(&add("cinquième"), &mut full).unwrap_err().to_string();
-        assert!(error.contains("4 profils"), "{error}");
-        assert_eq!(full.calls.len(), 1);
-    }
-
-    #[test]
-    fn rename_follows_the_active_profile() {
-        let mut client = screen();
-        let action = ProfileAction::Rename {
-            old: "single espresso".into(),
-            new: "ristretto".into(),
-        };
-        run(&action, &mut client).unwrap();
-        let body = posted(&client);
-        assert_eq!(body["active_profile"], "ristretto");
-        assert_eq!(names(&body)[0], "ristretto");
-
-        let mut client = screen();
-        let action = ProfileAction::Rename {
-            old: "turbo shot".into(),
-            new: "lungo".into(),
-        };
-        run(&action, &mut client).unwrap();
-        assert_eq!(posted(&client)["active_profile"], "single espresso");
-    }
-
-    #[test]
-    fn rename_refuses_unknown_and_taken_names() {
-        for (old, new) in [("absent", "x"), ("turbo shot", "double espresso")] {
-            let action = ProfileAction::Rename {
-                old: old.into(),
-                new: new.into(),
-            };
-            let mut client = screen();
-            assert!(run(&action, &mut client).is_err());
-            assert_eq!(client.calls.len(), 1);
-        }
-    }
-
-    #[test]
-    fn set_changes_and_clears_the_recipe() {
-        let mut client = screen();
-        let action = ProfileAction::Set {
-            name: "double espresso".into(),
-            dose: Some(0.0),
-            basket: Some(String::new()),
-        };
-        run(&action, &mut client).unwrap();
-        let body = posted(&client);
-        assert_eq!(body["profiles"][1]["dose_g"], 0.0);
-        assert_eq!(body["profiles"][1]["basket"], "");
-
-        let mut client = screen();
-        let action = ProfileAction::Set {
-            name: "turbo shot".into(),
-            dose: Some(11.0),
-            basket: None,
-        };
-        run(&action, &mut client).unwrap();
-        let body = posted(&client);
-        assert_eq!(body["profiles"][2]["dose_g"], 11.0);
-        assert_eq!(body["profiles"][2]["basket"], "");
-    }
-
-    #[test]
-    fn set_checks_the_dose_and_needs_an_option() {
-        let set = |dose: Option<f64>, basket: Option<&str>| ProfileAction::Set {
-            name: "turbo shot".into(),
-            dose,
-            basket: basket.map(String::from),
-        };
-        for action in [
-            set(None, None),
-            set(Some(2.0), None),
-            set(Some(31.0), None),
-            set(Some(8.25), None),
-            set(None, Some("un panier de plus de vingt-quatre caractères")),
-        ] {
-            let mut client = screen();
-            assert!(run(&action, &mut client).is_err(), "{action:?}");
-            assert_eq!(client.calls.len(), 1, "{action:?}");
-        }
-    }
-
-    #[test]
-    fn rm_refuses_the_active_and_the_last_profile() {
-        let mut client = screen();
-        let action = ProfileAction::Rm {
-            name: "single espresso".into(),
-        };
-        let error = run(&action, &mut client).unwrap_err().to_string();
-        assert!(
-            error.contains("choisir un autre profil à l'écran d'abord"),
-            "{error}"
-        );
-        assert_eq!(client.calls.len(), 1);
-
-        let mut alone = FakeClient::new(|_, _, _| {
-            Ok(json!({
-                "version": 11,
-                "active_profile": "a",
-                "profiles": [profile("a", 0.0, 22.0, "")],
-            }))
-        });
-        let action = ProfileAction::Rm { name: "a".into() };
-        assert!(run(&action, &mut alone).is_err());
-
-        // Le dernier profil d'une liste dont l'actif est ailleurs reste supprimable.
-        let mut client = screen();
-        let action = ProfileAction::Rm {
-            name: "double espresso".into(),
-        };
-        run(&action, &mut client).unwrap();
-        assert_eq!(names(&posted(&client)), ["single espresso", "turbo shot"]);
-    }
-
-    #[test]
-    fn use_switches_the_active_profile() {
-        let mut client = screen();
-        run(
-            &ProfileAction::Use {
-                name: "turbo shot".into(),
-            },
-            &mut client,
-        )
-        .unwrap();
-        let body = posted(&client);
-        assert_eq!(body["active_profile"], "turbo shot");
-        assert_eq!(names(&body).len(), 3);
-        let mut client = screen();
-        assert!(
-            run(
-                &ProfileAction::Use {
-                    name: "absent".into()
-                },
-                &mut client
-            )
-            .is_err()
-        );
-        assert_eq!(client.calls.len(), 1);
-    }
-
-    #[test]
-    fn unconfirmed_answers_and_old_screens_are_reported() {
-        let mut client = FakeClient::new(|method, _, _| Ok(config_for(method)));
-        fn config_for(method: &str) -> Value {
-            let mut config = config();
-            if method == "POST" {
-                config["active_profile"] = json!("turbo shot");
+    /// Écran simulé : garde le profil reçu par PUT, le rend en GET.
+    fn screen(initial: Profile) -> FakeClient {
+        let mut stored = wire(&initial).unwrap();
+        FakeClient::new(move |method, path, body| {
+            assert_eq!(path, "/profile");
+            if method == "PUT" {
+                stored = body.unwrap().clone();
             }
-            config
-        }
-        let action = ProfileAction::Rm {
-            name: "turbo shot".into(),
-        };
-        let error = run(&action, &mut client).unwrap_err().to_string();
-        assert!(error.contains("non confirmés"), "{error}");
+            Ok(stored.clone())
+        })
+    }
 
-        let mut old = FakeClient::new(|_, _, _| Ok(json!({"version": 10})));
-        let error = format!("{:#}", run(&ProfileAction::List, &mut old).unwrap_err());
-        assert!(error.contains("schéma 11"), "{error}");
+    #[test]
+    fn steps_decide_equality() {
+        assert!(same(9.0, 9.004, PRESSURE_BAR));
+        assert!(!same(9.0, 9.01, PRESSURE_BAR));
+        // Le pas part du minimum : 50 + 0,5 n.
+        assert!(same(90.0, 90.2, TEMPERATURE_C));
+        assert!(!same(90.0, 90.3, TEMPERATURE_C));
+        assert!(same(0.1, 0.100_000_01, DOSE_G));
+    }
+
+    #[test]
+    fn identical_and_rounded_profiles_do_not_differ() {
+        let file = single();
+        let mut machine = single();
+        assert!(differences(&file, &machine).is_empty());
+        machine.dose_g = file.dose_g.map(|d| d + 0.03);
+        machine.phases[2].pump.pressure_bar = Some(Level::Value(9.004));
+        machine.phases[0].exits[0].value += 0.003;
+        assert!(differences(&file, &machine).is_empty());
+    }
+
+    #[test]
+    fn differences_name_the_path_and_both_values() {
+        let file = single();
+        let mut machine = single();
+        machine.stop_lead_g = 1.0;
+        machine.name = "autre".into();
+        machine.phases[0].exits[0].value = 1.2;
+        machine.phases[2].pump.pressure_bar = Some(Level::Hold);
+        machine.phases[2].transition = None;
+        machine.phases[3].pump.control = Control::Flow;
+        machine.dose_g = None;
+        let list = differences(&file, &machine);
+        let at = |path: &str| list.iter().find(|d| d.path == path).unwrap();
+        assert_eq!(at("stop_lead_g").file, "0.5");
+        assert_eq!(at("stop_lead_g").machine, "1");
+        assert_eq!(at("name").machine, "\"autre\"");
+        assert_eq!(at("phases[0].exits[0].value").file, "0.8");
+        assert_eq!(at("phases[0].exits[0].value").machine, "1.2");
+        assert_eq!(at("phases[2].pump.pressure_bar").machine, "hold");
+        assert_eq!(at("phases[2].transition").machine, "absente");
+        assert_eq!(at("phases[3].pump.control").file, "pressure");
+        assert_eq!(at("phases[3].pump.control").machine, "flow");
+        assert_eq!(at("dose_g").machine, "absent");
+        assert_eq!(list.len(), 7, "{list:?}");
+    }
+
+    #[test]
+    fn phase_and_exit_counts_are_reported() {
+        let file = single();
+        let mut machine = single();
+        machine.phases.pop();
+        machine.phases[0].exits.clear();
+        let list = differences(&file, &machine);
+        let paths: Vec<_> = list.iter().map(|d| d.path.as_str()).collect();
+        assert_eq!(paths, ["phases", "phases[0].exits"]);
+        assert_eq!(list[0].file, format!("{} phases", file.phases.len()));
+    }
+
+    #[test]
+    fn load_puts_compact_json_then_reads_back() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = write(dir.path(), "p.json", &single());
+        let mut client = screen(default_profile());
+        let out = load(&path, &mut client).unwrap();
+        assert!(out.success);
+        assert!(out.text.contains("identique aux pas près"), "{}", out.text);
+        let methods: Vec<_> = client.calls.iter().map(|c| c.0.as_str()).collect();
+        assert_eq!(methods, ["PUT", "GET"]);
+        let sent = client.calls[0].2.clone().unwrap();
+        assert_eq!(sent["phases"][0]["exits"][0]["value"], json!(0.8));
+        assert_eq!(sent["temperature_c"], json!(90.0));
+    }
+
+    #[test]
+    fn load_reports_a_screen_that_stored_something_else() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = write(dir.path(), "p.json", &single());
+        let mut client = FakeClient::new(|method, _, body| {
+            let mut stored = body.cloned().unwrap_or_else(|| wire(&single()).unwrap());
+            if method == "GET" {
+                stored["temperature_c"] = json!(85.0);
+            }
+            Ok(stored)
+        });
+        let error = load(&path, &mut client).err().unwrap().to_string();
+        assert!(error.contains("temperature_c : fichier 90, machine 85"), "{error}");
+    }
+
+    #[test]
+    fn load_validates_before_sending() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut bad = single();
+        bad.phases[0].exits[0].value = 11.0;
+        let path = write(dir.path(), "bad.json", &bad);
+        let mut client = screen(single());
+        assert!(load(&path, &mut client).is_err());
+        assert!(client.calls.is_empty());
+    }
+
+    #[test]
+    fn load_shows_the_field_the_screen_refuses() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = write(dir.path(), "p.json", &single());
+        let mut client = FakeClient::new(|_, _, _| {
+            Err(HttpStatusError {
+                method: "PUT".into(),
+                path: "/profile".into(),
+                status: 400,
+                body: r#"{"error":"invalid_value","field":"phases[0].exits[0].value","detail":"phase 1, condition 1, value : hors des bornes"}"#.into(),
+            }
+            .into())
+        });
+        let error = load(&path, &mut client).err().unwrap().to_string();
+        assert!(error.contains("phases[0].exits[0].value"), "{error}");
+        assert!(error.contains("hors des bornes"), "{error}");
+        assert_eq!(client.calls.len(), 1);
+    }
+
+    #[test]
+    fn load_explains_a_busy_screen() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = write(dir.path(), "p.json", &single());
+        let mut client = FakeClient::new(|_, _, _| {
+            Err(HttpStatusError {
+                method: "PUT".into(),
+                path: "/profile".into(),
+                status: 409,
+                body: r#"{"error":"busy"}"#.into(),
+            }
+            .into())
+        });
+        let error = load(&path, &mut client).err().unwrap().to_string();
+        assert!(error.contains("cycle en cours"), "{error}");
+    }
+
+    #[test]
+    fn export_writes_what_import_writes() {
+        let mut client = screen(single());
+        let text = export(None, false, &mut client).unwrap().text;
+        assert_eq!(text, profile_file::render(&single()).unwrap());
+
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("out.json");
+        export(Some(&path), false, &mut client).unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), text);
+        let error = export(Some(&path), false, &mut client)
+            .err()
+            .unwrap()
+            .to_string();
+        assert!(error.contains("--force"), "{error}");
+        assert!(export(Some(&path), true, &mut client).is_ok());
+    }
+
+    #[test]
+    fn diff_fails_when_the_machine_differs() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = write(dir.path(), "p.json", &single());
+        let out = diff(&path, &mut screen(single())).unwrap();
+        assert!(out.success);
+        assert!(out.text.contains("porte ce fichier"));
+
+        let mut other = single();
+        other.stop_lead_g = 2.0;
+        let out = diff(&path, &mut screen(other)).unwrap();
+        assert!(!out.success);
+        assert!(
+            out.text
+                .contains("  stop_lead_g : fichier 0.5, machine 2\n"),
+            "{}",
+            out.text
+        );
     }
 }

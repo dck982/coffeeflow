@@ -511,13 +511,13 @@ pub fn profiles_dir() -> PathBuf {
 }
 
 /// JSON indenté, terminé par un saut de ligne.
-fn render(profile: &Profile) -> Result<String> {
+pub fn render(profile: &Profile) -> Result<String> {
     let mut text = serde_json::to_string_pretty(profile)?;
     text.push('\n');
     Ok(text)
 }
 
-fn write_profile(path: &Path, profile: &Profile, force: bool) -> Result<()> {
+pub fn write_profile(path: &Path, profile: &Profile, force: bool) -> Result<()> {
     use std::io::Write;
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)

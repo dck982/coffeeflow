@@ -195,7 +195,7 @@ enum Command {
         #[arg(value_enum)]
         state: OnOff,
     },
-    /// Liste, crée, renomme, modifie, supprime ou choisit les profils d'infusion
+    /// Importe, vérifie, charge, exporte ou compare le profil d'infusion
     Profile {
         #[command(subcommand)]
         action: profile::ProfileAction,
@@ -645,7 +645,9 @@ fn run(cli: Cli) -> Result<bool> {
         }
         Command::Profile { action } => {
             let mut client = connection.client()?;
-            print!("{}", profile::run(&action, &mut client)?);
+            let outcome = profile::run(&action, &mut client)?;
+            print!("{}", outcome.text);
+            return Ok(outcome.success);
         }
         Command::Capture {
             action:
@@ -765,7 +767,7 @@ mod tests {
             &["set", "heating", "on", "--usb"],
             &["download-hf", "--usb"],
             &["config", "save", "--usb"],
-            &["profile", "list", "--usb"],
+            &["profile", "diff", "p.json", "--usb"],
         ] {
             assert!(parse(args).is_err(), "{args:?}");
         }
@@ -799,37 +801,25 @@ mod tests {
 
     #[test]
     fn profile_subcommands_parse_their_options() {
-        assert!(parse(&["profile", "list"]).is_ok());
-        assert!(parse(&["profile", "add"]).is_err());
-        let cli = parse(&[
-            "profile",
-            "add",
-            "lungo",
-            "--from",
-            "single espresso",
-            "--dose",
-            "0",
-            "--basket",
-            "",
-        ])
-        .unwrap();
+        assert!(parse(&["profile", "load"]).is_err());
+        assert!(parse(&["profile", "load", "p.json"]).is_ok());
+        assert!(parse(&["profile", "diff", "p.json"]).is_ok());
+        assert!(parse(&["profile", "diff"]).is_err());
+        let cli = parse(&["profile", "export", "--force"]).unwrap();
         let Command::Profile { action } = cli.command else {
             panic!("profile attendu");
         };
         assert_eq!(
             action,
-            profile::ProfileAction::Add {
-                name: "lungo".into(),
-                from: Some("single espresso".into()),
-                dose: Some(0.0),
-                basket: Some(String::new()),
+            profile::ProfileAction::Export {
+                file: None,
+                force: true
             }
         );
-        assert!(parse(&["profile", "rename", "a"]).is_err());
-        assert!(parse(&["profile", "rename", "a", "b"]).is_ok());
-        assert!(parse(&["profile", "set", "a", "--dose", "9"]).is_ok());
-        assert!(parse(&["profile", "rm", "a"]).is_ok());
-        assert!(parse(&["profile", "use", "a"]).is_ok());
+        assert!(parse(&["profile", "export", "out.json"]).is_ok());
+        for gone in ["list", "add", "rename", "set", "rm", "use"] {
+            assert!(parse(&["profile", gone]).is_err(), "{gone}");
+        }
     }
 
     #[test]

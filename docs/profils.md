@@ -720,10 +720,10 @@ de phases et se fait dès maintenant, sur les captures v3.
 | Decent | Source |
 |---|---|
 | `pressure.pressure` | `pressure_bar` (0 si invalide) |
-| `pressure.goal` | `pressure_setpoint_bar` |
-| `flow.flow` | `flow_ml_s` (Digmesa) |
+| `pressure.goal` | v4 : consigne de pression des phases en pression (la dernière vue dans la phase quand une autre boucle tient la pompe, à défaut celle du profil), 0 ailleurs ; v3 : `pressure_setpoint_bar` |
+| `flow.flow` | `flow_ml_s` (Digmesa) ; 0 pompe arrêtée (le Digmesa garde sa dernière lecture ≈ 3 s) |
 | `flow.by_weight` | poids gagné sur les 2 dernières secondes ÷ 2, comme le débit balance de l'écran ; 0 si inconnu |
-| `flow.goal` | consigne de débit (v4 seulement) |
+| `flow.goal` | v4 seulement : consigne de débit des phases en débit, rampe comprise, 0 ailleurs. Comme dans un profil Decent, seule la grandeur régulée a un objectif : les limites ne sont pas tracées |
 | `totals.weight` | `weight_g` moins le poids au premier échantillon de remplissage |
 | `totals.water_dispensed` | `volume_ml` moins le volume au même échantillon |
 | `temperature.mix` | `boiler_temperature_c` |

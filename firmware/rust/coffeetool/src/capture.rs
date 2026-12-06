@@ -87,6 +87,94 @@ fn segment_of(version: Version, sample: &Value) -> Option<u32> {
     }
 }
 
+/// Grandeur que la phase régule, lue dans le profil embarqué (v4).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Control {
+    Off,
+    Pressure,
+    Flow,
+}
+
+fn phase_controls(capture: &Value) -> Vec<Control> {
+    capture
+        .pointer("/profile/phases")
+        .and_then(Value::as_array)
+        .map(|phases| {
+            phases
+                .iter()
+                .map(
+                    |phase| match phase.pointer("/pump/control").and_then(Value::as_str) {
+                        Some("pressure") => Control::Pressure,
+                        Some("flow") => Control::Flow,
+                        _ => Control::Off,
+                    },
+                )
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// Consignes à tracer, à la façon d'un profil Decent : seule la grandeur que
+/// la phase régule a un objectif, l'autre vaut 0. Les limites (2,75 bar d'une
+/// pré-infusion en débit, 9 ml/s d'une infusion en pression) n'en sont pas :
+/// tracées, elles passent pour des objectifs. Dans une phase en pression, la
+/// consigne de la capture n'existe que quand la pression tient la pompe (et
+/// devient celle de la cascade au débit en tasse) : la dernière consigne de
+/// pression de la phase est gardée, à défaut la valeur du profil.
+fn v4_goals(capture: &Value, samples: &[Value]) -> (Vec<f64>, Vec<f64>) {
+    let controls = phase_controls(capture);
+    let profile_pressure = |index: usize| {
+        capture
+            .pointer(&format!("/profile/phases/{index}/pump/pressure_bar"))
+            .and_then(Value::as_f64)
+    };
+    let mut pressure_goal = Vec::with_capacity(samples.len());
+    let mut flow_goal = Vec::with_capacity(samples.len());
+    let mut held: Option<(usize, f64)> = None;
+    for s in samples {
+        let index = s
+            .get("phase_index")
+            .and_then(Value::as_u64)
+            .map(|i| i as usize);
+        let control = index
+            .and_then(|i| controls.get(i).copied())
+            .unwrap_or(Control::Off);
+        match (control, index) {
+            (Control::Pressure, Some(i)) => {
+                let regulation = s.get("regulation").and_then(Value::as_str);
+                let own = matches!(regulation, None | Some("pressure"));
+                if let Some(setpoint) = num(s, "pressure_setpoint_bar").filter(|_| own) {
+                    held = Some((i, setpoint));
+                }
+                let goal = match held {
+                    Some((phase, setpoint)) if phase == i => setpoint,
+                    _ => profile_pressure(i).unwrap_or(0.0),
+                };
+                pressure_goal.push(goal);
+                flow_goal.push(0.0);
+            }
+            (Control::Flow, Some(_)) => {
+                pressure_goal.push(0.0);
+                flow_goal.push(num(s, "flow_setpoint_ml_s").unwrap_or(0.0));
+            }
+            _ => {
+                pressure_goal.push(0.0);
+                flow_goal.push(0.0);
+            }
+        }
+    }
+    (pressure_goal, flow_goal)
+}
+
+/// Pompe arrêtée : le Digmesa garde sa dernière lecture tant qu'aucun délai
+/// sans impulsion ne l'a remise à zéro (≈ 3 s après l'arrêt), ce n'est pas un
+/// débit.
+fn pump_stopped(sample: &Value) -> bool {
+    num(sample, "pump_pct_reported")
+        .or_else(|| num(sample, "pump_pct_commanded"))
+        .is_some_and(|pct| pct <= 0.0)
+}
+
 fn num(sample: &Value, key: &str) -> Option<f64> {
     sample.get(key).and_then(Value::as_f64)
 }
@@ -128,9 +216,8 @@ pub fn convert(capture: &Value, recipe: &Recipe) -> Result<Value> {
     let n = samples.len();
     let mut elapsed = Vec::with_capacity(n);
     let mut pressure = Vec::with_capacity(n);
-    let mut pressure_goal = Vec::with_capacity(n);
+    let mut pressure_goal: Vec<f64> = Vec::with_capacity(n);
     let mut flow = Vec::with_capacity(n);
-    let mut flow_goal = Vec::with_capacity(n);
     let mut weight = Vec::with_capacity(n);
     let mut water = Vec::with_capacity(n);
     let mut mix = Vec::with_capacity(n);
@@ -139,6 +226,10 @@ pub fn convert(capture: &Value, recipe: &Recipe) -> Result<Value> {
     let mut state = Vec::with_capacity(n);
     let mut times = Vec::with_capacity(n);
     let mut last_segment = 1;
+    let mut flow_goal = Vec::new();
+    if matches!(version, Version::V4 { .. }) {
+        (pressure_goal, flow_goal) = v4_goals(capture, samples);
+    }
     for s in samples {
         let t = num(s, "t_ms").unwrap_or(t0);
         times.push(t);
@@ -149,9 +240,14 @@ pub fn convert(capture: &Value, recipe: &Recipe) -> Result<Value> {
         } else {
             0.0
         });
-        pressure_goal.push(num(s, "pressure_setpoint_bar").unwrap_or(0.0));
-        flow.push(num(s, "flow_ml_s").unwrap_or(0.0));
-        flow_goal.push(num(s, "flow_setpoint_ml_s").unwrap_or(0.0));
+        if version == Version::V3 {
+            pressure_goal.push(num(s, "pressure_setpoint_bar").unwrap_or(0.0));
+        }
+        flow.push(if pump_stopped(s) {
+            0.0
+        } else {
+            num(s, "flow_ml_s").unwrap_or(0.0)
+        });
         weight.push(if flags & SCALE_PRESENT != 0 {
             Some(num(s, "weight_g").unwrap_or(0.0) - weight0)
         } else {
@@ -386,15 +482,18 @@ mod tests {
             "profile": {
                 "format": 1, "name": "lungo", "dose_g": 14.5, "temperature_c": 92.5,
                 "phases": [
-                    { "name": "fill", "kind": "filling" },
-                    { "name": "soak", "kind": "preinfusion" },
-                    { "name": "pull", "kind": "brew" },
+                    { "name": "fill", "kind": "filling",
+                      "pump": { "control": "flow", "flow_ml_s": 4.5 } },
+                    { "name": "soak", "kind": "preinfusion",
+                      "pump": { "control": "flow", "pressure_bar": 2.75, "flow_ml_s": 2.8 } },
+                    { "name": "pull", "kind": "brew",
+                      "pump": { "control": "pressure", "pressure_bar": 9.0, "flow_ml_s": 2.0 } },
                 ],
             },
             "samples": [
                 phase(1000, "thermal_preheat", 5.0, 3.0, json!(null), json!(null)),
                 phase(2000, "filling", 5.0, 3.0, json!(0), json!(4.5)),
-                phase(3000, "preinfusion", 5.0, 5.0, json!(1), json!(null)),
+                phase(3000, "preinfusion", 5.0, 5.0, json!(1), json!(2.8)),
                 phase(4000, "infusion", 7.0, 8.0, json!(2), json!(null)),
                 phase(5000, "infusion", 11.0, 12.0, json!(2), json!(2.0)),
                 phase(6000, "cooldown", 14.0, 12.0, json!(null), json!(null)),
@@ -430,7 +529,10 @@ mod tests {
             shot["temperature"]["goal"],
             json!([92.5, 92.5, 92.5, 92.5, 92.5])
         );
-        assert_eq!(shot["flow"]["goal"], json!([4.5, 0.0, 0.0, 2.0, 0.0]));
+        // Seule la grandeur régulée a un objectif : la limite de 2 ml/s de
+        // la phase en pression n'est pas tracée.
+        assert_eq!(shot["flow"]["goal"], json!([4.5, 2.8, 0.0, 0.0, 0.0]));
+        assert_eq!(shot["pressure"]["goal"], json!([0.0, 0.0, 9.0, 9.0, 0.0]));
         assert_eq!(shot["profile"]["title"], json!("lungo"));
         assert_eq!(
             shot["app"]["data"]["settings"]["bean_weight"],
@@ -439,6 +541,37 @@ mod tests {
         // v3 : pas de consigne de débit
         let v3 = convert(&capture(None), &Recipe::default()).unwrap();
         assert!(v3["flow"].get("goal").is_none());
+    }
+
+    #[test]
+    fn v4_pressure_goal_holds_while_another_loop_has_the_pump() {
+        let mut capture = capture_v4();
+        // Pré-infusion tenue par la limite de pression : pas d'objectif de
+        // pression dans une phase en débit.
+        capture["samples"][2]["regulation"] = json!("pressure_limit");
+        capture["samples"][2]["pressure_setpoint_bar"] = json!(2.75);
+        // Infusion : la limite de débit, puis la cascade, prennent la main.
+        capture["samples"][3]["regulation"] = json!("pump_flow_limit");
+        capture["samples"][3]["pressure_setpoint_bar"] = json!(null);
+        capture["samples"][4]["regulation"] = json!("cup_flow");
+        capture["samples"][4]["pressure_setpoint_bar"] = json!(7.3);
+        let shot = convert(&capture, &Recipe::default()).unwrap();
+        // Sans consigne de pression vue dans la phase : celle du profil.
+        assert_eq!(shot["pressure"]["goal"], json!([0.0, 0.0, 9.0, 9.0, 0.0]));
+        // Une consigne vue dans la phase (rampe) est gardée ensuite.
+        capture["samples"][3]["regulation"] = json!("pressure");
+        capture["samples"][3]["pressure_setpoint_bar"] = json!(8.5);
+        let shot = convert(&capture, &Recipe::default()).unwrap();
+        assert_eq!(shot["pressure"]["goal"], json!([0.0, 0.0, 8.5, 8.5, 0.0]));
+    }
+
+    #[test]
+    fn flow_is_zero_once_the_pump_is_stopped() {
+        let mut capture = capture_v4();
+        capture["samples"][5]["pump_pct_reported"] = json!(0);
+        capture["samples"][4]["pump_pct_reported"] = json!(45);
+        let shot = convert(&capture, &Recipe::default()).unwrap();
+        assert_eq!(shot["flow"]["flow"], json!([1.5, 1.5, 1.5, 1.5, 0.0]));
     }
 
     #[test]

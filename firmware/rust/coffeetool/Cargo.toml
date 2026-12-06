@@ -6,6 +6,7 @@ description = "Outil Mac de coffeeflow : HTTP, USB série, WebSocket, enregistre
 
 [dependencies]
 anyhow = "1.0.104"
+brew = { version = "0.1.0", path = "../brew", features = ["serde"] }
 btleplug = "0.13.4"
 chrono = "0.4.45"
 clap = { version = "4.6.7", features = ["derive"] }

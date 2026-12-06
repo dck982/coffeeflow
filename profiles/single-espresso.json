@@ -1,0 +1,76 @@
+{
+  "format": 1,
+  "name": "single espresso",
+  "basket": "LM1 41 mm",
+  "dose_g": 7.5,
+  "temperature_c": 90.0,
+  "stop_lead_g": 0.5,
+  "phases": [
+    {
+      "name": "remplissage",
+      "kind": "filling",
+      "pump": {
+        "control": "flow",
+        "flow_ml_s": 4.5
+      },
+      "duration_s": 10.0,
+      "exits": [
+        {
+          "measure": "pressure",
+          "op": ">=",
+          "value": 0.8
+        }
+      ]
+    },
+    {
+      "name": "pré-infusion",
+      "kind": "preinfusion",
+      "pump": {
+        "control": "flow",
+        "pressure_bar": 2.75,
+        "flow_ml_s": 2.8
+      },
+      "duration_s": 6.0
+    },
+    {
+      "name": "montée",
+      "kind": "ramp",
+      "pump": {
+        "control": "flow",
+        "pressure_bar": 9.0,
+        "flow_ml_s": 9.0
+      },
+      "transition": {
+        "curve": "linear",
+        "over": "time",
+        "length": 2.5,
+        "from_measured": false
+      },
+      "duration_s": 15.0,
+      "exits": [
+        {
+          "measure": "pressure",
+          "op": ">=",
+          "value": 8.0
+        }
+      ]
+    },
+    {
+      "name": "infusion",
+      "kind": "brew",
+      "pump": {
+        "control": "pressure",
+        "pressure_bar": 9.0,
+        "flow_ml_s": 9.0
+      },
+      "duration_s": 60.0,
+      "exits": [
+        {
+          "measure": "weight",
+          "op": ">=",
+          "value": 20.0
+        }
+      ]
+    }
+  ]
+}

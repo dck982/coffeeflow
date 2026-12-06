@@ -43,6 +43,38 @@ pub enum ProfileAction {
     Rm { name: String },
     /// Rend un profil actif
     Use { name: String },
+    /// Convertit un profil Gaggimate et l'écrit dans `profiles/<nom>.json`
+    Import {
+        /// Fichier Gaggimate (JSON)
+        file: std::path::PathBuf,
+        /// Nom local, 20 caractères au plus (obligatoire si `label` est plus long)
+        #[arg(long)]
+        name: Option<String>,
+        /// Dose en grammes, remplace celle du fichier
+        #[arg(long)]
+        dose: Option<f64>,
+        #[arg(long)]
+        basket: Option<String>,
+        /// Anticipation d'arrêt en grammes (par défaut selon le ratio)
+        #[arg(long)]
+        stop_lead: Option<f64>,
+        /// Poids cible : ajoute « poids ≥ valeur » à la dernière phase si le
+        /// profil n'a aucune condition au poids
+        #[arg(long)]
+        weight: Option<f64>,
+        /// Écrase le fichier existant
+        #[arg(long)]
+        force: bool,
+    },
+    /// Valide un fichier de profil (notre format) sans rien envoyer
+    Check { file: std::path::PathBuf },
+}
+
+impl ProfileAction {
+    /// Commandes qui travaillent sur des fichiers, sans l'écran.
+    pub fn is_offline(&self) -> bool {
+        matches!(self, ProfileAction::Import { .. } | ProfileAction::Check { .. })
+    }
 }
 
 /// Liste lue dans `/config`, avec le nom du profil actif.
@@ -202,6 +234,9 @@ fn list(state: &State) -> String {
 
 /// Exécute la commande et renvoie ce qu'il faut afficher.
 pub fn run(action: &ProfileAction, client: &mut dyn JsonClient) -> Result<String> {
+    if action.is_offline() {
+        bail!("commande hors ligne : pas de client");
+    }
     let mut state = read_state(client).context("lecture des profils")?;
     match action {
         ProfileAction::List => Ok(list(&state)),
@@ -268,6 +303,9 @@ pub fn run(action: &ProfileAction, client: &mut dyn JsonClient) -> Result<String
             state.active = name.clone();
             write_state(client, &state)?;
             Ok(format!("profil actif : « {name} »\n"))
+        }
+        ProfileAction::Import { .. } | ProfileAction::Check { .. } => {
+            unreachable!("commandes hors ligne, traitées avant la lecture")
         }
     }
 }

@@ -14,6 +14,7 @@ mod flash;
 mod http;
 mod paths;
 mod profile;
+mod profile_file;
 mod purge;
 mod record;
 mod recorder;
@@ -638,6 +639,9 @@ fn run(cli: Cli) -> Result<bool> {
             let mut client = connection.client()?;
             settings::set_bool(setting, enabled, &mut client)?;
             println!("{}.{}={enabled} confirmé", setting.section, setting.key);
+        }
+        Command::Profile { action } if action.is_offline() => {
+            print!("{}", profile_file::run(&action)?);
         }
         Command::Profile { action } => {
             let mut client = connection.client()?;

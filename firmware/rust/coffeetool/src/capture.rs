@@ -8,6 +8,7 @@ use anyhow::{Context, Result, bail};
 use serde_json::{Map, Value, json};
 
 const SCHEMA_V3: &str = "coffeeflow.hf_capture.v3";
+const SCHEMA_V4: &str = "coffeeflow.hf_capture.v4";
 
 /// Bits de `flags` d'un échantillon (voir l'export de la capture).
 const PRESSURE_VALID: u64 = 0x01;
@@ -30,24 +31,50 @@ pub struct Recipe {
 }
 
 /// Version de capture acceptée. Une version de plus s'ajoute ici et dans
-/// `segment_of` / `sample_goals`.
+/// `segment_of`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Version {
     V3,
+    /// Nombre de phases du profil embarqué : les gouttes viennent après.
+    V4 { phases: u32 },
 }
 
 fn version_of(capture: &Value) -> Result<Version> {
     match capture.get("schema").and_then(Value::as_str) {
         Some(SCHEMA_V3) => Ok(Version::V3),
-        Some(other) => bail!("schéma `{other}` non pris en charge (seul {SCHEMA_V3} l'est)"),
+        Some(SCHEMA_V4) => {
+            let phases = capture
+                .pointer("/profile/phases")
+                .and_then(Value::as_array)
+                .map_or(0, Vec::len);
+            if phases == 0 {
+                bail!("capture {SCHEMA_V4} sans phases de profil (`profile.phases`)");
+            }
+            Ok(Version::V4 {
+                phases: phases as u32,
+            })
+        }
+        Some(other) => {
+            bail!("schéma `{other}` non pris en charge (seuls {SCHEMA_V3} et {SCHEMA_V4} le sont)")
+        }
         None => bail!("pas de champ `schema` : ce n'est pas une capture HF"),
     }
 }
 
 /// Numéro du segment à partir de 1, ou `None` hors infusion (pré-chauffe,
-/// purge) : l'échantillon est alors ignoré avant le remplissage.
+/// purge) : l'échantillon est alors ignoré avant la première phase.
 fn segment_of(version: Version, sample: &Value) -> Option<u32> {
     match version {
+        // Un segment par phase du profil, puis les gouttes.
+        Version::V4 { phases } => {
+            if let Some(index) = sample.get("phase_index").and_then(Value::as_u64) {
+                Some(index as u32 + 1)
+            } else if sample.get("mode").and_then(Value::as_str) == Some("cooldown") {
+                Some(phases + 1)
+            } else {
+                None
+            }
+        }
         Version::V3 => match sample.get("mode")?.as_str()? {
             "filling" => Some(1),
             "preinfusion" => Some(2),
@@ -80,8 +107,8 @@ pub fn convert(capture: &Value, recipe: &Recipe) -> Result<Value> {
     let first = samples
         .iter()
         .position(|s| segment_of(version, s) == Some(1))
-        .context("aucun échantillon de remplissage : pas d'infusion à convertir")?;
-    // Après le remplissage, tout reste : un retour à un mode hors infusion
+        .context("aucun échantillon de la première phase : pas d'infusion à convertir")?;
+    // Après la première phase, tout reste : un retour à un mode hors infusion
     // (purge en fin de capture) ne coupe pas la série, il garde le dernier segment.
     let samples = &samples[first..];
 
@@ -89,7 +116,10 @@ pub fn convert(capture: &Value, recipe: &Recipe) -> Result<Value> {
     let weight0 = num(&samples[0], "weight_g").unwrap_or(0.0);
     let volume0 = num(&samples[0], "volume_ml").unwrap_or(0.0);
     let brew_temperature = capture
-        .pointer("/profile/heating/brew_temperature_c")
+        .pointer(match version {
+            Version::V3 => "/profile/heating/brew_temperature_c",
+            Version::V4 { .. } => "/profile/temperature_c",
+        })
         .and_then(Value::as_f64)
         .unwrap_or(0.0);
 
@@ -98,6 +128,7 @@ pub fn convert(capture: &Value, recipe: &Recipe) -> Result<Value> {
     let mut pressure = Vec::with_capacity(n);
     let mut pressure_goal = Vec::with_capacity(n);
     let mut flow = Vec::with_capacity(n);
+    let mut flow_goal = Vec::with_capacity(n);
     let mut weight = Vec::with_capacity(n);
     let mut water = Vec::with_capacity(n);
     let mut mix = Vec::with_capacity(n);
@@ -118,6 +149,7 @@ pub fn convert(capture: &Value, recipe: &Recipe) -> Result<Value> {
         });
         pressure_goal.push(num(s, "pressure_setpoint_bar").unwrap_or(0.0));
         flow.push(num(s, "flow_ml_s").unwrap_or(0.0));
+        flow_goal.push(num(s, "flow_setpoint_ml_s").unwrap_or(0.0));
         weight.push(if flags & SCALE_PRESENT != 0 {
             Some(num(s, "weight_g").unwrap_or(0.0) - weight0)
         } else {
@@ -225,6 +257,16 @@ pub fn convert(capture: &Value, recipe: &Recipe) -> Result<Value> {
         profile.insert("coffeeflow".into(), full.clone());
     }
 
+    let mut flow_series = json!({
+        "flow": flow,
+        "by_weight": by_weight,
+        "by_weight_raw": by_weight,
+    });
+    // La consigne de débit n'existe qu'à partir de la v4.
+    if matches!(version, Version::V4 { .. }) {
+        flow_series["goal"] = json!(flow_goal);
+    }
+
     Ok(json!({
         "version": "2",
         "clock": timestamp,
@@ -233,11 +275,7 @@ pub fn convert(capture: &Value, recipe: &Recipe) -> Result<Value> {
         "elapsed": elapsed,
         "timers": { "start": 0.0, "end": duration },
         "pressure": { "pressure": pressure, "goal": pressure_goal },
-        "flow": {
-            "flow": flow,
-            "by_weight": by_weight,
-            "by_weight_raw": by_weight,
-        },
+        "flow": flow_series,
         "temperature": temperature,
         "totals": { "weight": weight_series, "water_dispensed": water },
         "resistance": { "resistance": resistance, "by_weight": resistance_by_weight },
@@ -329,6 +367,92 @@ mod tests {
                 sample(6000, "cooldown", 14.0, 12.0, scace),
             ],
         })
+    }
+
+    /// Capture v4 : pré-chauffe, trois phases (remplissage, pré-infusion,
+    /// brew), gouttes.
+    fn capture_v4() -> Value {
+        let phase = |t_ms, mode: &str, weight, volume, index: Value, flow_goal: Value| {
+            let mut s = sample(t_ms, mode, weight, volume, None);
+            s["phase_index"] = index;
+            s["flow_setpoint_ml_s"] = flow_goal;
+            s
+        };
+        json!({
+            "schema": SCHEMA_V4, "origin": "brew",
+            "started_at_us": 1_000_000, "started_at_unix_s": 1_000_000,
+            "profile": {
+                "format": 1, "name": "lungo", "dose_g": 14.5, "temperature_c": 92.5,
+                "phases": [
+                    { "name": "fill", "kind": "filling" },
+                    { "name": "soak", "kind": "preinfusion" },
+                    { "name": "pull", "kind": "brew" },
+                ],
+            },
+            "samples": [
+                phase(1000, "thermal_preheat", 5.0, 3.0, json!(null), json!(null)),
+                phase(2000, "filling", 5.0, 3.0, json!(0), json!(4.5)),
+                phase(3000, "preinfusion", 5.0, 5.0, json!(1), json!(null)),
+                phase(4000, "infusion", 7.0, 8.0, json!(2), json!(null)),
+                phase(5000, "infusion", 11.0, 12.0, json!(2), json!(2.0)),
+                phase(6000, "cooldown", 14.0, 12.0, json!(null), json!(null)),
+            ],
+        })
+    }
+
+    #[test]
+    fn v4_numbers_segments_by_phase_and_drips_after_the_last_phase() {
+        let shot = convert(&capture_v4(), &Recipe::default()).unwrap();
+        // pré-chauffe retirée, phases 1 à 3, gouttes = 4
+        assert_eq!(shot["elapsed"], json!([0.0, 1.0, 2.0, 3.0, 4.0]));
+        assert_eq!(shot["state_change"], json!([1, 2, 3, 3, 4]));
+        assert_eq!(shot["timestamp"], json!(1_000_002));
+    }
+
+    #[test]
+    fn v4_two_phases_of_the_same_kind_stay_two_segments() {
+        let mut capture = capture_v4();
+        capture["profile"]["phases"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!({ "name": "finish", "kind": "brew" }));
+        capture["samples"][4]["phase_index"] = json!(3);
+        let shot = convert(&capture, &Recipe::default()).unwrap();
+        assert_eq!(shot["state_change"], json!([1, 2, 3, 4, 5]));
+    }
+
+    #[test]
+    fn v4_goals_and_recipe_come_from_the_profile() {
+        let shot = convert(&capture_v4(), &Recipe::default()).unwrap();
+        assert_eq!(shot["temperature"]["goal"], json!([92.5, 92.5, 92.5, 92.5, 92.5]));
+        assert_eq!(shot["flow"]["goal"], json!([4.5, 0.0, 0.0, 2.0, 0.0]));
+        assert_eq!(shot["profile"]["title"], json!("lungo"));
+        assert_eq!(shot["app"]["data"]["settings"]["bean_weight"], json!("14.5"));
+        // v3 : pas de consigne de débit
+        let v3 = convert(&capture(None), &Recipe::default()).unwrap();
+        assert!(v3["flow"].get("goal").is_none());
+    }
+
+    #[test]
+    fn v4_series_have_the_length_of_elapsed() {
+        let shot = convert(&capture_v4(), &Recipe::default()).unwrap();
+        for path in ["/flow/goal", "/pressure/goal", "/state_change", "/totals/weight"] {
+            assert_eq!(shot.pointer(path).unwrap().as_array().unwrap().len(), 5, "{path}");
+        }
+    }
+
+    #[test]
+    fn v4_without_a_started_phase_or_profile_phases_is_refused() {
+        let mut capture = capture_v4();
+        for s in capture["samples"].as_array_mut().unwrap() {
+            s["phase_index"] = json!(null);
+        }
+        let error = convert(&capture, &Recipe::default()).unwrap_err().to_string();
+        assert!(error.contains("première phase"), "{error}");
+        let mut capture = capture_v4();
+        capture["profile"] = json!(null);
+        let error = convert(&capture, &Recipe::default()).unwrap_err().to_string();
+        assert!(error.contains("profile.phases"), "{error}");
     }
 
     #[test]

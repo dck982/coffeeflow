@@ -263,7 +263,11 @@ fn segments_follow_the_kind_of_the_phases() {
     assert!(near(s.duration_s(ShotSegment::Filling), 5.0, 0.11));
     assert!(near(s.duration_s(ShotSegment::Preinfusion), 7.0, 0.11));
     assert!(near(s.duration_s(ShotSegment::Ramp), 3.0, 0.11));
-    assert!(near(s.segment_start_s[ShotSegment::Infusion as usize], 15.0, 0.01));
+    assert!(near(
+        s.segment_start_s[ShotSegment::Infusion as usize],
+        15.0,
+        0.01
+    ));
     // Le temps d'infusion court du début de la phase `brew`, pas de la montée.
     assert!(near(s.infusion_s, 15.0, 0.01));
 }

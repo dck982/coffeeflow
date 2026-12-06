@@ -743,7 +743,10 @@ fn the_shot_summary_of_the_default_profile_matches_the_pressure_definition() {
         .filter(|x| infusing(x.mode))
         .map(|x| x.pressure_bar)
         .sum::<f32>()
-        / samples[first..=last].iter().filter(|x| infusing(x.mode)).count() as f32;
+        / samples[first..=last]
+            .iter()
+            .filter(|x| infusing(x.mode))
+            .count() as f32;
     let rate = (samples[last].weight_g - samples[first].weight_g) / (t_of(last) - t_of(first));
     assert!(s.resistance_bar_s_g.is_finite() && s.plateau_pressure_bar.is_finite());
     assert!(

@@ -592,7 +592,10 @@ fn a_stopped_pump_phase_pauses_the_heating_advance() {
     rig.advance(1500);
     let s = rig.snapshot();
     assert_eq!(s.cycle_state, CycleState::Filling);
-    assert_eq!((s.phase_index, s.phase_name.as_str()), (Some(0), "stabilize"));
+    assert_eq!(
+        (s.phase_index, s.phase_name.as_str()),
+        (Some(0), "stabilize")
+    );
     assert_eq!(s.pump_pct, 0);
     // L'eau est immobile : ni plafond de remplissage ni repli à 45 %.
     assert!(s.heating_power_pct < 10.0, "{}", s.heating_power_pct);

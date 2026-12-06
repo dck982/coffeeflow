@@ -7,8 +7,10 @@ infusion et ses attendus sont dans le journal.
 
 ## Déroulé d'une infusion
 
-1. **David tire l'infusion** avec les réglages et la mouture décidés à
-   l'entrée précédente du journal (« Prochaine infusion »).
+1. **David tire l'infusion** avec le profil, les réglages et la mouture
+   décidés à l'entrée précédente du journal (« Prochaine infusion »), sur la
+   machine avec une balance : sans balance, l'écran refuse l'infusion
+   (« balance absente »).
 2. **David rapporte** ce que la capture ne contient pas : poids des grains
    à l'entrée et de la dose sortie du moulin, café et date de torréfaction
    s'ils changent, cran s'il change (sans mention, il est inchangé),
@@ -29,6 +31,27 @@ infusion et ses attendus sont dans le journal.
 7. **Commiter le journal** en nommant le fichier (`git add
    docs/journal-infusions.md`), jamais `commit -a` : d'autres sessions
    modifient le même arbre.
+
+## Profil de la machine
+
+La recette est un fichier de `profiles/`, versionné avec git ; la machine en
+porte un seul. La ligne « Attendu » du journal cite le fichier et son commit
+(par exemple `profiles/single-espresso.json` @ `<commit>`), pour qu'une
+entrée se rapporte à une recette précise.
+
+- **Charger** : `coffeetool profile load profiles/<nom>.json` valide le
+  fichier, l'envoie, relit le profil de la machine et compare ; le chargement
+  est refusé pendant un cycle.
+- **Vérifier** : `coffeetool profile diff profiles/<nom>.json` dit si la
+  machine porte bien ce fichier, et sinon les champs qui diffèrent. À lancer
+  avant l'infusion. Le poids cible et l'anticipation d'arrêt réglés à
+  l'écran changent le profil de la machine, pas le fichier : `diff` les
+  montre, `coffeetool profile export` les ramène dans le dépôt, à commiter
+  avec l'entrée.
+- **Capture** : l'en-tête de la capture HF embarque le profil complet
+  (`hf_capture.v4`) ; c'est lui qui fait foi de ce que la machine portait.
+
+Les commandes se lancent comme `download-hf` ci-dessous, avec `op run`.
 
 ## Télécharger et analyser une capture
 

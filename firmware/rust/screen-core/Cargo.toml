@@ -9,6 +9,8 @@ default = []
 
 [dependencies]
 protocol = { path = "../protocol" }
+# Profil d'infusion et moteur de phases ; serde pour `/profile`.
+brew = { path = "../brew", features = ["serde"] }
 # Fonctions flottantes absentes de `core` (log, round, floor...), en no_std.
 libm = "0.2"
 

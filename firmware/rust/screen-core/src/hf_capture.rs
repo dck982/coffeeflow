@@ -7,9 +7,9 @@
 
 use alloc::format;
 use alloc::string::{String, ToString};
+use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use crate::config::Profile;
 use crate::config_json::encode_profile;
 use crate::guided::Session;
 use crate::json::format_g;
@@ -172,7 +172,7 @@ impl Default for Sample {
             pump_rpm: 0,
             pump_displaced_ml: 0.0,
             pressure_setpoint_bar: 0.0,
-            regulation: Regulation::None,
+            regulation: Regulation::Off,
             cup_flow_centi_g_s: CUP_FLOW_ABSENT,
             mode: SampleMode::Purge,
             flags: 0,
@@ -214,7 +214,7 @@ pub struct Capture {
     pub actuator_seen_on: bool,
     pub cooldown: bool,
     /// Profil actif au départ d'une infusion ; `None` pour les autres origines.
-    pub profile: Option<Profile>,
+    pub profile: Option<Arc<brew::Profile>>,
     /// SHT40 du boîtier de l'écran au départ ; `None` sans lecture fraîche.
     pub enclosure: Option<Enclosure>,
 }
@@ -307,7 +307,7 @@ impl View {
 
 /// Ce que l'en-tête ajoute à l'état de la capture : les versions des
 /// firmwares, le boîtier de l'écran au départ et le profil de l'infusion.
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct Context {
     /// Version de l'écran (majeure, mineure, correctif).
     pub screen_version: (u8, u8, u8),
@@ -316,7 +316,7 @@ pub struct Context {
     /// Boîtier de l'écran au départ, `None` sans lecture fraîche.
     pub enclosure: Option<Enclosure>,
     /// Profil copié au départ d'une infusion.
-    pub profile: Option<Profile>,
+    pub profile: Option<Arc<brew::Profile>>,
 }
 
 fn version_text((major, minor, patch): (u8, u8, u8)) -> String {
@@ -354,7 +354,7 @@ pub fn export_header(
     );
     let profile = match (info.origin, &context.profile) {
         (Origin::Brew, Some(profile)) => {
-            format!("\"profile\":{},", encode_profile(profile).to_json_string())
+            format!("\"profile\":{},", encode_profile(profile))
         }
         _ => String::new(),
     };

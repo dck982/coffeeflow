@@ -30,7 +30,7 @@ fn config_changes_during_ota_do_not_wait_for_the_flash_owner() {
     let clock = rig.clock();
     let original = rig.core.config().clone();
     let mut changed = original.clone();
-    changed.target_time_s = original.target_time_s + 1;
+    changed.purge_max_s = original.purge_max_s + 5;
     assert_ne!(
         rig.core.begin_flash(clock, FlashTarget::Screen, 1000),
         screen_core::core::FlashStart::Refused
@@ -745,6 +745,7 @@ fn start(rig: &mut Rig, source: ActionSource) -> ActionStatus {
 fn prepared_rig() -> Rig {
     let mut rig = Rig::new();
     rig.ready();
+    rig.attach_scale(0.0);
     let clock = rig.clock();
     let result = rig.core.put_config(clock, &Rig::ready_config());
     assert_eq!(result.status, ConfigStatus::Ok);
@@ -783,10 +784,16 @@ fn start_brew_preconditions() {
     let mut cold = Rig::new();
     cold.boiler_user_c = 80.0;
     cold.ready();
+    cold.attach_scale(0.0);
     assert_eq!(
         start(&mut cold, ActionSource::Ui),
         ActionStatus::Unavailable
     );
+
+    // Pas de balance.
+    let mut bare = Rig::new();
+    bare.ready();
+    assert_eq!(start(&mut bare, ActionSource::Ui), ActionStatus::NoScale);
 
     // Verrou actif.
     let mut locked = prepared_rig();
@@ -819,7 +826,7 @@ fn start_brew_preconditions() {
 }
 
 #[test]
-fn full_brew_cycle_by_time_and_last_shot() {
+fn full_brew_cycle_by_weight_and_last_shot() {
     let mut rig = prepared_rig();
     rig.wall_unix_s = Some(1_790_000_000);
     rig.advance(100);
@@ -839,11 +846,12 @@ fn full_brew_cycle_by_time_and_last_shot() {
         .collect();
     assert!(sets.len() >= 10, "{}", sets.len());
     assert!(sets.iter().all(|s| s.ttl_ms == 500));
-    assert!(sets.iter().any(|s| s.pump_pct == 100));
-    assert_eq!(rig.snapshot().cycle_state, CycleState::Brew);
+    assert!(sets.iter().any(|s| s.pump_pct > 0));
+    assert_eq!(rig.snapshot().cycle_state, CycleState::Filling);
 
-    // Stop automatique à 5 s (sans balance).
-    rig.advance(5000);
+    // Arrêt automatique : la tasse atteint le poids cible.
+    rig.scale_weight_g = Some(25.0);
+    rig.advance(1000);
     let s = rig.snapshot();
     assert_eq!(s.cycle_state, CycleState::Finished);
     assert_eq!(rig.pump_pct, 0);
@@ -854,7 +862,7 @@ fn full_brew_cycle_by_time_and_last_shot() {
     assert!(s.last_shot_available);
     assert_eq!(s.last_shot_unix_s, 1_790_000_000);
     assert!(
-        (4900..=5200).contains(&s.last_shot_duration_ms),
+        (1400..=1800).contains(&s.last_shot_duration_ms),
         "{}",
         s.last_shot_duration_ms
     );
@@ -1214,10 +1222,6 @@ fn weight_goal_with_a_scale() {
     let clock = rig.clock();
     rig.core.update_scale_connection(clock, true);
     rig.core.update_scale_weight(clock, 100.0);
-    let mut c = rig.core.config().clone();
-    c.target_weight_g = 20.0;
-    c.target_time_s = 60;
-    assert_eq!(rig.core.put_config(clock, &c).status, ConfigStatus::Ok);
     assert_eq!(start(&mut rig, ActionSource::Ui), ActionStatus::Ok);
     assert!(rig.snapshot().cycle_weight_goal);
     rig.advance(2000);
@@ -1242,7 +1246,12 @@ fn hf_capture_records_the_cycle_then_completes() {
     assert_eq!((info.status, info.origin), (Status::Active, Origin::Brew));
     // Pas d'échantillon exportable tant que la capture est active.
     assert!(rig.core.hf_capture_sample(0).is_none());
-    rig.advance(6500);
+    rig.advance(2000);
+    // Le remplissage finit à 0,8 bar : la pré-infusion suit.
+    rig.pressure_bar = 2.0;
+    rig.advance(3000);
+    rig.scale_weight_g = Some(25.0);
+    rig.advance(1500);
     assert_eq!(rig.core.hf_capture_info().status, Status::Active); // récupération de 10 s
     rig.advance(11_000);
     let info = rig.core.hf_capture_info();
@@ -1262,14 +1271,14 @@ fn hf_capture_records_the_cycle_then_completes() {
     }
     use hf_capture::SampleMode::*;
     assert_eq!(samples[0].mode, Filling);
-    assert!(samples.iter().any(|s| s.mode == Infusion));
+    assert!(samples.iter().any(|s| s.mode == Preinfusion));
     assert_eq!(samples.last().unwrap().mode, Cooldown);
     assert!(
         samples
             .iter()
             .all(|s| s.flags & hf_capture::flags::PRESSURE_VALID != 0)
     );
-    assert!(samples.iter().any(|s| s.pump_pct_commanded == 100));
+    assert!(samples.iter().any(|s| s.pump_pct_commanded > 0));
     // Document d'export : en-tête et pied.
     let context = rig.core.hf_capture_context();
     let doc = hf_capture::export(&info, samples, hf_capture::View::Both, None, &context);
@@ -1463,6 +1472,7 @@ fn cycle_switches_telemetry_profile_and_ble_publish_rate() {
     assert!(requests.contains(&(MessageType::StatusFlow as u8, 100)));
     assert!(requests.contains(&(MessageType::StatusPump as u8, 100)));
     assert!(requests.contains(&(MessageType::StatusActuators as u8, 200)));
+    rig.scale_weight_g = Some(25.0);
     rig.advance(27_000);
     let outputs = rig.take_outputs();
     assert!(outputs.contains(&Output::Ble(BleCommand::SetActive(false))));

@@ -339,26 +339,6 @@ mod smoothing {
     }
 
     #[test]
-    fn the_drop_weight_averages_the_last_ten_conversions() {
-        let mut c = cell();
-        let mut seq = 0;
-        assert_eq!(c.drop_weight_g(), None);
-        feed(&mut c, &mut seq, 100);
-        assert!((c.drop_weight_g().unwrap() - 0.1).abs() < 1e-6);
-        // ±0,1 g en alternance : la moyenne reste au milieu.
-        for k in 0..DROP_WINDOW {
-            feed(&mut c, &mut seq, if k % 2 == 0 { 100 } else { -100 });
-        }
-        assert!(c.drop_weight_g().unwrap().abs() < 1e-6);
-        assert!((c.weight_g() + 0.1).abs() < 1e-6);
-        // La plus ancienne sort de la fenêtre.
-        for _ in 0..DROP_WINDOW {
-            feed(&mut c, &mut seq, 300);
-        }
-        assert!((c.drop_weight_g().unwrap() - 0.3).abs() < 1e-6);
-    }
-
-    #[test]
     fn the_weight_averages_the_last_four_conversions() {
         use screen_core::scale_cell::WEIGHT_WINDOW;
         let mut c = cell();
@@ -371,16 +351,13 @@ mod smoothing {
             feed(&mut c, &mut seq, raw);
         }
         assert_eq!(WEIGHT_WINDOW, 4);
-        // 300, 500, 100, 300 : 0,3 g ; la fenêtre de goutte garde les sept.
+        // 300, 500, 100, 300 : 0,3 g.
         assert!((c.smoothed_weight_g() - 0.3).abs() < 1e-6);
-        assert!((c.drop_weight_g().unwrap() - 2600.0 / 7.0 / 1000.0).abs() < 1e-6);
-        // Au-delà d'un tour de la fenêtre de goutte, les quatre dernières.
+        // Au-delà d'un tour du tampon, les quatre dernières.
         for raw in [0, 0, 0, 0, 0, 200, 200, 600, 600] {
             feed(&mut c, &mut seq, raw);
         }
         assert!((c.smoothed_weight_g() - 0.4).abs() < 1e-6);
-        // 300, cinq 0, 200, 200, 600, 600 : 1,9 g sur dix.
-        assert!((c.drop_weight_g().unwrap() - 0.19).abs() < 1e-6);
     }
 
     #[test]
@@ -392,12 +369,14 @@ mod smoothing {
         }
         seq += 1;
         c.on_sample(0, seq, false, false);
-        assert_eq!(c.drop_weight_g(), None);
         feed(&mut c, &mut seq, 200);
-        assert!((c.drop_weight_g().unwrap() - 0.2).abs() < 1e-6);
+        assert!((c.smoothed_weight_g() - 0.2).abs() < 1e-6);
+        feed(&mut c, &mut seq, 400);
+        assert!((c.smoothed_weight_g() - 0.3).abs() < 1e-6);
         seq += 1;
         c.on_sample(i32::MAX >> 8, seq, true, true);
-        assert_eq!(c.drop_weight_g(), None);
+        feed(&mut c, &mut seq, 600);
+        assert!((c.smoothed_weight_g() - 0.6).abs() < 1e-6);
     }
 
     #[test]
@@ -405,12 +384,12 @@ mod smoothing {
         let mut c = cell();
         c.on_sample(100, 7, true, false);
         c.on_sample(900, 7, true, false);
-        assert!((c.drop_weight_g().unwrap() - 0.1).abs() < 1e-6);
+        assert!((c.smoothed_weight_g() - 0.1).abs() < 1e-6);
         assert_eq!(c.take_interval().unwrap().conversions, 1);
     }
 
     #[test]
-    fn the_drop_weight_follows_the_tare() {
+    fn the_smoothed_weight_follows_the_tare() {
         let mut c = cell();
         let mut seq = 0;
         for _ in 0..DROP_WINDOW {
@@ -420,7 +399,7 @@ mod smoothing {
         for _ in 0..screen_core::scale_cell::TARE_SAMPLES {
             feed(&mut c, &mut seq, 2000);
         }
-        assert!(c.drop_weight_g().unwrap().abs() < 1e-6);
+        assert!(c.smoothed_weight_g().abs() < 1e-6);
     }
 
     #[test]

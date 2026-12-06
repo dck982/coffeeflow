@@ -2,12 +2,12 @@
 //! sont la référence du schéma (le C++ archivé n'a ni l'objet `pump` ni les
 //! clés `dimmer_*` retirées, la parité cJSON ne porte plus que sur les
 //! nombres et sur `/config`, `vectors/cjson_vectors.txt` régénéré par
-//! `vectors/gen_cjson_vectors.sh`), et `/config` du schéma 14 comparé au
+//! `vectors/gen_cjson_vectors.sh`), et `/config` du schéma 15 comparé au
 //! document écrit à la main.
 
 #![allow(clippy::field_reassign_with_default)]
 
-use screen_core::config::{Config, PreinfusionMode};
+use screen_core::config::Config;
 use screen_core::config_json::encode_config;
 use screen_core::core::Clock;
 use screen_core::http::{PlatformInfo, RunningPartition, TELEMETRY_KEYS, encode_telemetry};
@@ -51,72 +51,33 @@ fn numbers_are_printed_like_cjson() {
 }
 
 #[test]
-fn config_default_matches_the_schema_14_document() {
+fn config_default_matches_the_schema_15_document() {
     let mut config = Config::default();
     config.revision = 1;
-    let brew = r#"{"target_weight_g":36.0,"stop_lead_g":1.0,"target_flow_g_s":0.0,"target_time_s":28,"target_pressure_bar":9.0,"pump_pct":100}"#;
-    let filling = r#"{"time_s":10,"pressure_bar":1.0,"pump_pct":100}"#;
-    let preinfusion = r#"{"time":true,"weight":false,"time_s":4,"pump_pct":35}"#;
-    let expected = format!(
-        concat!(
-            r#"{{"version":14,"active_profile":"single espresso","brew":{brew},"#,
-            r#""heating":{{"enabled":true,"brew_temperature_c":90.0,"brew_preheat_time_s":2.5}},"#,
-            r#""filling":{filling},"preinfusion":{preinfusion},"#,
-            r#""purge":{{"pump_pct":100,"max_s":20}},"ui":{{"standby_after_s":1800}},"#,
-            r#""scace":{{"enabled":false}},"profiles":[{{"name":"single espresso","dose_g":8.0,"#,
-            r#""basket":"LM1 41 mm","brew":{brew},"#,
-            r#""heating":{{"brew_temperature_c":90.0,"brew_preheat_time_s":2.5}},"#,
-            r#""filling":{filling},"preinfusion":{preinfusion}}}]}}"#
-        ),
-        brew = brew,
-        filling = filling,
-        preinfusion = preinfusion,
+    let expected = concat!(
+        r#"{"version":15,"heating":{"enabled":true,"brew_preheat_time_s":2.5},"#,
+        r#""brew":{"pump_max_pct":60},"#,
+        r#""purge":{"pump_pct":100,"max_s":20},"ui":{"standby_after_s":1800},"#,
+        r#""scace":{"enabled":false}}"#
     );
     assert_eq!(encode_config(&config).to_json_string(), expected);
 }
 
 #[test]
-fn config_custom_matches_the_schema_14_document() {
+fn config_custom_matches_the_schema_15_document() {
     let mut c = Config::default();
-    c.target_weight_g = 36.5;
-    c.target_time_s = 30;
-    c.target_pressure_bar = 9.1;
-    c.brew_temperature_c = 92.5;
     c.heating_enabled = false;
     c.brew_preheat_time_s = 7.5;
-    c.filling_time_s = 12;
-    c.filling_pressure_bar = 0.3;
-    c.filling_pump_pct = 75;
-    c.preinfusion_mode = PreinfusionMode::TIME | PreinfusionMode::WEIGHT;
-    c.preinfusion_time_s = 6;
-    c.preinfusion_pump_pct = 40;
-    c.stop_lead_g = 2.5;
-    c.target_flow_g_s = 1.3;
-    c.brew_pump_pct = 85;
+    c.brew_pump_max_pct = 85;
     c.purge_pump_pct = 60;
     c.purge_max_s = 30;
     c.standby_after_s = 900;
     c.scace_enabled = true;
-    let flat = c.clone();
-    c.profiles_mut()[0].take_settings(&flat);
-    let brew = r#"{"target_weight_g":36.5,"stop_lead_g":2.5,"target_flow_g_s":1.3,"target_time_s":30,"target_pressure_bar":9.1,"pump_pct":85}"#;
-    let filling = r#"{"time_s":12,"pressure_bar":0.3,"pump_pct":75}"#;
-    let preinfusion = r#"{"time":true,"weight":true,"time_s":6,"pump_pct":40}"#;
-    let heating = r#"{"brew_temperature_c":92.5,"brew_preheat_time_s":7.5}"#;
-    let expected = format!(
-        concat!(
-            r#"{{"version":14,"active_profile":"single espresso","brew":{brew},"#,
-            r#""heating":{{"enabled":false,"brew_temperature_c":92.5,"brew_preheat_time_s":7.5}},"#,
-            r#""filling":{filling},"preinfusion":{preinfusion},"#,
-            r#""purge":{{"pump_pct":60,"max_s":30}},"ui":{{"standby_after_s":900}},"#,
-            r#""scace":{{"enabled":true}},"profiles":[{{"name":"single espresso","dose_g":8.0,"#,
-            r#""basket":"LM1 41 mm","brew":{brew},"heating":{heating},"#,
-            r#""filling":{filling},"preinfusion":{preinfusion}}}]}}"#
-        ),
-        brew = brew,
-        filling = filling,
-        preinfusion = preinfusion,
-        heating = heating
+    let expected = concat!(
+        r#"{"version":15,"heating":{"enabled":false,"brew_preheat_time_s":7.5},"#,
+        r#""brew":{"pump_max_pct":85},"#,
+        r#""purge":{"pump_pct":60,"max_s":30},"ui":{"standby_after_s":900},"#,
+        r#""scace":{"enabled":true}}"#
     );
     assert_eq!(encode_config(&c).to_json_string(), expected);
 }

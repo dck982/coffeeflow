@@ -13,14 +13,16 @@ use alloc::string::{String, ToString};
 
 use crate::config::ConfigStatus;
 use crate::config::ConfigStore;
-use crate::config_json::{apply_json_patch, encode_config};
+use crate::config_json::{
+    apply_json_patch, encode_config, encode_profile, parse_profile, profile_error_path,
+};
 use crate::core::{Action, ActionCommand, ActionSource, ActionStatus, Clock, Core, FlashStart};
 use crate::hf_capture::{self, Status as CaptureStatus, View};
 use crate::json::{self, Json};
 use crate::snapshot::{FlashTarget, Freshness, Snapshot};
 
-/// Taille maximale d'un corps de requête JSON. Le `GET /config` de quatre
-/// profils pèse un peu plus de 2 ko : son re-`POST` doit passer.
+/// Taille maximale d'un corps de requête JSON. Un profil de dix phases à
+/// quatre conditions, en JSON compact, tient dans cette limite.
 pub const MAX_BODY: usize = 4096;
 
 /// Réponse HTTP : ligne d'état (`"409 Conflict"`) et corps JSON. L'en-tête
@@ -393,11 +395,11 @@ pub fn encode_telemetry(
 
     let mut heating = Json::object();
     heating.push_bool("enabled", config.heating_enabled);
-    heating.push_number("target_c", num(config.brew_temperature_c));
+    heating.push_number("target_c", num(config.brew_temperature_c()));
     heating.push_number(
         "target_sensor_c",
         num(crate::calibration::boiler_sensor_temperature_c(
-            config.brew_temperature_c,
+            config.brew_temperature_c(),
         )),
     );
     heating.push_bool("ready", snapshot.brew_temperature_ready);
@@ -588,6 +590,63 @@ pub fn handle_post_config<S: ConfigStore>(
                 "invalid_value"
             };
             reject_config(core, error, result.field)
+        }
+    }
+}
+
+// --- /profile ---------------------------------------------------------------------------------
+
+fn profile_response<S: ConfigStore>(core: &Core<S>) -> HttpResponse {
+    HttpResponse::new("200 OK", encode_profile(&core.config().profile))
+}
+
+/// `GET /profile` : le profil de la machine, en JSON compact.
+pub fn handle_get_profile<S: ConfigStore>(core: &Core<S>) -> HttpResponse {
+    profile_response(core)
+}
+
+fn reject_profile<S: ConfigStore>(
+    core: &mut Core<S>,
+    field: &str,
+    detail: &str,
+) -> HttpResponse {
+    core.note_config_rejected(Some("profile"));
+    let mut object = Json::object();
+    object.push_str("error", "invalid_value");
+    object.push_str("field", field);
+    object.push_str("detail", detail);
+    HttpResponse::json("400 Bad Request", &object)
+}
+
+/// `PUT /profile` : remplace le profil, tout ou rien. `409 busy` pendant un
+/// cycle ; `400 invalid_value` avec le champ fautif si le profil n'est pas
+/// lisible ou pas valide ; un corps de plus de [`MAX_BODY`] est refusé comme
+/// du JSON invalide.
+pub fn handle_put_profile<S: ConfigStore>(
+    core: &mut Core<S>,
+    clock: Clock,
+    body: &[u8],
+) -> HttpResponse {
+    if read_body(body).is_none() {
+        return invalid_json();
+    }
+    let profile = match parse_profile(body) {
+        Ok(profile) => profile,
+        Err(detail) => return reject_profile(core, "profile", &detail),
+    };
+    if let Err(error) = profile.validate() {
+        return reject_profile(core, &profile_error_path(&error), &error.to_string());
+    }
+    let result = core.put_profile(clock, &profile);
+    match result.status {
+        ConfigStatus::Ok => profile_response(core),
+        ConfigStatus::Busy => error_response("409 Conflict", "busy", result.field),
+        ConfigStatus::StorageError => {
+            error_response("500 Internal Server Error", "storage", result.field)
+        }
+        _ => {
+            core.note_config_rejected(Some("profile"));
+            error_response("400 Bad Request", "invalid_value", result.field)
         }
     }
 }

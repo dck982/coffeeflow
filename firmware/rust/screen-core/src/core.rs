@@ -53,6 +53,7 @@ use protocol::{
 use crate::calibration;
 use crate::can_link::{self, Inbound, OtaConfirmState, Presence};
 use crate::config::{
+    self,
     BREW_TEMPERATURE_TOLERANCE_C, Config, ConfigManager, ConfigResult, ConfigStatus, ConfigStore,
     LoadReport,
 };
@@ -155,8 +156,14 @@ pub enum TelemetryProfile {
     Suspended,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Action {
+    /// Poids cible du profil, en grammes (10 à 100 par 0,5) : remplace chaque
+    /// condition égale à l'ancien poids cible. Réservée à l'UI.
+    SetTargetWeight(f32),
+    /// Anticipation d'arrêt du profil, en grammes (0 à 20 par 0,5). Réservée
+    /// à l'UI.
+    SetStopLead(f32),
     SetActuators,
     SetBrewActuators,
     SetHeating,
@@ -195,6 +202,8 @@ pub enum ActionStatus {
     CycleActive,
     NoCycle,
     InvalidValue,
+    /// Pas de balance : une infusion ne démarre pas.
+    NoScale,
 }
 
 impl ActionStatus {
@@ -209,6 +218,7 @@ impl ActionStatus {
             Self::CycleActive => "cycle_active",
             Self::NoCycle => "no_cycle",
             Self::InvalidValue => "invalid_value",
+            Self::NoScale => "no_scale",
         }
     }
 }
@@ -225,7 +235,7 @@ pub struct HeatingCommand {
     pub duration_ms: u16,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ActionCommand {
     pub action: Action,
     pub brew: BrewActuatorsCommand,
@@ -359,8 +369,6 @@ pub enum Input {
         source: ActionSource,
     },
     PutConfig(Config),
-    /// Rend actif le profil d'indice donné (voir [`Core::select_profile`]).
-    SelectProfile(u8),
     ResetConfig,
     ForgetNetwork,
     Event(EventKind),
@@ -479,25 +487,43 @@ fn freshness(received_us: i64, period_ms: u16, now: i64) -> Freshness {
     }
 }
 
-fn cycle_state(state: machine::State) -> CycleState {
-    match state {
+fn cycle_state(machine: &Machine) -> CycleState {
+    match machine.state() {
         machine::State::Idle => CycleState::Idle,
         machine::State::ThermalPreheat => CycleState::ThermalPreheat,
-        machine::State::Filling => CycleState::Filling,
-        machine::State::Preinfusion => CycleState::Preinfusion,
-        machine::State::Brew => CycleState::Brew,
+        machine::State::Phases => match machine.kind() {
+            Some(brew::Kind::Filling) => CycleState::Filling,
+            Some(brew::Kind::Preinfusion) => CycleState::Preinfusion,
+            _ => CycleState::Brew,
+        },
         machine::State::Finished => CycleState::Finished,
         machine::State::Purge => CycleState::Purge,
     }
 }
 
-fn sample_mode(state: machine::State) -> SampleMode {
-    match state {
+fn sample_mode(machine: &Machine) -> SampleMode {
+    match machine.state() {
         machine::State::ThermalPreheat => SampleMode::ThermalPreheat,
-        machine::State::Filling => SampleMode::Filling,
-        machine::State::Preinfusion => SampleMode::Preinfusion,
-        machine::State::Brew => SampleMode::Infusion,
+        machine::State::Phases => match machine.kind() {
+            Some(brew::Kind::Filling) => SampleMode::Filling,
+            Some(brew::Kind::Preinfusion) => SampleMode::Preinfusion,
+            _ => SampleMode::Infusion,
+        },
         _ => SampleMode::Purge,
+    }
+}
+
+/// Pression de l'infusion pour le résumé du tir : consigne (ou limite) de la
+/// première phase `brew`, à défaut de la dernière phase.
+fn infusion_pressure_bar(profile: &brew::Profile) -> f32 {
+    let phase = profile
+        .phases
+        .iter()
+        .find(|p| p.kind == brew::Kind::Brew)
+        .or(profile.phases.last());
+    match phase.and_then(|p| p.pump.pressure_bar.as_ref()) {
+        Some(brew::Level::Value(bar)) => *bar,
+        _ => brew::OPV_LIMIT_BAR,
     }
 }
 
@@ -524,54 +550,38 @@ fn shot_sample(sample: &hf_capture::Sample) -> ShotSample {
 }
 
 /// Identifiant numérique d'un champ de configuration dans l'`arg16` du LOG
-/// `CONFIG_REJECTED`.
+/// `CONFIG_REJECTED`. Un identifiant retiré reste réservé : il n'est jamais
+/// réutilisé.
 fn config_field_arg(field: Option<&str>) -> u16 {
     const FIELDS: &[(&str, u16)] = &[
         ("version", 1),
-        ("brew.target_weight_g", 2),
-        ("brew.target_time_s", 3),
-        ("brew.pump_pct", 4),
-        ("preinfusion.mode", 5),
-        ("preinfusion.time_s", 6),
-        ("preinfusion.pump_pct", 8),
-        // 9 à 12 : anciens réglages `rampdown.*`, retirés.
+        // 2 à 12 : anciens réglages d'infusion (`brew.target_weight_g`,
+        // `brew.target_time_s`, `brew.pump_pct`, `preinfusion.*`,
+        // `rampdown.*`), retirés ou passés au profil.
         ("purge.pump_pct", 13),
         ("purge.max_s", 14),
         // 15 : ancien réglage `ui.dim_after_s`, retiré.
         ("ui.standby_after_s", 16),
-        ("profiles", 17),
+        // 17 : ancienne liste `profiles`, retirée.
         ("brew", 18),
-        ("preinfusion", 19),
-        // 20 : ancienne section `rampdown`, retirée.
+        // 19, 20 : anciennes sections `preinfusion` et `rampdown`, retirées.
         ("purge", 21),
         ("ui", 22),
-        ("filling.time_s", 23),
-        ("filling.pressure_bar", 24),
-        ("filling.pump_pct", 25),
-        ("filling", 26),
-        ("brew.target_pressure_bar", 27),
+        // 23 à 27 : anciens réglages `filling.*` et `brew.target_pressure_bar`,
+        // passés au profil.
         ("heating.enabled", 28),
-        ("heating.brew_temperature_c", 29),
+        // 29 : ancien `heating.brew_temperature_c`, passé au profil.
         ("heating", 30),
         ("heating.brew_preheat_time_s", 31),
-        ("active_profile", 32),
-        ("brew.stop_lead_g", 33),
-        ("brew.target_flow_g_s", 34),
+        // 32 à 34 : anciens `active_profile`, `brew.stop_lead_g` et
+        // `brew.target_flow_g_s`, retirés ou passés au profil.
+        ("brew.pump_max_pct", 35),
+        ("profile", 36),
+        // 64 à 191 : anciens champs `profiles[i].champ`, retirés.
     ];
     let Some(field) = field else {
         return 0;
     };
-    // `profiles[i].champ` : 64 + 32 × i + rang du champ dans le profil.
-    if let Some(rest) = field.strip_prefix("profiles[") {
-        let mut chars = rest.chars();
-        let index = chars.next().and_then(|c| c.to_digit(10));
-        if let (Some(index), Some(name)) = (index, chars.as_str().strip_prefix("].")) {
-            return crate::config::PROFILE_FIELD_NAMES
-                .iter()
-                .position(|(known, _)| *known == name)
-                .map_or(0, |rank| 64 + 32 * index as u16 + rank as u16);
-        }
-    }
     FIELDS
         .iter()
         .find(|(name, _)| *name == field)
@@ -826,8 +836,8 @@ impl<S: ConfigStore> Core<S> {
 
     fn begin_hf_capture(&mut self, origin: Origin, pump_pct: u8) -> bool {
         let config = self.config.get();
-        let active_profile = *config.active();
-        let target_pressure_bar = config.target_pressure_bar;
+        let profile = config.profile.clone();
+        let target_pressure_bar = infusion_pressure_bar(&profile);
         let preheat_s = if config.heating_enabled {
             config.brew_preheat_time_s
         } else {
@@ -872,8 +882,8 @@ impl<S: ConfigStore> Core<S> {
             capture.actuator_seen_on = false;
             capture.cooldown = false;
             // Le profil de l'infusion est celui du départ, même s'il change
-            // ensuite à l'écran.
-            capture.profile = (origin == Origin::Brew).then_some(active_profile);
+            // ensuite.
+            capture.profile = (origin == Origin::Brew).then_some(profile);
             capture.enclosure = enclosure;
             self.hf_session = None;
             self.snapshot.capture_cooldown = false;
@@ -1041,7 +1051,7 @@ impl<S: ConfigStore> Core<S> {
             mode: if self.hf.cooldown {
                 SampleMode::Cooldown
             } else {
-                sample_mode(self.machine.state())
+                sample_mode(&self.machine)
             },
             flags,
         };
@@ -1098,7 +1108,7 @@ impl<S: ConfigStore> Core<S> {
 
     fn update_cycle_snapshot(&mut self) {
         let now_ms = self.now_ms();
-        self.snapshot.cycle_state = cycle_state(self.machine.state());
+        self.snapshot.cycle_state = cycle_state(&self.machine);
         self.snapshot.cycle_elapsed_ms = self.machine.elapsed_ms(now_ms);
         self.snapshot.cycle_phase_elapsed_ms = self.machine.phase_elapsed_ms(now_ms);
         self.snapshot.cycle_start_weight_g = self.machine.starting_weight_g();
@@ -1241,19 +1251,14 @@ impl<S: ConfigStore> Core<S> {
     fn machine_input(&self, now: i64) -> machine::Input {
         // `scale_present` du snapshot est dérivé à la lecture ; les actions de
         // la machine lisent l'état brut et appliquent la même règle, sinon un
-        // cycle démarré juste après une mesure de balance partirait en mode
-        // temps. La boucle PI peut tenir la dernière pression valide pendant
+        // cycle démarré juste après une mesure de balance s'arrêterait aussitôt
+        // pour balance perdue. La boucle PI peut tenir la dernière pression valide pendant
         // une brève erreur I2C, jamais au-delà de 300 ms.
         let pressure_fresh =
             self.t.pressure_last_valid_us != 0 && now - self.t.pressure_last_valid_us <= 300 * 1000;
         let control_flow = self.control_flow_ml_s(now);
         machine::Input {
             weight_g: self.snapshot.weight_g,
-            drop_weight_g: if self.scale_source(now) == ScaleSource::Cell {
-                self.cell.drop_weight_g()
-            } else {
-                None
-            },
             scale_present: self.scale_present_raw(now),
             pressure_bar: self.snapshot.pressure_bar,
             pressure_valid: pressure_fresh,
@@ -1300,6 +1305,7 @@ impl<S: ConfigStore> Core<S> {
         let s = self.snapshot_now();
         let filling = matches!(s.cycle_state, CycleState::Filling | CycleState::Preinfusion);
         let infusing = matches!(s.cycle_state, CycleState::Brew);
+        let brew_temperature_c = config.brew_temperature_c();
         let mode = match s.cycle_state {
             CycleState::ThermalPreheat => thermal::Mode::ThermalPreheat,
             CycleState::Purge => thermal::Mode::Purge,
@@ -1330,7 +1336,7 @@ impl<S: ConfigStore> Core<S> {
         let output = self.thermal.step(
             now_ms_of(now),
             s.boiler_temperature_c,
-            config.brew_temperature_c,
+            brew_temperature_c,
             s.boiler_temperature_valid && s.boiler_temperature_freshness == Freshness::Fresh,
             can_heat,
             mode,
@@ -1858,10 +1864,6 @@ impl<S: ConfigStore> Core<S> {
     /// Écrit une configuration validée, tout ou rien. Refusée (`Busy`) pendant
     /// une infusion, une purge ou un transfert OTA. Ramène à zéro l'état « prêt » si la consigne
     /// de température change, et coupe la chauffe si elle est désactivée.
-    ///
-    /// Les champs plats « profil » du candidat s'écrivent dans le profil
-    /// actif de la configuration courante ; un candidat qui change
-    /// `active_profile` prend à la place les réglages de ce profil.
     pub fn put_config(&mut self, clock: Clock, candidate: &Config) -> ConfigResult {
         if let Some(refused) = self.config_write_refused(clock) {
             return refused;
@@ -1881,18 +1883,17 @@ impl<S: ConfigStore> Core<S> {
         ConfigResult::new(ConfigStatus::StaleRevision, "revision")
     }
 
-    /// Rend actif le profil d'indice `index` : ses réglages passent dans les
-    /// champs plats de la configuration, persistés avec une révision de plus.
-    /// Refusée (`Busy`) pendant un cycle ou un transfert OTA, comme une écriture
-    /// de configuration ; `InvalidValue` (`active_profile`) si l'indice n'existe pas.
-    /// Rien ne change si l'écriture NVS échoue. Choisir le profil déjà actif
-    /// ne touche pas à la NVS.
-    pub fn select_profile(&mut self, clock: Clock, index: u8) -> ConfigResult {
+    /// Remplace le profil d'infusion : validé, persisté avec une révision de
+    /// plus, tout ou rien. Refusé (`Busy`) pendant un cycle ou un transfert
+    /// OTA, comme une écriture de configuration ; `InvalidValue` (`profile`)
+    /// si le profil n'est pas valide. Un profil identique à l'actuel ne
+    /// touche pas à la NVS.
+    pub fn put_profile(&mut self, clock: Clock, profile: &brew::Profile) -> ConfigResult {
         if let Some(refused) = self.config_write_refused(clock) {
             return refused;
         }
         let previous = self.config.get().clone();
-        let result = self.config.select_profile(&mut self.store, index);
+        let result = self.config.set_profile(&mut self.store, profile);
         if result.status == ConfigStatus::Ok {
             self.note_config_applied(&previous);
         }
@@ -1919,7 +1920,7 @@ impl<S: ConfigStore> Core<S> {
     /// la consigne change, et elle est coupée si elle est désactivée.
     fn note_config_applied(&mut self, previous: &Config) {
         let applied = self.config.get();
-        if !applied.heating_enabled || applied.brew_temperature_c != previous.brew_temperature_c {
+        if !applied.heating_enabled || applied.brew_temperature_c() != previous.brew_temperature_c() {
             self.snapshot.brew_temperature_ready = false;
             if !applied.heating_enabled {
                 self.snapshot.heating_power_pct = 0.0;
@@ -2010,6 +2011,15 @@ impl<S: ConfigStore> Core<S> {
         let result = |status| ActionResult::of(status);
         if command.action == Action::StartBrew && source == ActionSource::Http {
             return result(St::Unavailable);
+        }
+        if matches!(
+            command.action,
+            Action::SetTargetWeight(_) | Action::SetStopLead(_)
+        ) {
+            if source != ActionSource::Ui {
+                return result(St::Unavailable);
+            }
+            return self.edit_profile(clock, command.action);
         }
         if matches!(
             command.action,
@@ -2198,6 +2208,9 @@ impl<S: ConfigStore> Core<S> {
                 return result(St::CycleActive);
             }
             if command.action == Action::StartBrew {
+                if !self.scale_present_raw(self.now()) {
+                    return result(St::NoScale);
+                }
                 let config = self.config.get();
                 if !config.heating_enabled
                     || !snapshot.brew_temperature_ready
@@ -2205,7 +2218,7 @@ impl<S: ConfigStore> Core<S> {
                     || snapshot.heating_freshness != Freshness::Fresh
                     || !snapshot.boiler_temperature_valid
                     || snapshot.boiler_temperature_freshness != Freshness::Fresh
-                    || libm::fabsf(snapshot.boiler_temperature_c - config.brew_temperature_c)
+                    || libm::fabsf(snapshot.boiler_temperature_c - config.brew_temperature_c())
                         > BREW_TEMPERATURE_TOLERANCE_C
                 {
                     return result(St::Unavailable);
@@ -2277,6 +2290,26 @@ impl<S: ConfigStore> Core<S> {
             Origin::SetActuators,
         );
         result(St::Ok)
+    }
+
+    /// `SetTargetWeight` et `SetStopLead` : réécrit le profil stocké.
+    fn edit_profile(&mut self, clock: Clock, action: Action) -> ActionResult {
+        use ActionStatus as St;
+        let profile = &self.config.get().profile;
+        let edited = match action {
+            Action::SetTargetWeight(grams) => config::profile_with_target_weight(profile, grams),
+            Action::SetStopLead(grams) => config::profile_with_stop_lead(profile, grams),
+            _ => None,
+        };
+        let Some(edited) = edited else {
+            return ActionResult::of(St::InvalidValue);
+        };
+        ActionResult::of(match self.put_profile(clock, &edited).status {
+            ConfigStatus::Ok => St::Ok,
+            ConfigStatus::Busy => St::CycleActive,
+            ConfigStatus::StorageError => St::Unavailable,
+            _ => St::InvalidValue,
+        })
     }
 
     // --- Infusion guidée ------------------------------------------------------------------
@@ -2388,7 +2421,7 @@ impl<S: ConfigStore> Core<S> {
     /// Lance une étape de calibration de la cellule, refusée pendant un
     /// cycle ou si la cellule n'est pas la source.
     fn calibrate_scale(&mut self, action: Action) -> ActionResult {
-        let status = if cycle_state(self.machine.state()).is_active() {
+        let status = if cycle_state(&self.machine).is_active() {
             self.cell.set_note(CalibrationNote::CycleActive);
             ActionStatus::CycleActive
         } else if self.scale_source(self.now()) != ScaleSource::Cell {
@@ -2703,7 +2736,7 @@ impl<S: ConfigStore> Core<S> {
             ),
             sensors_version: (sensors != (0, 0, 0)).then_some(sensors),
             enclosure: self.hf.enclosure,
-            profile: self.hf.profile,
+            profile: self.hf.profile.clone(),
         }
     }
 
@@ -2767,9 +2800,6 @@ impl<S: ConfigStore> Core<S> {
                 return Reply::Action(self.perform_action(clock, &command, source));
             }
             Input::PutConfig(config) => return Reply::Config(self.put_config(clock, &config)),
-            Input::SelectProfile(index) => {
-                return Reply::Config(self.select_profile(clock, index));
-            }
             Input::ResetConfig => return Reply::Config(self.reset_config(clock)),
             Input::ForgetNetwork => self.forget_network(),
             Input::Event(kind) => self.note_event(clock, kind),

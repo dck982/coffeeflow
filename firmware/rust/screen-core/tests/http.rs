@@ -18,20 +18,22 @@ fn post_config(rig: &mut Rig, body: &[u8]) -> HttpResponse {
 }
 
 #[test]
-fn get_defaults_has_the_schema_14_shape() {
+fn get_defaults_has_the_schema_15_shape() {
     let core = Core::new(MemoryConfigStore::default(), Clock::new(1_000_000));
     let response = handle_get_config(&core);
     assert_eq!(response.status, "200 OK");
     let root = json::parse(response.body.as_bytes()).unwrap();
-    assert_eq!(root.get("version").and_then(Json::as_f64), Some(14.0));
+    assert_eq!(root.get("version").and_then(Json::as_f64), Some(15.0));
+    // Le profil a sa route : `/config` ne le porte plus.
+    for gone in ["profiles", "active_profile", "filling", "preinfusion"] {
+        assert!(root.get(gone).is_none(), "{gone}");
+    }
     assert_eq!(
-        root.get("active_profile").and_then(Json::as_str),
-        Some("single espresso")
+        root.get("brew")
+            .and_then(|b| b.get("pump_max_pct"))
+            .and_then(Json::as_f64),
+        Some(60.0)
     );
-    let Some(Json::Array(profiles)) = root.get("profiles") else {
-        panic!("profiles");
-    };
-    assert_eq!(profiles.len(), 1);
 }
 
 #[test]
@@ -41,24 +43,24 @@ fn config_patch_is_atomic_and_persisted() {
     let writes = rig.core.store.writes;
     let response = post_config(
         &mut rig,
-        br#"{"version":14,"brew":{"target_weight_g":42.5},"unknown":0}"#,
+        br#"{"version":15,"brew":{"pump_max_pct":65},"unknown":0}"#,
     );
     assert_eq!(response.status, "400 Bad Request");
     assert_eq!(*rig.core.config(), before);
     assert_eq!(rig.core.store.writes, writes);
     let response = post_config(
         &mut rig,
-        br#"{"version":14,"brew":{"target_weight_g":42.5}}"#,
+        br#"{"version":15,"brew":{"pump_max_pct":65}}"#,
     );
     assert_eq!(response.status, "200 OK");
-    assert_eq!(rig.core.config().target_weight_g, 42.5);
+    assert_eq!(rig.core.config().brew_pump_max_pct, 65);
     assert_eq!(rig.core.store.writes, writes + 1);
     assert_eq!(response.body, handle_get_config(&rig.core).body);
     rig.core.store.fail_writes = true;
     let before = rig.core.config().clone();
     let response = post_config(
         &mut rig,
-        br#"{"version":14,"brew":{"target_weight_g":43.0}}"#,
+        br#"{"version":15,"brew":{"pump_max_pct":70}}"#,
     );
     assert_eq!(response.status, "500 Internal Server Error");
     assert_eq!(response.body, r#"{"error":"storage","field":"nvs"}"#);
@@ -111,10 +113,10 @@ fn duplicates_keep_cpp_first_lookup_and_last_patch_semantics() {
     let mut rig = Rig::new();
     let response = post_config(
         &mut rig,
-        br#"{"version":14,"brew":{"target_weight_g":40,"target_weight_g":42}} trailing"#,
+        br#"{"version":15,"brew":{"pump_max_pct":70,"pump_max_pct":65}} trailing"#,
     );
     assert_eq!(response.status, "200 OK");
-    assert_eq!(rig.core.config().target_weight_g, 42.0);
+    assert_eq!(rig.core.config().brew_pump_max_pct, 65);
     // Le premier `action` décide du type, même quand un doublon suit.
     let response = post_action(&mut rig, br#"{"action":"start_brew","action":"stop_brew"}"#);
     assert_eq!(response.status, "409 Conflict");
@@ -125,6 +127,7 @@ fn duplicates_keep_cpp_first_lookup_and_last_patch_semantics() {
 fn http_never_starts_brew_and_config_firmware_reject_active_cycles() {
     let mut rig = Rig::new();
     rig.ready();
+    rig.attach_scale(0.0);
     assert_eq!(
         post_action(&mut rig, br#"{"action":"start_brew"}"#).body,
         r#"{"ok":false,"reason":"unavailable"}"#
@@ -137,7 +140,7 @@ fn http_never_starts_brew_and_config_firmware_reject_active_cycles() {
     );
     assert_eq!(result.reason, "ok");
     assert_eq!(
-        post_config(&mut rig, br#"{"version":14}"#).status,
+        post_config(&mut rig, br#"{"version":15}"#).status,
         "409 Conflict"
     );
     assert_eq!(
@@ -158,7 +161,7 @@ fn http_never_starts_brew_and_config_firmware_reject_active_cycles() {
         "200 OK"
     );
     assert_eq!(
-        post_config(&mut rig, br#"{"version":14}"#).status,
+        post_config(&mut rig, br#"{"version":15}"#).status,
         "409 Conflict"
     );
     assert_eq!(
@@ -191,22 +194,22 @@ fn config_schema_and_values_are_validated_before_persistence() {
         (r#"{}"#, "invalid_value", "version"),
         (r#"{"version":9}"#, "unknown_version", "version"),
         (
-            r#"{"version":14,"brew":{"target_weight_g":0}}"#,
+            r#"{"version":15,"brew":{"pump_max_pct":10}}"#,
+            "invalid_value",
+            "brew.pump_max_pct",
+        ),
+        (
+            r#"{"version":15,"brew":{"target_weight_g":42}}"#,
             "invalid_value",
             "brew.target_weight_g",
         ),
         (
-            r#"{"version":14,"brew":{"target_flow_g_s":1.33}}"#,
+            r#"{"version":15,"profiles":[]}"#,
             "invalid_value",
-            "brew.target_flow_g_s",
+            "profiles",
         ),
         (
-            r#"{"version":14,"brew":{"target_flow_g_s":0.25}}"#,
-            "invalid_value",
-            "brew.target_flow_g_s",
-        ),
-        (
-            r#"{"version":14,"heating":{"enabled":1}}"#,
+            r#"{"version":15,"heating":{"enabled":1}}"#,
             "invalid_value",
             "heating.enabled",
         ),
@@ -237,27 +240,4 @@ fn serde_reader_handles_unicode_bom_duplicates_and_rejects_invalid_json() {
     }
     let deeply_nested = format!("{}0{}", "[".repeat(129), "]".repeat(129));
     assert!(json::parse(deeply_nested.as_bytes()).is_none());
-}
-
-#[test]
-fn target_flow_is_posted_and_read_back_in_the_brew_section() {
-    let mut rig = Rig::new();
-    for value in ["1.3", "3.0", "0.5", "0"] {
-        let body = format!(r#"{{"version":14,"brew":{{"target_flow_g_s":{value}}}}}"#);
-        assert_eq!(post_config(&mut rig, body.as_bytes()).status, "200 OK");
-        let root = json::parse(handle_get_config(&rig.core).body.as_bytes()).unwrap();
-        let flow = root
-            .get("brew")
-            .and_then(|b| b.get("target_flow_g_s"))
-            .and_then(Json::as_f64)
-            .unwrap();
-        assert!(
-            (flow - value.parse::<f64>().unwrap()).abs() < 1e-6,
-            "{value}"
-        );
-        assert_eq!(
-            rig.core.config().active().target_flow_g_s,
-            value.parse::<f32>().unwrap()
-        );
-    }
 }

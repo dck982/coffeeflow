@@ -228,13 +228,6 @@ impl CellScale {
         (self.raw - self.zero_current) as f32 / self.saved.counts_per_g
     }
 
-    /// Poids moyen des [`DROP_WINDOW`] dernières conversions valides, ou de
-    /// celles reçues depuis la dernière conversion invalide s'il y en a
-    /// moins ; `None` sans aucune.
-    pub fn drop_weight_g(&self) -> Option<f32> {
-        self.mean_g(DROP_WINDOW)
-    }
-
     /// Poids moyen des [`WEIGHT_WINDOW`] dernières conversions valides, ou
     /// la dernière conversion quand la fenêtre est vide.
     pub fn smoothed_weight_g(&self) -> f32 {

@@ -51,6 +51,8 @@ pub struct Rig {
     pub sensors_version: Version,
     pub pulses: u32,
     pub wall_unix_s: Option<i64>,
+    /// Balance Acaia branchée : son poids est republié à chaque mesure.
+    pub scale_weight_g: Option<f32>,
     ntc_a1: i16,
     /// Comme le module capteurs, l'horodatage ne bouge qu'avec une impulsion.
     published_pulses: u32,
@@ -78,6 +80,7 @@ impl Rig {
             sensors_version: Version::new(0, 4, 0),
             pulses: 0,
             wall_unix_s: None,
+            scale_weight_g: None,
             ntc_a1: ntc_a1_for(90.0),
             published_pulses: 0,
             last_edge_ms: 1000,
@@ -189,8 +192,19 @@ impl Rig {
         }));
     }
 
+    /// Branche une balance qui pèse `weight_g`.
+    pub fn attach_scale(&mut self, weight_g: f32) {
+        self.scale_weight_g = Some(weight_g);
+        let clock = self.clock();
+        self.core.update_scale_connection(clock, true);
+        self.core.update_scale_weight(clock, weight_g);
+    }
+
     pub fn measure(&mut self) {
         let clock = self.clock();
+        if let Some(weight_g) = self.scale_weight_g {
+            self.core.update_scale_weight(clock, weight_g);
+        }
         let a1 = self.ntc_a1;
         self.core.on_boiler_ntc_reading(clock, 28000, a1, true);
         if self.sensors_online {
@@ -243,9 +257,6 @@ impl Rig {
     pub fn ready_config() -> Config {
         Config {
             brew_preheat_time_s: 0.0,
-            filling_time_s: 1,
-            preinfusion_time_s: 0,
-            target_time_s: 5,
             ..Config::default()
         }
     }

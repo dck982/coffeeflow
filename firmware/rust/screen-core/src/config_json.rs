@@ -1,10 +1,13 @@
-//! Document JSON de `/config` (schéma 14) : écriture de la configuration et
-//! application d'un correctif partiel validé champ par champ.
+//! Documents JSON de `/config` (schéma 15) et de `/profile` : écriture de la
+//! configuration, application d'un correctif partiel validé champ par champ,
+//! lecture et écriture du profil.
 
 use alloc::format;
 use alloc::string::{String, ToString};
 
-use crate::config::{Config, MAX_PROFILES, PreinfusionMode, Profile, validate_profile_list};
+use brew::Profile;
+
+use crate::config::Config;
 use crate::json::Json;
 
 /// Décimal de `/config` : deux décimales au plus, une au moins (`9.0`, `0.1`,
@@ -17,77 +20,23 @@ fn config_decimal(value: f32) -> Json {
     Json::Raw(formatted)
 }
 
-/// Section `brew` : les réglages d'infusion du profil.
-fn encode_brew(p: &Profile) -> Json {
-    let mut brew = Json::object();
-    brew.push("target_weight_g", config_decimal(p.target_weight_g));
-    brew.push("stop_lead_g", config_decimal(p.stop_lead_g));
-    brew.push("target_flow_g_s", config_decimal(p.target_flow_g_s));
-    brew.push_number("target_time_s", f64::from(p.target_time_s));
-    brew.push("target_pressure_bar", config_decimal(p.target_pressure_bar));
-    brew.push_number("pump_pct", f64::from(p.brew_pump_pct));
-    brew
-}
-
-fn encode_filling(p: &Profile) -> Json {
-    let mut filling = Json::object();
-    filling.push_number("time_s", f64::from(p.filling_time_s));
-    filling.push("pressure_bar", config_decimal(p.filling_pressure_bar));
-    filling.push_number("pump_pct", f64::from(p.filling_pump_pct));
-    filling
-}
-
-fn encode_preinfusion(p: &Profile) -> Json {
-    let mut preinfusion = Json::object();
-    preinfusion.push_bool("time", p.preinfusion_mode.has(PreinfusionMode::TIME));
-    preinfusion.push_bool("weight", p.preinfusion_mode.has(PreinfusionMode::WEIGHT));
-    preinfusion.push_number("time_s", f64::from(p.preinfusion_time_s));
-    preinfusion.push_number("pump_pct", f64::from(p.preinfusion_pump_pct));
-    preinfusion
-}
-
-/// Un profil, tel qu'un élément de `profiles` dans `/config` et le profil
-/// copié dans une capture HF.
-pub fn encode_profile(p: &Profile) -> Json {
-    let mut profile = Json::object();
-    profile.push_str("name", p.name());
-    profile.push("dose_g", config_decimal(p.dose_g));
-    profile.push_str("basket", p.basket());
-    profile.push("brew", encode_brew(p));
-    let mut heating = Json::object();
-    heating.push("brew_temperature_c", config_decimal(p.brew_temperature_c));
-    heating.push("brew_preheat_time_s", config_decimal(p.brew_preheat_time_s));
-    profile.push("heating", heating);
-    profile.push("filling", encode_filling(p));
-    profile.push("preinfusion", encode_preinfusion(p));
-    profile
-}
-
-/// Document de `GET /config` : la configuration effective en tête (machine
-/// et profil actif), puis la liste des profils.
+/// Document de `GET /config` : les réglages globaux. Le profil a sa route,
+/// `/profile`.
 pub fn encode_config(config: &Config) -> Json {
-    // Les champs plats égalent le profil actif : les sections en tête en
-    // sont la copie.
-    let active = config.active();
     let mut root = Json::object();
     root.push_number("version", f64::from(config.version));
-    root.push_str("active_profile", active.name());
-    root.push("brew", encode_brew(active));
 
     let mut heating = Json::object();
     heating.push_bool("enabled", config.heating_enabled);
     heating.push(
-        "brew_temperature_c",
-        config_decimal(active.brew_temperature_c),
-    );
-    heating.push(
         "brew_preheat_time_s",
-        config_decimal(active.brew_preheat_time_s),
+        config_decimal(config.brew_preheat_time_s),
     );
     root.push("heating", heating);
 
-    root.push("filling", encode_filling(active));
-    root.push("preinfusion", encode_preinfusion(active));
+    let mut brew = Json::object();
+    brew.push_number("pump_max_pct", f64::from(config.brew_pump_max_pct));
+    root.push("brew", brew);
 
     let mut purge = Json::object();
     purge.push_number("pump_pct", f64::from(config.purge_pump_pct));
@@ -101,12 +50,32 @@ pub fn encode_config(config: &Config) -> Json {
     let mut scace = Json::object();
     scace.push_bool("enabled", config.scace_enabled);
     root.push("scace", scace);
-
-    root.push(
-        "profiles",
-        Json::Array(config.profiles().iter().map(encode_profile).collect()),
-    );
     root
+}
+
+/// Le profil dans son format JSON compact : corps de `GET /profile` et profil
+/// copié dans une capture HF.
+pub fn encode_profile(profile: &Profile) -> String {
+    serde_json::to_string(profile).unwrap_or_default()
+}
+
+/// Profil lu d'un corps JSON, sans le valider : `Err` porte le message de la
+/// lecture (clé inconnue, type faux, valeur manquante).
+pub fn parse_profile(body: &[u8]) -> Result<Profile, String> {
+    serde_json::from_slice(body).map_err(|error| error.to_string())
+}
+
+/// Chemin du champ fautif d'un profil refusé par la validation :
+/// `phases[2].exits[0].value`.
+pub fn profile_error_path(error: &brew::ValidationError) -> String {
+    match (error.phase, error.exit) {
+        (Some(phase), Some(exit)) => format!(
+            "phases[{phase}].exits[{exit}].{}",
+            error.field.strip_prefix("exits.").unwrap_or(error.field)
+        ),
+        (Some(phase), None) => format!("phases[{phase}].{}", error.field),
+        _ => error.field.to_string(),
+    }
 }
 
 // --- Conversions de nombres ---------------------------------------------------
@@ -139,17 +108,13 @@ fn field_name(name: &str) -> String {
     name[..end].to_string()
 }
 
-/// Nom d'un champ inconnu ou fautif. La troncature à 47 octets ne se fait
-/// qu'à la sortie de [`apply_json_patch`], après l'ajout éventuel du préfixe
-/// `profiles[i].`, pour que le nom reste lisible.
+/// Nom d'un champ inconnu ou fautif.
 fn joined(parent: &str, key: &str) -> String {
     format!("{parent}.{key}")
 }
 
-/// Applique le correctif `root` sur `config`, dans l'ordre `profiles`,
-/// `active_profile`, puis les sections en tête (le dernier doublon gagne).
-/// Les champs « profil » des sections s'écrivent dans le profil actif retenu.
-/// En cas de refus, renvoie le nom du champ fautif (47 octets au plus).
+/// Applique le correctif `root` sur `config` (le dernier doublon gagne). En
+/// cas de refus, renvoie le nom du champ fautif (47 octets au plus).
 pub fn apply_json_patch(root: &Json, config: &mut Config) -> Result<(), String> {
     patch(root, config).map_err(|field| field_name(&field))
 }
@@ -164,148 +129,18 @@ fn patch(root: &Json, config: &mut Config) -> Result<(), String> {
     let Json::Object(pairs) = root else {
         return Err("version".to_string());
     };
-    let last = |name: &str| {
-        pairs
-            .iter()
-            .rev()
-            .find(|(key, _)| key == name)
-            .map(|(_, value)| value)
-    };
-
-    // Le profil actif avant la liste, retrouvé par son nom dans la nouvelle.
-    let previous_name = config.active().name().to_string();
-    let mut wanted = None;
-    if let Some(list) = last("profiles") {
-        replace_profiles(list, config)?;
-        wanted = Some(previous_name);
-    }
-    if let Some(name) = last("active_profile") {
-        wanted = Some(name.as_str().ok_or("active_profile")?.to_string());
-    }
-    if let Some(name) = wanted {
-        let index = config
-            .profiles()
-            .iter()
-            .position(|profile| profile.name() == name)
-            .ok_or("active_profile")?;
-        config.active_profile = index as u8;
-    }
-    config.load_active();
-
     for (key, value) in pairs {
         match key.as_str() {
-            "version" | "profiles" | "active_profile" => {}
-            "brew" => overlay(value, "brew", config, apply_brew_key)?,
+            "version" => {}
             "heating" => overlay(value, "heating", config, apply_heating_key)?,
-            "filling" => overlay(value, "filling", config, apply_filling_key)?,
-            "preinfusion" => overlay(value, "preinfusion", config, apply_preinfusion_key)?,
+            "brew" => overlay(value, "brew", config, apply_brew_key)?,
             "purge" => overlay(value, "purge", config, apply_purge_key)?,
             "ui" => overlay(value, "ui", config, apply_ui_key)?,
             "scace" => overlay(value, "scace", config, apply_scace_key)?,
             other => return Err(other.to_string()),
         }
     }
-    config.store_active();
     Ok(())
-}
-
-/// Clés qu'un élément de `profiles` doit porter, dans l'ordre du document.
-const PROFILE_REQUIRED: &[&str] = &[
-    "name",
-    "dose_g",
-    "basket",
-    "brew.target_weight_g",
-    "brew.stop_lead_g",
-    "brew.target_flow_g_s",
-    "brew.target_time_s",
-    "brew.target_pressure_bar",
-    "brew.pump_pct",
-    "heating.brew_temperature_c",
-    "heating.brew_preheat_time_s",
-    "filling.time_s",
-    "filling.pressure_bar",
-    "filling.pump_pct",
-    "preinfusion.time",
-    "preinfusion.weight",
-    "preinfusion.time_s",
-    "preinfusion.pump_pct",
-];
-
-/// Remplace la liste entière. Les règles de nom, de panier, de dose et
-/// d'unicité sont celles de la validation de la configuration.
-fn replace_profiles(list: &Json, config: &mut Config) -> Result<(), String> {
-    let Json::Array(items) = list else {
-        return Err("profiles".to_string());
-    };
-    if items.is_empty() || items.len() > MAX_PROFILES {
-        return Err("profiles".to_string());
-    }
-    let mut profiles = [Profile::EMPTY; MAX_PROFILES];
-    let mut settings = Config::default();
-    for (index, item) in items.iter().enumerate() {
-        profiles[index] = parse_profile(index, item, &mut settings)?;
-    }
-    // Les règles de la liste se vérifient ici, avant le choix du profil
-    // actif : un refus de la liste prime sur celui de `active_profile`.
-    if let Some(field) = validate_profile_list(&profiles[..items.len()]) {
-        return Err(field.to_string());
-    }
-    config.profiles = alloc::sync::Arc::new(profiles);
-    config.profile_count = items.len() as u8;
-    Ok(())
-}
-
-/// Un élément complet de `profiles`. Les erreurs portent le préfixe
-/// `profiles[index].`.
-fn parse_profile(index: usize, item: &Json, settings: &mut Config) -> Result<Profile, String> {
-    let at = |field: &str| format!("profiles[{index}].{field}");
-    let Json::Object(pairs) = item else {
-        return Err(format!("profiles[{index}]"));
-    };
-    for path in PROFILE_REQUIRED {
-        let present = match path.split_once('.') {
-            Some((section, key)) => item.get(section).and_then(|node| node.get(key)).is_some(),
-            None => item.get(path).is_some(),
-        };
-        if !present {
-            return Err(at(path));
-        }
-    }
-    // Les réglages passent par une configuration de travail, partagée par
-    // tous les éléments, pour réutiliser les lecteurs des sections en tête.
-    // Chaque réglage étant exigé, seul le mode de pré-infusion, que les
-    // lecteurs composent bit à bit, repart de la valeur par défaut.
-    settings.preinfusion_mode = PreinfusionMode::TIME;
-    let mut profile = Profile::EMPTY;
-    for (key, value) in pairs {
-        let result = match key.as_str() {
-            "name" => {
-                let text = value.as_str().ok_or_else(|| at("name"))?;
-                if profile.set_name(text) {
-                    Ok(())
-                } else {
-                    Err("name".to_string())
-                }
-            }
-            "basket" => {
-                let text = value.as_str().ok_or_else(|| at("basket"))?;
-                if profile.set_basket(text) {
-                    Ok(())
-                } else {
-                    Err("basket".to_string())
-                }
-            }
-            "dose_g" => number_float(value, "dose_g", &mut profile.dose_g),
-            "brew" => overlay(value, "brew", settings, apply_brew_key),
-            "heating" => overlay(value, "heating", settings, apply_profile_heating_key),
-            "filling" => overlay(value, "filling", settings, apply_filling_key),
-            "preinfusion" => overlay(value, "preinfusion", settings, apply_preinfusion_key),
-            other => Err(other.to_string()),
-        };
-        result.map_err(|field| at(&field))?;
-    }
-    profile.take_settings(settings);
-    Ok(profile)
 }
 
 type KeyApplier = fn(&str, &Json, &mut Config) -> Result<(), String>;
@@ -345,30 +180,9 @@ fn boolean(value: &Json, field: &str, dest: &mut bool) -> Result<(), String> {
     Ok(())
 }
 
-fn apply_brew_key(key: &str, value: &Json, c: &mut Config) -> Result<(), String> {
-    match key {
-        "target_weight_g" => number_float(value, "brew.target_weight_g", &mut c.target_weight_g),
-        "stop_lead_g" => number_float(value, "brew.stop_lead_g", &mut c.stop_lead_g),
-        "target_flow_g_s" => number_float(value, "brew.target_flow_g_s", &mut c.target_flow_g_s),
-        "target_time_s" => number_u16(value, "brew.target_time_s", &mut c.target_time_s),
-        "target_pressure_bar" => number_float(
-            value,
-            "brew.target_pressure_bar",
-            &mut c.target_pressure_bar,
-        ),
-        "pump_pct" => number_u8(value, "brew.pump_pct", &mut c.brew_pump_pct),
-        _ => Err(joined("brew", key)),
-    }
-}
-
 fn apply_heating_key(key: &str, value: &Json, c: &mut Config) -> Result<(), String> {
     match key {
         "enabled" => boolean(value, "heating.enabled", &mut c.heating_enabled),
-        "brew_temperature_c" => number_float(
-            value,
-            "heating.brew_temperature_c",
-            &mut c.brew_temperature_c,
-        ),
         "brew_preheat_time_s" => number_float(
             value,
             "heating.brew_preheat_time_s",
@@ -378,46 +192,10 @@ fn apply_heating_key(key: &str, value: &Json, c: &mut Config) -> Result<(), Stri
     }
 }
 
-/// Section `heating` d'un profil : sans l'interrupteur, qui est à la machine.
-fn apply_profile_heating_key(key: &str, value: &Json, c: &mut Config) -> Result<(), String> {
+fn apply_brew_key(key: &str, value: &Json, c: &mut Config) -> Result<(), String> {
     match key {
-        "enabled" => Err(joined("heating", key)),
-        _ => apply_heating_key(key, value, c),
-    }
-}
-
-fn apply_preinfusion_key(key: &str, value: &Json, c: &mut Config) -> Result<(), String> {
-    match key {
-        "time" | "weight" => {
-            let enabled = value.as_bool().ok_or_else(|| joined("preinfusion", key))?;
-            let bit = if key == "time" {
-                PreinfusionMode::TIME.0
-            } else {
-                PreinfusionMode::WEIGHT.0
-            };
-            let modes = c.preinfusion_mode.0;
-            c.preinfusion_mode = PreinfusionMode(if enabled { modes | bit } else { modes & !bit });
-            Ok(())
-        }
-        "mode" => match value.as_str() {
-            Some("time") => {
-                c.preinfusion_mode = PreinfusionMode::TIME;
-                Ok(())
-            }
-            _ => Err("preinfusion.mode".to_string()),
-        },
-        "time_s" => number_u16(value, "preinfusion.time_s", &mut c.preinfusion_time_s),
-        "pump_pct" => number_u8(value, "preinfusion.pump_pct", &mut c.preinfusion_pump_pct),
-        _ => Err(joined("preinfusion", key)),
-    }
-}
-
-fn apply_filling_key(key: &str, value: &Json, c: &mut Config) -> Result<(), String> {
-    match key {
-        "time_s" => number_u16(value, "filling.time_s", &mut c.filling_time_s),
-        "pressure_bar" => number_float(value, "filling.pressure_bar", &mut c.filling_pressure_bar),
-        "pump_pct" => number_u8(value, "filling.pump_pct", &mut c.filling_pump_pct),
-        _ => Err(joined("filling", key)),
+        "pump_max_pct" => number_u8(value, "brew.pump_max_pct", &mut c.brew_pump_max_pct),
+        _ => Err(joined("brew", key)),
     }
 }
 

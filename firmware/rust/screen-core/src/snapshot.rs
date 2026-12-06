@@ -265,7 +265,7 @@ pub fn brew_ready(s: &Snapshot, c: &Config) -> bool {
         && s.boiler_temperature_freshness == Freshness::Fresh
         && s.heating_power_capable
         && s.heating_freshness == Freshness::Fresh
-        && libm::fabsf(s.boiler_temperature_c - c.brew_temperature_c)
+        && libm::fabsf(s.boiler_temperature_c - c.brew_temperature_c())
             <= BREW_TEMPERATURE_TOLERANCE_C
         && s.brew_temperature_ready
         && !s.capture_cooldown

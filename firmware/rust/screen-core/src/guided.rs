@@ -393,7 +393,7 @@ impl Guided {
         self.last_weight = self.last_weight_of(s);
         self.session.opened_us = now_us;
         self.session.opened_at_unix_s = wall_unix_s;
-        self.session.setpoint_c = c.brew_temperature_c;
+        self.session.setpoint_c = c.brew_temperature_c();
         self.session.ntc_open_c = ntc_of(s);
     }
 
@@ -601,7 +601,7 @@ impl Guided {
 
     fn rinse_possible(&self, s: &Snapshot, c: &Config) -> bool {
         s.boiler_temperature_valid
-            && s.boiler_temperature_c >= c.brew_temperature_c - RINSE_MARGIN_C
+            && s.boiler_temperature_c >= c.brew_temperature_c() - RINSE_MARGIN_C
     }
 
     fn scale_ok(&self, s: &Snapshot) -> bool {
@@ -686,7 +686,7 @@ impl Guided {
             button_enabled: enabled || self.rinse.is_some(),
             purging: self.rinse.is_some(),
             purge_elapsed_ms,
-            rinse_min_c: c.brew_temperature_c - RINSE_MARGIN_C,
+            rinse_min_c: c.brew_temperature_c() - RINSE_MARGIN_C,
             since_rinse_s,
             cup_recognized: self.cup_recognized(),
             refusal: self.refusal.map(|(status, _)| status),

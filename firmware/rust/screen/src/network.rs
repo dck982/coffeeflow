@@ -637,9 +637,13 @@ async fn serve(worker: usize, socket: &mut TcpSocket<'_>) -> Result<(), Broken> 
     let operation = match (request.method, request.path) {
         ("GET", "/telemetry") => Operation::Telemetry,
         ("GET", "/config") => Operation::Config,
+        ("GET", "/profile") => Operation::Profile,
         ("GET", "/hf-capture") => Operation::Hf(request.query.map(ToString::to_string)),
         ("POST", "/config") => {
             Operation::PostConfig(read_body(socket, body_prefix, request.content_length).await?)
+        }
+        ("PUT", "/profile") => {
+            Operation::PutProfile(read_body(socket, body_prefix, request.content_length).await?)
         }
         ("POST", "/action") => {
             Operation::Action(read_body(socket, body_prefix, request.content_length).await?)

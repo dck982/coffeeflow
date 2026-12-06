@@ -82,6 +82,8 @@ pub enum Operation {
     Telemetry,
     Config,
     PostConfig(Vec<u8>),
+    Profile,
+    PutProfile(Vec<u8>),
     Action(Vec<u8>),
     Hf(Option<String>),
     BeginUpload {
@@ -138,6 +140,10 @@ pub fn process(core: &mut Core<CoreStore>, clock: Clock) {
             Operation::Config => Reply::Http(http::handle_get_config(core)),
             Operation::PostConfig(body) => {
                 Reply::Http(http::handle_post_config(core, clock, &body))
+            }
+            Operation::Profile => Reply::Http(http::handle_get_profile(core)),
+            Operation::PutProfile(body) => {
+                Reply::Http(http::handle_put_profile(core, clock, &body))
             }
             Operation::Action(body) => Reply::Http(http::handle_post_action(core, clock, &body)),
             Operation::Hf(query) => Reply::Http(http::hf_capture_document(core, query.as_deref())),

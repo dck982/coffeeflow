@@ -46,7 +46,7 @@ impl<'a> Request<'a> {
         let method = first.next().ok_or(Error::Invalid)?;
         let target = first.next().ok_or(Error::Invalid)?;
         let version = first.next().ok_or(Error::Invalid)?;
-        if !matches!(method, "GET" | "POST")
+        if !matches!(method, "GET" | "POST" | "PUT")
             || !target.starts_with('/')
             || !matches!(version, "HTTP/1.0" | "HTTP/1.1")
             || first.next().is_some()

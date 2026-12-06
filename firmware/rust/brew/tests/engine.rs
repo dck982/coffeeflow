@@ -16,8 +16,10 @@ const FILL_ML: f32 = 12.0;
 const DROP_DELAY_ML: f32 = 3.0;
 /// Compliance du circuit, ml par bar.
 const COMPLIANCE_ML_PER_BAR: f32 = 0.5;
-/// Conductances de la galette et de la fuite interne, ml/s par bar. Le
-/// Digmesa, en amont, compte les deux ; la tasse ne reçoit que la galette.
+/// Conductances de la galette et de la fuite interne de la pompe, ml/s par
+/// bar. La fuite tourne dans la pompe : le Digmesa, en amont, ne compte que
+/// le débit net, comme sur les plateaux mesurés (1,45 ml/s au Digmesa pour
+/// 1,42 g/s en tasse le 6/12/2026, avec ≈ 5 ml/s de fuite).
 const PUCK_ML_S_PER_BAR: f32 = 1.0 / 7.5;
 const LEAK_ML_S_PER_BAR: f32 = 1.0 / 2.0;
 
@@ -35,15 +37,17 @@ impl Rig {
         let steps = (dt_s / 0.01).round() as usize;
         for _ in 0..steps {
             let dt = 0.01;
-            self.flow_ml_s = self.cmd_pct * PUMP_ML_S_PER_PCT;
+            // Pompe arrêtée ou trop lente, la fuite refoule vers l'amont :
+            // la pression retombe, le Digmesa ne compte rien.
+            let net_ml_s = self.cmd_pct * PUMP_ML_S_PER_PCT - self.pressure_bar * LEAK_ML_S_PER_BAR;
+            self.flow_ml_s = net_ml_s.max(0.0);
             self.pumped_ml += self.flow_ml_s * dt;
             if self.pumped_ml < FILL_ML {
                 self.pressure_bar = 0.0;
                 continue;
             }
-            let conductance = PUCK_ML_S_PER_BAR + LEAK_ML_S_PER_BAR;
             self.pressure_bar +=
-                (self.flow_ml_s - self.pressure_bar * conductance) / COMPLIANCE_ML_PER_BAR * dt;
+                (net_ml_s - self.pressure_bar * PUCK_ML_S_PER_BAR) / COMPLIANCE_ML_PER_BAR * dt;
             self.pressure_bar = self.pressure_bar.max(0.0);
             if self.pumped_ml >= FILL_ML + DROP_DELAY_ML {
                 self.weight_g += self.pressure_bar * PUCK_ML_S_PER_BAR * dt;
@@ -257,7 +261,8 @@ fn pressure_mode_holds_setpoint() {
 
 #[test]
 fn pump_flow_mode_matches_settled_flow() {
-    // 4,5 ml/s demandent 4,5 / 0,112 = 40,2 % : l'anticipation seule.
+    // 4,5 ml/s demandent 4,5 / 0,112 = 40,2 % à 0 bar : l'anticipation
+    // seule, sans fuite à compenser.
     let p = profile(vec![timed(
         Kind::Filling,
         pump(Control::Flow, None, v(4.5)),
@@ -267,11 +272,14 @@ fn pump_flow_mode_matches_settled_flow() {
     // Le remplissage dure 2,7 s à 0 bar ; au-delà, la galette monte à 7 bar
     // et la bande de la limite à 10 bar commencerait à retenir la pompe.
     let trace = sim.run(3_000);
-    for (_, out, _, _) in &trace {
+    for (_, out, pressure, _) in &trace {
         assert_eq!(out.regulation, Regulation::PumpFlow);
-        near(out.pump_pct, 40.2, 0.5);
+        if *pressure == 0.0 {
+            near(out.pump_pct, 40.2, 0.5);
+        }
     }
-    near(trace.last().unwrap().3, 4.5, 0.1);
+    let last_free = trace.iter().rev().find(|t| t.2 == 0.0).unwrap();
+    near(last_free.3, 4.5, 0.1);
 }
 
 #[test]
@@ -1082,21 +1090,23 @@ fn flow_setpoint_is_limited_by_pressure() {
 
 #[test]
 fn pressure_setpoint_is_limited_by_flow() {
-    // 9 bar demandés, 2 ml/s au plus : la galette à 2,6 bar·s/ml (puck et
-    // fuite en parallèle) ne donne que 5,2 bar.
+    // 9 bar demandés, 0,8 ml/s au plus : la galette à 7,5 bar·s/ml ne donne
+    // que 6 bar. Un remplissage à 4 ml/s remplit d'abord le haut du groupe.
     let p = profile(vec![
+        timed(Kind::Filling, pump(Control::Flow, None, v(4.0)), 3.5),
         timed(
             Kind::Preinfusion,
-            pump(Control::Pressure, v(9.0), v(2.0)),
-            15.0,
+            pump(Control::Pressure, v(9.0), v(0.8)),
+            25.0,
         ),
         finale(),
     ]);
     let mut sim = Sim::new(&p, EngineParams::default());
-    let trace = sim.run(14_000);
-    let (_, out, _, flow) = trace.last().unwrap();
+    let trace = sim.run(24_000);
+    let (_, out, pressure, flow) = trace.last().unwrap();
     assert_eq!(out.regulation, Regulation::PumpFlowLimit);
-    near(*flow, 2.0, 0.15);
+    near(*flow, 0.8, 0.15);
+    near(*pressure, 6.0, 0.5);
 }
 
 #[test]
@@ -1113,21 +1123,23 @@ fn flow_limit_absent_leaves_the_pressure_loop_alone() {
 
 #[test]
 fn losing_the_limit_loop_does_not_jump_the_command() {
-    // La limite de débit retient d'abord ; la phase suivante, sans limite,
-    // reprend la commande sans à-coup.
+    // La limite de débit retient d'abord (0,8 ml/s, vers 6 bar) ; la phase
+    // suivante, même consigne sans limite, reprend la commande sans à-coup.
     let p = profile(vec![
+        timed(Kind::Filling, pump(Control::Flow, None, v(4.0)), 3.5),
         timed(
             Kind::Preinfusion,
-            pump(Control::Pressure, v(9.0), v(2.0)),
-            8.0,
+            pump(Control::Pressure, v(9.0), v(0.8)),
+            15.0,
         ),
-        timed(Kind::Brew, pump(Control::Pressure, v(5.0), None), 8.0),
+        timed(Kind::Brew, pump(Control::Pressure, v(9.0), None), 8.0),
         finale(),
     ]);
     let mut sim = Sim::new(&p, EngineParams::default());
-    let trace = sim.run(9_000);
-    let before = trace.iter().rev().find(|t| t.1.phase_index == 0).unwrap();
-    let after = trace.iter().find(|t| t.1.phase_index == 1).unwrap();
+    let trace = sim.run(20_000);
+    let before = trace.iter().rev().find(|t| t.1.phase_index == 1).unwrap();
+    assert_eq!(before.1.regulation, Regulation::PumpFlowLimit);
+    let after = trace.iter().find(|t| t.1.phase_index == 2).unwrap();
     assert!(
         (after.1.pump_pct - before.1.pump_pct).abs() < 6.0,
         "{} puis {}",
@@ -1210,4 +1222,85 @@ fn default_profile_full_run() {
     assert!(!ramp.is_empty());
     // Le plafond de 60 % n'est jamais dépassé.
     assert!(trace.iter().all(|t| t.1.pump_pct <= 60.0 + 1e-3));
+}
+
+// ----- Boucle de débit du Digmesa -----
+
+#[test]
+fn flow_loop_ignores_the_digmesa_at_phase_entry() {
+    // Remplissage à 4,5 ml/s puis pré-infusion à 2,8 ml/s : pendant la
+    // première seconde de la pré-infusion, le Digmesa lit encore 4,5 ml/s.
+    // La commande reste sur l'anticipation (2,8 / 0,112 = 25 %) au lieu de
+    // tomber de 3 × 1,7 = 5 %.
+    let p = profile(vec![
+        timed(Kind::Filling, pump(Control::Flow, None, v(4.5)), 3.0),
+        timed(Kind::Preinfusion, pump(Control::Flow, None, v(2.8)), 6.0),
+        finale(),
+    ]);
+    let mut m = Manual::new(&p);
+    m.flow = 4.5;
+    m.run_ms(3_000);
+    let mut first_second = vec![];
+    while m.now_ms < 3_950 {
+        let out = m.tick();
+        assert_eq!(out.phase_index, 1);
+        first_second.push(out.pump_pct);
+    }
+    for pct in &first_second {
+        near(*pct, 25.0, 0.3);
+    }
+    // Passé la seconde, l'écart compte de nouveau.
+    let out = m.run_ms(200);
+    assert!(out.pump_pct < 24.0, "{}", out.pump_pct);
+}
+
+#[test]
+fn flow_loop_holds_while_the_pressure_rises() {
+    // Pré-infusion du 6/12/2026 : la pression monte de 1 à 2,3 bar en 5 s
+    // et la pompe perd 0,5 ml/s par bar. Le débit tient 2,8 ± 0,3 ml/s dès
+    // 1,5 s après l'entrée (2,1 à 2,25 ml/s mesurés avec l'intégrale de 2 s
+    // et l'anticipation sans fuite).
+    let p = profile(vec![
+        timed(Kind::Preinfusion, pump(Control::Flow, None, v(2.8)), 6.0),
+        finale(),
+    ]);
+    let mut engine = Engine::new(&p, EngineParams::default(), 0);
+    let mut flow = 0.0;
+    let mut now_ms = 0;
+    while now_ms < 6_000 {
+        let pressure = 1.0 + 1.3 * now_ms as f32 / 5_000.0;
+        let out = engine.tick(
+            now_ms,
+            &Inputs {
+                pressure_bar: Some(pressure),
+                pressure_sample_ms: now_ms / 100 * 100,
+                pump_flow_ml_s: flow,
+                pumped_ml: 0.0,
+                weight_g: Some(0.0),
+            },
+        );
+        flow = out.pump_pct * PUMP_ML_S_PER_PCT - 0.5 * pressure;
+        if now_ms >= 1_500 {
+            near(flow, 2.8, 0.3);
+        }
+        now_ms += 50;
+    }
+}
+
+#[test]
+fn tied_loops_keep_the_setpoint_label() {
+    // Infusion à 9 bar limitée à 9 ml/s : la limite ne retient jamais un
+    // débit de 1,2 g/s. La boucle de la limite, qui copie la commande, ne
+    // doit pas prendre l'étiquette sur un arrondi.
+    let p = default_profile();
+    let mut sim = Sim::new(&p, EngineParams::default());
+    let trace = sim.run(40_000);
+    let brew: Vec<_> = trace
+        .iter()
+        .filter(|t| t.1.phase_index == 3 && t.1.done.is_none())
+        .collect();
+    assert!(!brew.is_empty());
+    for t in brew {
+        assert_eq!(t.1.regulation, Regulation::Pressure, "à {} ms", t.0);
+    }
 }

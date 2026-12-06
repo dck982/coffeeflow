@@ -33,20 +33,39 @@ const SLOPE_MAX_SPAN_MS: u64 = 400;
 // brutal à la reprise.
 const MAX_INTEGRATION_PERIOD_S: f32 = 0.4;
 
-// Boucle de débit du Digmesa : anticipation `PUMP_ML_S_PER_PCT` plus un PI
-// lent (temps d'intégrale 2 s). Le gain proportionnel vaut environ le tiers
-// de l'inverse du gain de la pompe (8,9 %/(ml/s)) : la boucle reste stable
-// avec le retard de la mesure (trois impulsions de 0,4 ml, 1,2 s à 1 ml/s) et
-// avec une pompe qui perd de la vitesse sous charge (0,15 ml/s par % à vide).
+// Boucle de débit du Digmesa : anticipation `PUMP_ML_S_PER_PCT`, corrigée
+// de la fuite interne de la pompe sous pression, plus un PI (temps
+// d'intégrale 1 s). Le gain proportionnel vaut environ le tiers de
+// l'inverse du gain de la pompe (8,9 %/(ml/s)). Avec le retard de la mesure
+// (trois impulsions de 0,4 ml, 0,4 s à 3 ml/s, 1,2 s à 1 ml/s), l'intégrale
+// de 1 s croise vers 0,35 rad/s et garde plus de 45° de marge. À 2 s, elle
+// ne suivait pas une pré-infusion dont la pression monte : la commande
+// gagnait 0,8 %/s quand la fuite en demandait davantage, et le débit restait
+// à 2,2 ml/s pour 2,8 demandés.
 const FLOW_KP_PCT_PER_ML_S: f32 = 3.0;
-const FLOW_INTEGRAL_TIME_S: f32 = 2.0;
+const FLOW_INTEGRAL_TIME_S: f32 = 1.0;
+// Débit perdu par la fuite interne de la pompe, par bar, au-delà de celui
+// que contient `PUMP_ML_S_PER_PCT` (mesuré sous 1 bar). Sur les plateaux à
+// 9 bar de la MPB015, la commande donne 0,39 à 0,41 ml/s par bar de moins
+// que la loi à faible charge ; en pré-infusion, vers 2 bar, plutôt 0,5. La
+// valeur basse reste en deçà de la fuite réelle : l'anticipation ne pousse
+// jamais plus que la pompe ne perd, l'intégrale fait le reste.
+const PUMP_SLIP_ML_S_PER_BAR: f32 = 0.4;
 // La correction d'intégrale ne dépasse pas ce pourcentage : l'anticipation
 // porte l'essentiel de la commande.
 const FLOW_INTEGRAL_MAX_PCT: f32 = 30.0;
-// Au démarrage de la pompe, le Digmesa ne lit le nouveau débit qu'après sa
-// fenêtre d'impulsions : la correction attend, sur l'anticipation seule.
 const CAP_MARGIN_PCT: f32 = 5.0;
-const FLOW_START_SETTLE_MS: u64 = 1000;
+// Au démarrage de la pompe, et à l'entrée d'une phase qui change la consigne
+// de débit, le Digmesa lit encore l'ancien débit pendant sa fenêtre
+// d'impulsions et le temps que la pompe change de vitesse (1,2 s pour passer
+// de 4,4 à 2,8 ml/s le 6/12/2026) : la correction attend, sur l'anticipation
+// et l'intégrale acquise.
+const FLOW_SETTLE_MS: u64 = 1000;
+// Écart de commande sous lequel la boucle de consigne et celle de la limite
+// sont à égalité. Une boucle non retenue copie la commande appliquée : sans
+// cette marge, les arrondis du suivi les départagent au hasard, et la
+// régulation affichée bascule d'un pas à l'autre sans que la pompe change.
+const TIE_PCT: f32 = 0.01;
 
 // Débit en tasse. Avant la première goutte, le Digmesa compte surtout l'eau
 // qui remplit le haut du groupe et la galette, et ne dit rien du débit en
@@ -863,21 +882,26 @@ impl Engine {
                 self.cascade_live = false;
                 // Pompe arrêtée jusque-là : la boucle part de l'anticipation,
                 // sans intégrale, et ignore le débit mesuré pendant la
-                // fenêtre du Digmesa, qui ne l'a pas encore vue démarrer.
+                // fenêtre du Digmesa, qui ne l'a pas encore vue démarrer. À
+                // l'entrée d'une phase, le Digmesa lit encore le débit de la
+                // phase précédente : même attente, intégrale gardée.
                 let from_standstill = !self.flow_loop.primed && self.last_command_pct <= 0.0;
-                if from_standstill {
-                    self.flow_settle_until_ms = now_ms + FLOW_START_SETTLE_MS;
+                if from_standstill || phase_changed {
+                    self.flow_settle_until_ms = now_ms + FLOW_SETTLE_MS;
                 }
                 let error = if now_ms < self.flow_settle_until_ms {
                     0.0
                 } else {
                     target - self.digmesa_ml_s
                 };
+                // Sans mesure de pression, l'anticipation ne compte pas de
+                // fuite : la pompe reste au plus bas des deux.
+                let slip_ml_s = pressure.map_or(0.0, |p| PUMP_SLIP_ML_S_PER_BAR * p.max(0.0));
                 // Une boucle de débit qui apparaît pompe en marche part aussi
                 // de l'anticipation : si elle est la plus basse, elle retient
                 // la commande tout de suite.
                 Some(self.flow_loop.step(Step {
-                    base: target / PUMP_ML_S_PER_PCT + FLOW_KP_PCT_PER_ML_S * error,
+                    base: (target + slip_ml_s) / PUMP_ML_S_PER_PCT + FLOW_KP_PCT_PER_ML_S * error,
                     error,
                     ki_per_s: FLOW_KP_PCT_PER_ML_S / FLOW_INTEGRAL_TIME_S,
                     dt_s,
@@ -927,15 +951,18 @@ impl Engine {
             !flow_is_setpoint,
         );
 
-        // À égalité, la boucle de consigne garde la main.
+        // À égalité, à `TIE_PCT` près, la boucle de consigne garde la main.
         let flow_retained = flow_out.is_some_and(|f| {
             if self.mode == Control::Flow {
-                f <= pressure_out
+                f <= pressure_out + TIE_PCT
             } else {
-                f < pressure_out
+                f < pressure_out - TIE_PCT
             }
         });
-        let unclamped = flow_out.map_or(pressure_out, |f| f.min(pressure_out));
+        let unclamped = match flow_out {
+            Some(f) if flow_retained => f,
+            _ => pressure_out,
+        };
         let applied = unclamped.max(lo).min(hi);
         // Les boucles non retenues suivent la commande appliquée.
         if flow_retained {

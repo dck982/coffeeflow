@@ -6,6 +6,28 @@ use std::time::Duration;
 use anyhow::{Result, anyhow, bail};
 use serde_json::Value;
 
+/// Réponse HTTP hors 2xx : le statut et le corps restent lisibles par les
+/// commandes qui savent les interpréter (`downcast_ref`).
+#[derive(Debug)]
+pub struct HttpStatusError {
+    pub method: String,
+    pub path: String,
+    pub status: u16,
+    pub body: String,
+}
+
+impl std::fmt::Display for HttpStatusError {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(
+            f,
+            "{} {}: HTTP {}: {}",
+            self.method, self.path, self.status, self.body
+        )
+    }
+}
+
+impl std::error::Error for HttpStatusError {}
+
 /// Un appel JSON : méthode, chemin (avec requête éventuelle) et corps.
 pub trait JsonClient {
     fn call(&mut self, method: &str, path: &str, body: Option<&Value>) -> Result<Value>;
@@ -79,7 +101,9 @@ pub struct HttpClient {
 fn timeout_for(path: &str) -> Duration {
     if path.starts_with("/telemetry") {
         Duration::from_secs(2)
-    } else if path.starts_with("/config") || path.starts_with("/hf-capture") {
+    } else if path.starts_with("/config")
+        || path.starts_with("/profile")
+        || path.starts_with("/hf-capture") {
         Duration::from_secs(20)
     } else {
         Duration::from_secs(5)
@@ -131,6 +155,16 @@ impl HttpClient {
                 .header("Accept", "application/json")
                 .header("Content-Type", content_type)
                 .send(data),
+            ("PUT", Some((data, content_type))) => self
+                .agent
+                .put(&url)
+                .config()
+                .timeout_global(Some(timeout))
+                .build()
+                .header("Authorization", &authorization)
+                .header("Accept", "application/json")
+                .header("Content-Type", content_type)
+                .send(data),
             ("POST", None) => self
                 .agent
                 .post(&url)
@@ -165,7 +199,13 @@ impl JsonClient for HttpClient {
             timeout_for(path),
         )?;
         if !(200..300).contains(&status) {
-            bail!("{method} {path}: HTTP {status}: {text}");
+            return Err(HttpStatusError {
+                method: method.to_string(),
+                path: path.to_string(),
+                status,
+                body: text,
+            }
+            .into());
         }
         let payload: Value = serde_json::from_str(&text)
             .map_err(|e| anyhow!("{method} {path}: réponse JSON invalide : {e}"))?;
@@ -305,6 +345,28 @@ mod tests {
             .to_string();
         server.join().unwrap();
         assert_eq!(error, "GET /telemetry: HTTP 409: {\"error\":\"busy\"}");
+    }
+
+    #[test]
+    fn put_sends_the_body() {
+        let (address, server) = serve_once("200 OK", "{\"name\": \"x\"}");
+        let mut client = HttpClient::new(&format!("http://{address}"), "t");
+        let body = serde_json::json!({"name": "x"});
+        client.call("PUT", "/profile", Some(&body)).unwrap();
+        let request = server.join().unwrap();
+        assert!(request.starts_with("PUT /profile HTTP/1.1"), "{request}");
+        assert!(request.ends_with("{\"name\":\"x\"}"), "{request}");
+    }
+
+    #[test]
+    fn http_errors_stay_inspectable() {
+        let (address, server) = serve_once("400 Bad Request", "{\"error\":\"invalid_value\"}");
+        let mut client = HttpClient::new(&format!("http://{address}"), "t");
+        let error = client.call("PUT", "/profile", Some(&serde_json::json!({}))).unwrap_err();
+        server.join().unwrap();
+        let status = error.downcast_ref::<HttpStatusError>().unwrap();
+        assert_eq!(status.status, 400);
+        assert!(status.body.contains("invalid_value"));
     }
 
     #[test]

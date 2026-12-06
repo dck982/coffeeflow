@@ -20,6 +20,7 @@ use std::{cell::RefCell, rc::Rc, time::Duration};
 const SCENARIOS: &[&str] = &[
     "home",
     "home-no-scale",
+    "steam",
     "brew",
     "brew-ramp",
     "done",
@@ -180,6 +181,16 @@ fn fixture(name: &str) -> Result<(Presenter, Snapshot, Config), String> {
     match name {
         "home" => {}
         "home-no-scale" => s.scale_present = false,
+        "steam" => {
+            s.steam_active = true;
+            s.steam_target_c = 130.0;
+            s.steam_remaining_s = 540;
+            s.boiler_sensor_temperature_c = 127.4;
+            s.boiler_temperature_c = 113.4;
+            s.brew_temperature_ready = false;
+            s.pressure_bar = 1.5;
+            s.heating_power_pct = 42.0;
+        }
         "brew" | "brew-ramp" | "done" => {
             s.phase_index = Some(if name == "brew-ramp" { 2 } else { 3 });
             s.phase_name = PhaseName::new(if name == "brew-ramp" {
@@ -456,6 +467,46 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 #[cfg(test)]
 mod render_tests {
     use super::*;
+    fn action_of(request: Option<UiRequest>) -> Option<screen_core::core::Action> {
+        match request {
+            Some(UiRequest::Core(screen_core::core::Input::Action { command, .. })) => {
+                Some(command.action)
+            }
+            _ => None,
+        }
+    }
+
+    #[test]
+    fn steam_home_commands() {
+        use screen_core::core::Action;
+        let (mut p, s, c) = fixture("home").unwrap();
+        assert_eq!(
+            action_of(p.command(27, "", 1, &s, &c)),
+            Some(Action::SteamEnter)
+        );
+        let (mut p, mut s, c) = fixture("steam").unwrap();
+        assert_eq!(
+            action_of(p.command(6, "", 1, &s, &c)),
+            Some(Action::SetSteamTarget(129.0))
+        );
+        assert_eq!(
+            action_of(p.command(7, "", 1, &s, &c)),
+            Some(Action::SetSteamTarget(131.0))
+        );
+        s.steam_target_c = 135.0;
+        assert_eq!(
+            action_of(p.command(7, "", 1, &s, &c)),
+            Some(Action::SetSteamTarget(135.0))
+        );
+        for id in [1, 2, 5, 21, 26, 27] {
+            assert!(p.command(id, "", 1, &s, &c).is_none(), "commande {id}");
+        }
+        assert_eq!(
+            action_of(p.command(28, "", 1, &s, &c)),
+            Some(Action::SteamExit)
+        );
+    }
+
     #[test]
     fn all_destinations_render_at_panel_resolution() {
         let dir = std::env::temp_dir().join(format!("coffeeflow-ui-test-{}", std::process::id()));

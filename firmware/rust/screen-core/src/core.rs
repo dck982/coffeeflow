@@ -111,6 +111,14 @@ const ENCLOSURE_STATUS_PERIOD_MS: u16 = 1000;
 const PRESSURE_STATUS_PERIOD_MS: u16 = 100;
 /// Vie maximale d'une demande `set_heating`.
 pub const SET_HEATING_MAX_MS: u16 = 30000;
+/// Consigne vapeur à l'entrée du mode, à la sonde NTC (sans l'offset de
+/// l'infusion), comme la machine d'origine. Non persistée : chaque entrée
+/// repart de cette valeur.
+pub const STEAM_TARGET_DEFAULT_C: f32 = 130.0;
+pub const STEAM_TARGET_MIN_C: f32 = 115.0;
+pub const STEAM_TARGET_MAX_C: f32 = 135.0;
+/// Le mode vapeur se quitte seul après cette durée sans entrée ni réglage.
+pub const STEAM_TIMEOUT_MS: i64 = 10 * 60 * 1000;
 
 // --- Types publics ----------------------------------------------------------------
 
@@ -189,6 +197,13 @@ pub enum Action {
     GuidedNext,
     /// Abandonne le guide, rinçage en cours coupé.
     GuidedQuit,
+    /// Entre en mode vapeur à [`STEAM_TARGET_DEFAULT_C`]. Réservée à l'UI.
+    SteamEnter,
+    /// Revient à la consigne d'infusion. Réservée à l'UI.
+    SteamExit,
+    /// Consigne vapeur à la sonde, de [`STEAM_TARGET_MIN_C`] à
+    /// [`STEAM_TARGET_MAX_C`] par degré. Réservée à l'UI.
+    SetSteamTarget(f32),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -630,7 +645,17 @@ pub struct Core<S: ConfigStore> {
     credentials_present: bool,
     wifi_enabled: bool,
     last_radio: Option<RadioRequest>,
+    steam: Option<Steam>,
     out: Vec<Output>,
+}
+
+/// Mode vapeur en cours.
+#[derive(Debug, Clone, Copy)]
+struct Steam {
+    /// Consigne à la sonde NTC, sans l'offset de l'infusion.
+    target_sensor_c: f32,
+    /// Sortie automatique, horloge monotone.
+    expires_us: i64,
 }
 
 impl<S: ConfigStore> Core<S> {
@@ -681,6 +706,7 @@ impl<S: ConfigStore> Core<S> {
             credentials_present: true,
             wifi_enabled: true,
             last_radio: None,
+            steam: None,
             out: Vec::new(),
         };
         core.hf
@@ -1194,6 +1220,7 @@ impl<S: ConfigStore> Core<S> {
             self.cell.cancel_lost();
         }
         self.tick_machine();
+        self.tick_steam();
         self.tick_thermal();
         self.tick_guided();
         self.tick_hf_capture();
@@ -1314,12 +1341,21 @@ impl<S: ConfigStore> Core<S> {
         self.last_thermal_step_us = now;
         let config = self.config.get();
         let s = self.snapshot_now();
-        let brew_temperature_c = config.brew_temperature_c();
+        // En vapeur, la consigne est donnée à la sonde : le régulateur la
+        // reçoit dans son domaine, offset de l'infusion retranché.
+        let (target_c, steam) = match self.steam {
+            Some(steam) => (
+                calibration::boiler_user_temperature_c(steam.target_sensor_c),
+                true,
+            ),
+            None => (config.brew_temperature_c(), false),
+        };
         // Le mode de chauffe suit la nature de la phase : l'eau de
         // remplissage et de pré-infusion se chauffe au débit, celle de la
         // montée et de l'infusion rembourse aussi la précharge.
         let in_phase = self.machine.state() == machine::State::Phases;
         let mode = match s.cycle_state {
+            _ if steam => thermal::Mode::Steam,
             CycleState::ThermalPreheat => thermal::Mode::ThermalPreheat,
             CycleState::Purge => thermal::Mode::Purge,
             _ if !in_phase => thermal::Mode::Idle,
@@ -1356,7 +1392,7 @@ impl<S: ConfigStore> Core<S> {
         let output = self.thermal.step(
             now_ms_of(now),
             s.boiler_temperature_c,
-            brew_temperature_c,
+            target_c,
             s.boiler_temperature_valid && s.boiler_temperature_freshness == Freshness::Fresh,
             can_heat,
             mode,
@@ -1370,7 +1406,7 @@ impl<S: ConfigStore> Core<S> {
             },
         );
         self.snapshot.heating_power_pct = f32::from(output.power_permille) / 10.0;
-        self.snapshot.brew_temperature_ready = output.ready;
+        self.snapshot.brew_temperature_ready = output.ready && !steam;
         // Le drapeau de nouvelle période n'est envoyé qu'à un module qui
         // l'annonce : un module plus ancien rejetterait la trame de 5 octets.
         // Perdu, il laisse seulement le comportement antérieur (attente de la
@@ -2035,6 +2071,25 @@ impl<S: ConfigStore> Core<S> {
         }
         if matches!(
             command.action,
+            Action::SteamEnter | Action::SteamExit | Action::SetSteamTarget(_)
+        ) {
+            if source != ActionSource::Ui {
+                return result(St::Unavailable);
+            }
+            return self.steam_action(command.action);
+        }
+        // En vapeur, la chaudière est trop chaude pour infuser, et la purge
+        // ne reviendra qu'une fois le mode quitté.
+        if self.steam.is_some()
+            && matches!(
+                command.action,
+                Action::StartBrew | Action::PurgePress | Action::GuidedOpen
+            )
+        {
+            return result(St::Unavailable);
+        }
+        if matches!(
+            command.action,
             Action::SetTargetWeight(_) | Action::SetStopLead(_)
         ) {
             if source != ActionSource::Ui {
@@ -2335,6 +2390,73 @@ impl<S: ConfigStore> Core<S> {
 
     // --- Infusion guidée ------------------------------------------------------------------
 
+    fn steam_action(&mut self, action: Action) -> ActionResult {
+        use ActionStatus as St;
+        let result = |status| ActionResult::of(status);
+        let expires_us = self.now() + STEAM_TIMEOUT_MS * 1000;
+        match action {
+            Action::SteamEnter => {
+                if self.steam.is_some() {
+                    return result(St::Ok);
+                }
+                let s = self.snapshot_now();
+                let status = if self.flash_active || self.pending_flash.is_some() {
+                    St::CycleActive
+                } else if !s.sensors_alive {
+                    St::BusLost
+                } else if s.lockout {
+                    St::Locked
+                } else if !self.config.get().heating_enabled {
+                    St::Unavailable
+                } else if s.cycle_state.is_active()
+                    || s.maintenance_valve_open
+                    || self.guided.active()
+                {
+                    St::CycleActive
+                } else {
+                    self.steam = Some(Steam {
+                        target_sensor_c: STEAM_TARGET_DEFAULT_C,
+                        expires_us,
+                    });
+                    St::Ok
+                };
+                result(status)
+            }
+            Action::SteamExit => {
+                self.steam = None;
+                result(St::Ok)
+            }
+            Action::SetSteamTarget(target_c) => {
+                let Some(steam) = self.steam.as_mut() else {
+                    return result(St::Unavailable);
+                };
+                if !(STEAM_TARGET_MIN_C..=STEAM_TARGET_MAX_C).contains(&target_c) {
+                    return result(St::InvalidValue);
+                }
+                steam.target_sensor_c = libm::roundf(target_c);
+                steam.expires_us = expires_us;
+                result(St::Ok)
+            }
+            _ => result(St::Unavailable),
+        }
+    }
+
+    /// Quitte le mode vapeur à son échéance, ou quand la chauffe ne peut plus
+    /// le tenir : chauffage désactivé, verrou, mise à jour.
+    fn tick_steam(&mut self) {
+        let Some(steam) = self.steam else {
+            return;
+        };
+        if self.now() >= steam.expires_us
+            || !self.config.get().heating_enabled
+            || self.snapshot.lockout
+            || self.flash_active
+            || self.pending_flash.is_some()
+        {
+            self.steam = None;
+        }
+    }
+
     fn guided_action(&mut self, clock: Clock, action: Action) -> ActionResult {
         use ActionStatus as St;
         let result = |status| ActionResult::of(status);
@@ -2623,6 +2745,11 @@ impl<S: ConfigStore> Core<S> {
     fn snapshot_now(&self) -> Snapshot {
         let now = self.now();
         let mut result = self.snapshot;
+        if let Some(steam) = self.steam {
+            result.steam_active = true;
+            result.steam_target_c = steam.target_sensor_c;
+            result.steam_remaining_s = (steam.expires_us.saturating_sub(now) / 1_000_000) as u32;
+        }
         result.last_shot_available = self.last_shot.available;
         result.last_shot_weight_g = self.last_shot.weight_g;
         result.last_shot_duration_ms = self.last_shot.duration_ms;

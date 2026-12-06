@@ -5,15 +5,17 @@
 //! [`BrewHeating`](crate::brew_heating::BrewHeating) et ne fait que tenir à
 //! jour son propre état.
 //!
-//! Au repos, un prédicteur de retard ; en purge et en récupération, la
-//! prédiction par la pente et la chaleur en transit.
+//! Au repos et en vapeur, un prédicteur de retard ; en purge et en
+//! récupération, la prédiction par la pente et la chaleur en transit.
 
 use crate::brew_heating::BrewHeating;
-use crate::calibration::boiler_sensor_temperature_c;
+use crate::calibration::{boiler_sensor_temperature_c, boiler_user_temperature_c};
 use crate::config::BREW_TEMPERATURE_TOLERANCE_C;
 
 /// `Brew` : remplissage et pré-infusion ; `Infusion` : infusion, rampe de fin
 /// comprise. Le remboursement de la précharge commence avec `Infusion`.
+/// `Steam` : chaudière tenue à la consigne vapeur par le régulateur de repos,
+/// sous un plafond plus haut.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mode {
     Idle,
@@ -21,6 +23,7 @@ pub enum Mode {
     Brew,
     Infusion,
     Purge,
+    Steam,
 }
 
 /// Mesure de débit accompagnant un pas.
@@ -156,6 +159,9 @@ impl Controller {
     /// L'entrée est dans le domaine utilisateur : 100 °C ici = 114 °C à la
     /// sonde avec l'offset de -14 °C appliqué lors de la lecture NTC.
     pub const MAXIMUM_BOILER_USER_TEMPERATURE_C: f32 = 100.0;
+    /// Plafond du mode vapeur, en domaine utilisateur : 140 °C à la sonde,
+    /// 5 °C au-dessus de la plus haute consigne vapeur.
+    pub const MAXIMUM_STEAM_USER_TEMPERATURE_C: f32 = boiler_user_temperature_c(140.0);
     /// Pendant la précharge et l'écoulement, une lecture NTC manquante coupe
     /// la chauffe sans effacer la loi d'infusion jusqu'à cette durée. Une
     /// trame arrivée quelques ms après le seuil de fraîcheur effaçait sinon la
@@ -226,7 +232,12 @@ impl Controller {
             || !enabled
             || !temperature_c.is_finite()
             || !target_c.is_finite()
-            || temperature_c > Self::MAXIMUM_BOILER_USER_TEMPERATURE_C
+            || temperature_c
+                > if mode == Mode::Steam {
+                    Self::MAXIMUM_STEAM_USER_TEMPERATURE_C
+                } else {
+                    Self::MAXIMUM_BOILER_USER_TEMPERATURE_C
+                }
         {
             self.reset();
             return Output::default();

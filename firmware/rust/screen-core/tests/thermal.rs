@@ -690,3 +690,28 @@ fn cooling_purge_far_from_target() {
     let mut cold = Controller::new();
     assert_eq!(permille(step(&mut cold, 1000, 59.0, 65.0, Mode::Purge)), 0);
 }
+
+#[test]
+fn steam_raises_the_ceiling_only_in_steam_mode() {
+    // 134 °C à la sonde : au-dessus du plafond de l'infusion (114 °C), sous
+    // celui de la vapeur (140 °C).
+    let hot = boiler_user_temperature_c(134.0);
+    let target = boiler_user_temperature_c(135.0);
+    let mut c = Controller::new();
+    step(&mut c, 1000, hot, target, Mode::Steam);
+    assert!(step(&mut c, 1250, hot, target, Mode::Steam).power_permille > 0);
+    let mut c = Controller::new();
+    step(&mut c, 1000, hot, target, Mode::Idle);
+    assert_eq!(
+        step(&mut c, 1250, hot, target, Mode::Idle).power_permille,
+        0
+    );
+    // Au-delà de 140 °C à la sonde, la vapeur coupe aussi.
+    let over = boiler_user_temperature_c(140.5);
+    let mut c = Controller::new();
+    step(&mut c, 1000, over, target, Mode::Steam);
+    assert_eq!(
+        step(&mut c, 1250, over, target, Mode::Steam).power_permille,
+        0
+    );
+}

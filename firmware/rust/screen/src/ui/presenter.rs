@@ -6,7 +6,10 @@ use alloc::{format, rc::Rc, string::String, vec::Vec};
 use brew::{Control, Exit, Kind, Level, Measure, Op, Over, Phase, Profile};
 use screen_core::{
     config::{self, Config},
-    core::{Action, ActionCommand, ActionSource, ActionStatus, Input, Reply},
+    core::{
+        Action, ActionCommand, ActionSource, ActionStatus, Input, Reply, STEAM_TARGET_MAX_C,
+        STEAM_TARGET_MIN_C,
+    },
     guided::{self, Hint, Screen},
     scale_cell::{CalibrationNote, ScaleSource},
     snapshot::{CycleState, Freshness, Snapshot, brew_ready},
@@ -118,6 +121,16 @@ fn refusal_text(status: ActionStatus) -> &'static str {
     }
 }
 /// Température sans décimale quand elle est entière : « 87 », « 87,5 ».
+/// Le mode vapeur serait accepté : mêmes conditions que dans le cœur, sauf
+/// la mise à jour, qui masque déjà l'accueil.
+fn steam_ready(s: &Snapshot, c: &Config) -> bool {
+    c.heating_enabled
+        && s.sensors_alive
+        && !s.lockout
+        && s.cycle_state == CycleState::Idle
+        && !s.maintenance_valve_open
+        && !s.guided.active
+}
 fn degrees(v: f32) -> String {
     if (v - (v + 0.5) as i32 as f32).abs() < 0.05 {
         format!("{v:.0}")
@@ -521,6 +534,11 @@ impl Presenter {
         if s.cycle_state.is_active() && !matches!(id, 9 | 20 | 25) {
             return None;
         }
+        // En vapeur, l'accueil n'offre que la consigne et la sortie ; un appui
+        // résiduel sur une touche de l'accueil normal reste sans effet.
+        if s.steam_active && matches!(id, 1 | 2 | 5 | 21 | 22 | 26 | 27) {
+            return None;
+        }
         match id {
             1 => {
                 self.brew_choice = false;
@@ -535,6 +553,11 @@ impl Presenter {
                 self.editor_home = true;
                 self.edit(TARGET_WEIGHT, c);
                 None
+            }
+            6 | 7 if s.steam_active => {
+                let d = if id == 6 { -1.0 } else { 1.0 };
+                let next = (s.steam_target_c + d).clamp(STEAM_TARGET_MIN_C, STEAM_TARGET_MAX_C);
+                Some(core_action(Action::SetSteamTarget(next)))
             }
             6 | 7 => {
                 let grams = c.profile.target_weight_g()?;
@@ -704,6 +727,11 @@ impl Presenter {
                 self.page = 9;
                 None
             }
+            27 => {
+                self.brew_choice = false;
+                Some(core_action(Action::SteamEnter))
+            }
+            28 => Some(core_action(Action::SteamExit)),
             _ => None,
         }
     }
@@ -881,11 +909,18 @@ impl Presenter {
         } else {
             "-".into()
         });
-        let cold = s.boiler_temperature_c < 50.0;
-        let temp = if cold {
-            s.boiler_sensor_temperature_c.min(50.0)
+        // En vapeur, la consigne se rapporte à la sonde : le bandeau montre la
+        // sonde, pour ne pas afficher deux températures à 14 °C d'écart.
+        let cold = !s.steam_active && s.boiler_temperature_c < 50.0;
+        let (temp, target) = if s.steam_active {
+            (s.boiler_sensor_temperature_c, s.steam_target_c)
+        } else if cold {
+            (
+                s.boiler_sensor_temperature_c.min(50.0),
+                c.brew_temperature_c(),
+            )
         } else {
-            s.boiler_temperature_c
+            (s.boiler_temperature_c, c.brew_temperature_c())
         };
         app.set_temperature(if s.boiler_temperature_valid {
             number(temp, 1, "°").into()
@@ -896,11 +931,11 @@ impl Presenter {
             0x6B615A
         } else if cold {
             0xA485D0
-        } else if s.boiler_temperature_c > c.brew_temperature_c() + 1.0 {
+        } else if temp > target + 1.0 {
             0xB9412F
-        } else if s.brew_temperature_ready {
+        } else if s.brew_temperature_ready || (s.steam_active && temp >= target - 1.0) {
             0x4CAF50
-        } else if s.boiler_temperature_c >= c.brew_temperature_c() - 5.0 {
+        } else if temp >= target - 5.0 {
             0x849B82
         } else {
             0x4A9BB5
@@ -997,6 +1032,26 @@ impl Presenter {
         app.set_plus_enabled(weight.is_some_and(|w| w < max));
         app.set_warning(brew_warning(s, c).into());
         app.set_detail(recipe(&c.profile).into());
+        app.set_steam(s.steam_active);
+        app.set_steam_enabled(steam_ready(s, c));
+        if s.steam_active {
+            app.set_target(format!("{} °C", degrees(s.steam_target_c)).into());
+            app.set_minus_enabled(s.steam_target_c > STEAM_TARGET_MIN_C);
+            app.set_plus_enabled(s.steam_target_c < STEAM_TARGET_MAX_C);
+            app.set_warning(SharedString::default());
+            app.set_detail(
+                format!(
+                    "sonde {} · fin dans {} min",
+                    if s.boiler_temperature_valid {
+                        number(s.boiler_sensor_temperature_c, 1, " °C")
+                    } else {
+                        "-".into()
+                    },
+                    s.steam_remaining_s.div_ceil(60)
+                )
+                .into(),
+            );
+        }
         let rows = c
             .profile
             .phases

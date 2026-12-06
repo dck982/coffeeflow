@@ -224,6 +224,12 @@ pub struct Snapshot {
     /// Dernier écho des capteurs.
     pub heating_power_accepted_pct: f32,
     pub brew_temperature_ready: bool,
+    /// Mode vapeur : infusion, purge et guide refusés.
+    pub steam_active: bool,
+    /// Consigne vapeur à la sonde NTC, sans l'offset de l'infusion.
+    pub steam_target_c: f32,
+    /// Temps restant avant la sortie automatique du mode vapeur.
+    pub steam_remaining_s: u32,
     pub heating_requested: bool,
     pub heating_lease_remaining_ms: u16,
     pub heating_freshness: Freshness,
@@ -312,8 +318,8 @@ pub struct Snapshot {
 
 /// L'infusion peut partir : capteurs vivants, pas de verrou, pompe prête,
 /// chauffage actif et chaudière à la consigne (mesure fraîche, à
-/// [`BREW_TEMPERATURE_TOLERANCE_C`] près et prête), pas de capture en
-/// récupération.
+/// [`BREW_TEMPERATURE_TOLERANCE_C`] près et prête), hors mode vapeur, pas de
+/// capture en récupération.
 pub fn brew_ready(s: &Snapshot, c: &Config) -> bool {
     s.sensors_alive
         && !s.lockout
@@ -326,6 +332,7 @@ pub fn brew_ready(s: &Snapshot, c: &Config) -> bool {
         && libm::fabsf(s.boiler_temperature_c - c.brew_temperature_c())
             <= BREW_TEMPERATURE_TOLERANCE_C
         && s.brew_temperature_ready
+        && !s.steam_active
         && !s.capture_cooldown
 }
 
@@ -392,6 +399,9 @@ impl Default for Snapshot {
             heating_power_pct: 0.0,
             heating_power_accepted_pct: 0.0,
             brew_temperature_ready: false,
+            steam_active: false,
+            steam_target_c: 0.0,
+            steam_remaining_s: 0,
             heating_requested: false,
             heating_lease_remaining_ms: 0,
             heating_freshness: Freshness::Missing,

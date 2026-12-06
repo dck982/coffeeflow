@@ -18,7 +18,7 @@ l'interface et les transitions, pas la physique thermique/hydraulique réelle.
 
 Les captures n'ouvrent pas de fenêtre : elles utilisent le renderer logiciel,
 le même fichier Slint, les polices embarquées et des pixels RGB565, reconvertis
-en PNG. `--list` énumère les scénarios : accueil avec et sans balance, infusion
+en PNG. `--list` énumère les scénarios : accueil avec et sans balance, accueil en vapeur, infusion
 (deux phases), résumé, purge, deux onglets de réglages, diagnostic, deux pavés,
 page du profil (profil par défaut et profil de dix phases), maintenance et
 plein écran. Le banc ne porte que le profil par défaut.

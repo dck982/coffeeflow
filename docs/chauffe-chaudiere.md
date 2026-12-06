@@ -1305,8 +1305,17 @@ chauffe s'active et se coupe à la main.
    horodatage client. L'écho de puissance et `heating.on` viennent du module
    capteurs ; une absence d'écho frais doit apparaître dans l'analyse.
 
-Le mode vapeur reste à ajouter : il devra sélectionner une cible propre,
-bloquer l'infusion et garder la purge disponible.
+Le mode vapeur (1.2.0) vise une consigne propre, donnée à la sonde : 130 °C
+par défaut, de 115 à 135 °C, soit 116 °C par défaut dans le domaine
+utilisateur. Le régulateur de repos la tient, avec un plafond de sécurité de
+140 °C à la sonde au lieu de 114 °C. Il bloque l'infusion et la purge ; la
+purge revient dès la sortie pour refroidir la chaudière. Ordres de grandeur :
+de 104 à 130 °C à la sonde, 33 kJ, soit environ 28 s à 1 200 W plus le retard
+de la sonde ; la redescente par les seules pertes prend environ 15 min, et
+environ 85–100 ml d'eau froide purgée la raccourcissent. La vapeur saturante
+donne 1,7 bar relatif à 130 °C (0,7 à 115 °C, 2,1 à 135 °C) : la sonde de
+pression vérifie la température de la NTC. Le régulateur n'a pas encore été
+essayé en vapeur ; le soutirage pendant le moussage n'est pas modélisé.
 
 ## Remplacement prévu par une PT1000
 

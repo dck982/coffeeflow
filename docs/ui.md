@@ -56,6 +56,10 @@ La couleur de la température suit l'état de la chaudière :
 - vert-gris : à moins de 5 °C sous la consigne ;
 - bleu : encore en chauffe.
 
+En mode vapeur, le bandeau affiche la sonde (sans l'offset de l'infusion) et
+les couleurs se rapportent à la consigne vapeur : vert à un degré près, rouge
+au-delà.
+
 ## Accueil et repos
 
 L'accueil est la page 0. Une pastille sous le bandeau porte le nom du profil
@@ -69,7 +73,7 @@ poids ; sans panier, ce morceau saute). Une ligne rouge dit pourquoi
 l'infusion est refusée : défaut de pompe, pompe à sec, pompe pas prête,
 balance absente, chauffage désactivé, chaudière en chauffe.
 
-Trois boutons en bas :
+Quatre boutons en bas :
 
 - **infuser · 20 g**, principal, qui ouvre la fenêtre de choix
   ci-dessous. Il est actif dès que la machine accepterait une purge (capteurs
@@ -77,7 +81,33 @@ Trois boutons en bas :
   **sans balance, il est grisé** et la ligne rouge dit « balance absente » :
   il n'y a plus d'infusion au temps ;
 - **purge**, qui pompe tant que le doigt reste appuyé ;
-- **réglages**.
+- **vapeur**, une icône de trois volutes au-dessus d'une ligne, qui passe
+  l'accueil en mode vapeur (voir ci-dessous). Grisé si
+  le chauffage est désactivé, pendant un cycle, la vidange ou le guide ;
+- **réglages**, réduit à son icône centrée.
+
+### Mode vapeur
+
+Le mode vapeur porte la chaudière à **130 °C à la sonde NTC**, comme la
+machine d'origine. La consigne se rapporte à la sonde elle-même, sans
+l'offset de −14 °C de l'infusion. L'accueil change :
+
+- la pastille indique « vapeur » en orange et n'ouvre plus la page du profil ;
+- au centre, la consigne en grand (`130 °C`) ; « − » et « + » la règlent par
+  degré de 115 à 135 °C ; un appui sur la valeur n'ouvre pas de pavé ;
+- la ligne de recette devient `sonde 127,4 °C · fin dans 9 min` ;
+- en bas, **quitter la vapeur** (principal) et l'icône des réglages. Infuser
+  et purge disparaissent : le cœur refuse aussi l'infusion, la purge et le
+  guide, quelle que soit la source.
+
+La consigne n'est pas enregistrée : chaque entrée repart de 130 °C, et un
+redémarrage repart en mode normal. Le mode se quitte seul **10 min** après
+l'entrée ou le dernier réglage, ainsi qu'à la désactivation du chauffage, au
+verrou de sécurité ou au début d'une mise à jour. À la sortie, la consigne
+d'infusion revient. La purge redevient disponible tout de suite, même
+chaudière chaude, pour accélérer la descente ; l'infusion attend comme
+d'habitude que la chaudière soit à un degré de sa consigne. Ni l'API HTTP ni
+la télémétrie ne connaissent ce mode.
 
 La fenêtre de choix se superpose à l'accueil. Son titre « infuser » est suivi,
 à droite, du nom du profil. Sous les trois boutons, une ligne rappelle la
@@ -315,7 +345,7 @@ cargo +stable test --manifest-path firmware/rust/screen-sim/Cargo.toml
 ```
 
 Sans argument, une fenêtre de 800 × 480 s'ouvre. `--snapshots` écrit en PNG les
-scénarios (accueil, infusion, résumé, purge, réglages, diagnostic, pavés,
+scénarios (accueil, vapeur, infusion, résumé, purge, réglages, diagnostic, pavés,
 page du profil, maintenance, plein écrans) avec le renderer logiciel, sans fenêtre.
 `--list` les énumère. Le banc illustre l'interface et ses transitions, pas la
 physique thermique ou hydraulique.

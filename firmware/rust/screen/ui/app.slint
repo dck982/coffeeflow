@@ -25,9 +25,10 @@ component Key inherits Rectangle {
     Label { text: root.label; font-size: root.content-size; color: root.selected-toggle ? Theme.bg : !root.enabled ? Theme.faint : root.destructive ? Theme.fault : root.primary ? Theme.accent : Theme.text; horizontal-alignment: center; x: root.icon != 0 ? 32px : 0px; width: parent.width - self.x; }
     // Les tracés SVG sont pré-rendus au build : les icônes restent disponibles
     // sans le moteur de chemins vectoriels, qui exige std dans Slint 1.18.
-    if root.icon == 1: Image { x: 18px; y: (parent.height - 32px) / 2; width: 32px; height: 32px; source: @image-url("icons/cup.svg"); colorize: Theme.accent; }
-    if root.icon == 2: Image { x: 18px; y: (parent.height - 32px) / 2; width: 32px; height: 32px; source: @image-url("icons/drop.svg"); colorize: Theme.full; }
-    if root.icon == 3: Image { x: 18px; y: (parent.height - 32px) / 2; width: 32px; height: 32px; source: @image-url("icons/settings.svg"); colorize: Theme.dim; }
+    if root.icon == 1: Image { x: root.label == "" ? (parent.width - 32px) / 2 : 18px; y: (parent.height - 32px) / 2; width: 32px; height: 32px; source: @image-url("icons/cup.svg"); colorize: Theme.accent; }
+    if root.icon == 2: Image { x: root.label == "" ? (parent.width - 32px) / 2 : 18px; y: (parent.height - 32px) / 2; width: 32px; height: 32px; source: @image-url("icons/drop.svg"); colorize: Theme.full; }
+    if root.icon == 3: Image { x: root.label == "" ? (parent.width - 32px) / 2 : 18px; y: (parent.height - 32px) / 2; width: 32px; height: 32px; source: @image-url("icons/settings.svg"); colorize: Theme.dim; }
+    if root.icon == 4: Image { x: root.label == "" ? (parent.width - 32px) / 2 : 18px; y: (parent.height - 32px) / 2; width: 32px; height: 32px; source: @image-url("icons/steam.svg"); colorize: Theme.text; }
     touch := TouchArea { enabled: root.enabled; clicked => { root.clicked(); } pointer-event(event) => { if event.kind == PointerEventKind.down { root.held(true); } if event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel { root.held(false); } } }
 }
 component Back inherits Key {
@@ -57,6 +58,8 @@ export component AppWindow inherits Window {
     in property <bool> minus-enabled: true;
     in property <bool> plus-enabled: true;
     in property <string> warning;
+    in property <bool> steam: false;
+    in property <bool> steam-enabled: false;
     in property <string> detail;
     in property <string> clock: "-";
     in property <string> version;
@@ -144,18 +147,20 @@ export component AppWindow inherits Window {
     if root.page == 0: Rectangle {
         background: transparent;
         Rectangle { x: 280px; y: 84px; width: 240px; height: 40px; border-radius: 20px; background: Theme.raised; border-width: 1px; border-color: Theme.hairline;
-            Label { x: 16px; width: 208px; text: root.profile-name; font-size: 18px; color: Theme.dim; horizontal-alignment: center; }
+            Label { x: 16px; width: 208px; text: root.steam ? "vapeur" : root.profile-name; font-size: 18px; color: root.steam ? Theme.accent : Theme.dim; horizontal-alignment: center; }
         }
-        TouchArea { x: 280px; y: 76px; width: 240px; height: 56px; clicked => { root.command(26, ""); } }
+        TouchArea { x: 280px; y: 76px; width: 240px; height: 56px; enabled: !root.steam; clicked => { root.command(26, ""); } }
         Label { y: 122px; height: 92px; width: 800px; font-size: 76px; text: root.target; horizontal-alignment: center; }
-        TouchArea { x: 256px; y: 132px; width: 288px; height: 82px; clicked => { root.command(5, ""); } }
+        TouchArea { x: 256px; y: 132px; width: 288px; height: 82px; enabled: !root.steam; clicked => { root.command(5, ""); } }
         Key { x: 256px; y: 216px; width: 136px; height: 80px; label: "−"; content-size: 40px; enabled: root.minus-enabled; clicked => { root.command(6, ""); } }
         Key { x: 408px; y: 216px; width: 136px; height: 80px; label: "+"; content-size: 40px; enabled: root.plus-enabled; clicked => { root.command(7, ""); } }
         Label { y: 312px; height: 24px; width: 800px; font-size: 18px; text: root.detail; color: Theme.faint; horizontal-alignment: center; }
         Label { y: 336px; height: 24px; width: 800px; font-size: 18px; text: root.warning; color: Theme.fault; horizontal-alignment: center; }
-        Key { x: 32px; y: 368px; width: 288px; height: 88px; primary: true; icon: 1; label: root.brew-label; enabled: root.brew-enabled; clicked => { root.command(21, ""); } }
-        Key { x: 336px; y: 368px; width: 200px; height: 88px; icon: 2; label: "purge"; held(down) => { root.command(down ? 2 : 3, ""); } }
-        Key { x: 552px; y: 368px; width: 216px; height: 88px; icon: 3; label: "réglages"; clicked => { root.command(8, ""); } }
+        if !root.steam: Key { x: 32px; y: 368px; width: 256px; height: 88px; primary: true; icon: 1; label: root.brew-label; enabled: root.brew-enabled; clicked => { root.command(21, ""); } }
+        if !root.steam: Key { x: 304px; y: 368px; width: 152px; height: 88px; icon: 2; label: "purge"; held(down) => { root.command(down ? 2 : 3, ""); } }
+        if !root.steam: Key { x: 472px; y: 368px; width: 136px; height: 88px; icon: 4; label: ""; enabled: root.steam-enabled; clicked => { root.command(27, ""); } }
+        if root.steam: Key { x: 32px; y: 368px; width: 576px; height: 88px; primary: true; label: "quitter la vapeur"; clicked => { root.command(28, ""); } }
+        Key { x: 624px; y: 368px; width: 144px; height: 88px; icon: 3; label: ""; clicked => { root.command(8, ""); } }
     }
     if root.page == 1: Rectangle {
         background: transparent;

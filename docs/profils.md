@@ -7,6 +7,11 @@ régulation de pression et la régulation au débit restent les nôtres ; seul
 le séquencement change. Il remplace les réglages plats actuels (remplissage,
 pré-infusion, cible pression, cible débit, cible temps).
 
+**État au 6 décembre 2026.** Les étapes 1 à 8 du plan sont faites, et la 9
+hormis le flash et l'infusion de niveau 1 (voir le plan plus bas). Ce
+document reste la référence de conception ; là où l'implémentation a
+tranché ou dévié, le texte le dit.
+
 ## Décisions
 
 - La machine porte **un seul profil**. La bibliothèque vit dans le dépôt,
@@ -93,7 +98,9 @@ la même grandeur.
 | opérateur autre que `gte`/`lte` | refus |
 | `type: standard` | les phases portant une condition au poids prennent la durée maximale (300 s) : chez Gaggimate, le poids y prime sur la durée |
 | `description`, `id`, `favorite`, `selected`, clés `_…` | non reprises |
-| aucune condition au poids ni au ratio | refus, sauf `--weight` qui ajoute « poids ≥ valeur » à la dernière phase |
+| aucune condition au poids ni au ratio | refus, sauf `--weight` qui ajoute « poids ≥ valeur » à la dernière phase ; `--weight` est ignoré, avec avertissement, si une condition au poids existe déjà |
+| transition Gaggimate de durée 0 | retirée, avec avertissement : chez nous, 0 vaut toute la phase |
+| valeur entre deux pas de notre format | arrondie au pas, avec avertissement |
 | condition `ratio` sans `dose` ni `--dose` | refus |
 | nom de phase de plus de 24 caractères | tronqué, avertissement |
 | consigne ou limite de pression au-dessus de `OPV_LIMIT_BAR` | ramenée à 10 bar, avertissement (Pressurize d'Adaptive demande 11 bar) |
@@ -140,7 +147,7 @@ Fichier JSON, clés en anglais comme `/config`, unités dans le nom :
 | `format` | 1 ; un autre numéro est refusé |
 | `name` | 1 à 20 caractères, sans espace en tête ni en fin |
 | `basket` | 0 à 24 caractères, facultatif |
-| `dose_g` | 3,0 à 30,0 par 0,1, ou absent ; obligatoire avec une condition `ratio` |
+| `dose_g` | 3,0 à 30,0 par 0,1, ou absent (0 dans le blob) ; obligatoire avec une condition `ratio` |
 | `temperature_c` | consigne d'infusion, dans les bornes actuelles de `brew_temperature_c` |
 | `stop_lead_g` | 0 à 20 par 0,5 |
 | `phases` | 1 à 10 |
@@ -152,14 +159,32 @@ Phase :
 | `name` | 1 à 24 caractères |
 | `kind` | `filling`, `preinfusion`, `ramp`, `brew` ; jamais décroissant d'une phase à la suivante |
 | `pump.control` | `off`, `pressure` ou `flow` |
-| `pump.pressure_bar` | consigne si `control` vaut `pressure`, limite si `flow` ; 0 à 10 (`OPV_LIMIT_BAR`) par 0,01, ou `"hold"` ; absente : `OPV_LIMIT_BAR` |
-| `pump.flow_ml_s` | consigne si `control` vaut `flow`, limite si `pressure` ; 0 à 15 par 0,01, ou `"hold"` ; absente : pas de limite |
-| `transition` | facultative : `{ "curve": "linear", "over": "time", "length": 2.5, "from_measured": false }` ; `curve` parmi `linear`, `ease_in`, `ease_out`, `ease_in_out` ; `over` parmi `time` (s), `weight` (g), `pumped` (ml) ; absente : changement immédiat |
+| `pump.pressure_bar` | consigne si `control` vaut `pressure`, limite si `flow` ; 0 à 10 (`OPV_LIMIT_BAR`) par 0,01, ou `"hold"` ; absente : `OPV_LIMIT_BAR` ; refusée en `off` |
+| `pump.flow_ml_s` | consigne si `control` vaut `flow`, limite si `pressure` ; 0 à 15 par 0,01, ou `"hold"` ; absente : pas de limite ; refusée en `off` |
+| `transition` | facultative : `{ "curve": "linear", "over": "time", "length": 2.5, "from_measured": false }` ; `curve` parmi `linear`, `ease_in`, `ease_out`, `ease_in_out` ; `over` parmi `time` (s), `weight` (g), `pumped` (ml) ; `length` 0 à 500 par 0,1 ; absente : changement immédiat |
 | `duration_s` | 0,5 à 300 par 0,1 ; plafond de la phase |
 | `exits` | 0 à 4 conditions `{measure, op, value}` ; `measure` parmi `weight`, `ratio`, `pressure`, `flow`, `pumped` ; `op` parmi `>=`, `<=` |
 
+Bornes de `value` selon `measure` :
+
+| `measure` | Bornes | Pas |
+|---|---|---|
+| `weight` | 0 à 200 g | 0,1 |
+| `ratio` | 0 à 20 | 0,01 |
+| `pressure` | 0 à 10 bar | 0,01 |
+| `flow` | 0 à 15 ml/s | 0,01 |
+| `pumped` | 0 à 500 ml | 0,1 |
+
 La consigne est obligatoire pour le mode choisi (`pressure_bar` en
-`pressure`, `flow_ml_s` en `flow`) ; `off` n'en a pas.
+`pressure`, `flow_ml_s` en `flow`) ; `off` n'en a pas, et **une limite
+présente en `off` est refusée aussi**. Une clé JSON inconnue, à n'importe
+quel niveau, est refusée.
+
+Le blob du profil en NVS fait **611 octets** : un en-tête de 71 octets
+(version du codage en tête, `BLOB_VERSION` = 1, un autre numéro est refusé),
+puis dix phases de 54 octets, vides ou non. Pression et débit y valent
+`0xFFFF` pour « absent » et `0xFFFE` pour `hold` ; une dose de 0 est une dose
+absente.
 
 Le profil doit contenir au moins une condition `weight` ou `ratio`. Le
 **poids cible** est la plus grande d'entre elles, en grammes (ratio × dose).
@@ -172,10 +197,11 @@ coffeetool et l'écran appliquent la même validation, dans le crate partagé
 | Étape | Règle |
 |---|---|
 | 1 | `filling` : les phases du début jusqu'à la première qui porte une condition `pressure >=`, incluse ; sans une telle condition, la première phase seule |
-| 2 | `ramp` : la première phase suivante dont la pression (consigne, ou limite en mode débit) atteint 6 bar ou plus ; si c'est la dernière phase, elle est `brew` |
+| 2 | `ramp` : la première phase suivante dont la pression **explicite** (consigne en pression, ou limite explicite en débit) atteint 6 bar ou plus ; si c'est la dernière phase, elle est `brew`. Une limite absente (10 bar par défaut) ne compte pas |
 | 3 | `preinfusion` : les phases entre 1 et 2 |
 | 4 | `brew` : les phases après 2 |
 | 5 | sans phase à 6 bar : après 1, les phases marquées `brew` chez Gaggimate sont `brew`, les autres `preinfusion` |
+| 6 | une fois `brew`, une phase reste `brew` : le `kind` ne décroît jamais |
 
 Sur les profils téléchargés :
 
@@ -213,7 +239,7 @@ Démarrage refusé sans balance présente ; la ligne rouge de l'accueil dit
 |---|---|
 | `weight` | poids depuis la tare de départ (fin de pré-chauffe) |
 | `ratio` | `weight` ÷ `dose_g` |
-| `pressure` | capteur ; une condition sur la pression exige deux mesures consécutives qui la remplissent (150 ms, comme le remplissage actuel) |
+| `pressure` | capteur ; une condition sur la pression est remplie quand elle est **tenue 150 ms** (deux mesures consécutives, comme le remplissage actuel) ; capteur invalide : condition non remplie |
 | `flow` | phases `filling` et `preinfusion` : **Digmesa**, toujours ; phases `ramp` et `brew` : **débit en tasse estimé** (filtre actuel : balance sur 1,5 s plus variations du Digmesa, corrigé de la compliance) dès que le poids atteint 0,3 g et que l'estimation est calculable, Digmesa avant |
 | `pumped` | volume Digmesa depuis le début de la phase |
 
@@ -224,7 +250,19 @@ goutte : c'est accepté. Une goutte tombée pendant un remplissage rapide
 
 Pendant la première seconde du cycle, les conditions `pressure >=` ne sont
 pas évaluées : la pression au repos, jusqu'à 1,44 bar, retombe pendant ce
-temps (garde actuelle du remplissage).
+temps (garde actuelle du remplissage). La garde ne vaut que pour `>=` : une
+condition `<=` est évaluée tout de suite.
+
+Cas sans mesure :
+
+- **capteur de pression invalide** : les boucles de pression se mettent au
+  plancher de pompe, les conditions de pression ne sont pas remplies et le
+  débit en tasse n'est pas calculable (le Digmesa reste la mesure de débit) ;
+- **poids absent** : les conditions `weight` et `ratio` ne sont pas remplies.
+
+À chaque pas, le **poids cible − anticipation est testé avant les
+conditions de la phase** : un tir qui l'atteint s'arrête sans évaluer le
+reste.
 
 ### Consignes et transitions
 
@@ -251,12 +289,27 @@ La commande de pompe est le **minimum** de deux boucles : celle de la
 consigne et celle de la limite. Si une limite de débit manque, sa boucle se tait ; une limite de pression
 absente vaut `OPV_LIMIT_BAR`.
 L'intégrale de la boucle non retenue suit la commande appliquée, pour
-qu'elle reprenne sans à-coup.
+qu'elle reprenne sans à-coup. **Point ouvert, à confirmer au niveau 1 :**
+l'implémentation garde l'intégrale de la boucle de **limite de pression** au
+moins au plancher de pompe, au lieu de la faire suivre sans condition la
+commande appliquée. La limite se retient alors dans une bande de
+(commande − plancher) / Kp sous elle : au-delà, la bande proportionnelle
+ramène la pompe vers le plancher plutôt que de la laisser à la commande de
+l'autre boucle. Sur le modèle simple, la version actuelle et la variante
+« intégrale = commande appliquée » donnent :
+
+| Cas | Version actuelle | Variante |
+|---|---|---|
+| Pic de pré-infusion (limite 2,75 bar) | 2,77 bar | 2,65 bar |
+| Montée vers 8 bar | 4,85 s (bornée par le plafond de pompe et la rampe) | identique |
+| Remplissage à 4,5 ml/s sous une galette qui monte à 7 bar | 7 bar tenu, pompe à 40 % | freinée à 35–37 % |
+
+Le niveau 1 dira laquelle des deux vaut mieux sur une vraie galette.
 
 | Boucle | Mise en œuvre |
 |---|---|
-| Pression | le PI actuel (6 %/bar, 4,5 %/bar·s), terme dérivé sur la mesure de l'entrée dans une phase dont la consigne dépasse la mesure de plus de 1 bar jusqu'au premier sommet |
-| Débit, Digmesa | anticipation 1 % par 0,112 ml/s (débit mesuré sous faible charge le 4/12), plus un PI lent sur le débit Digmesa ; gains affinés au simulateur |
+| Pression | PI de 6 %/bar et 4,5 %/bar·s, terme dérivé (0,75 %/(bar/s)) sur la mesure à l'entrée d'une phase dont la pression visée dépasse la mesure de plus de 1 bar, jusqu'au premier sommet |
+| Débit, Digmesa | anticipation 1 % par 0,112 ml/s (débit mesuré sous faible charge le 4/12), Kp 3 %/(ml/s), intégrale de 2 s bornée à ± 30 % ; le débit mesuré est ignoré pendant la première seconde où la pompe démarre depuis l'arrêt (retard du Digmesa) |
 | Débit, en tasse | la cascade actuelle : elle déplace la consigne du PI de pression entre 0 et la limite de pression de la phase ; au passage du Digmesa à la tasse, la consigne part de la pression mesurée |
 
 Contraintes de la machine, qui passent avant le profil :
@@ -266,8 +319,8 @@ Contraintes de la machine, qui passent avant le profil :
   arrêtent la pompe. Une phase qui demande une pression très basse
   (« Dripping » d'Adaptive, 0,1 bar) se tient donc à la pression que donne
   le plancher.
-- **Plafond de pompe** (réglage global, 60 % par défaut, l'actuel
-  `brew.pump_pct`) : au-delà, la pression monte à ≈ 25 bar/s et aucun réglage
+- **Plafond de pompe** (réglage global, 60 % par défaut, `brew.pump_max_pct`
+  dans `/config`, 15 à 100 par 5) : au-delà, la pression monte à ≈ 25 bar/s et aucun réglage
   ne retient le pic sous 14 bar. Une consigne de débit au-dessus du plafond
   (≈ 9 ml/s à vide) sature, avec un avertissement à l'import.
 - La rampe de démarrage en pourcentage (pas de 5 % sur 2,5 s) et la prise en
@@ -348,7 +401,8 @@ un point de la machine (remplissage, pré-infusion, montée, régulation)
 arrête la suite et se corrige d'abord dans le profil (débits, limites),
 ensuite dans le moteur.
 
-Avant ce flash, les tests du moteur rejouent le profil sur un modèle
+Avant ce flash (le moteur est écrit et testé ; le flash et l'infusion de
+niveau 1 restent à faire), les tests du moteur rejouent le profil sur un modèle
 simple (pompe à 0,112 ml/s par %, galette résistive) et vérifient l'ordre
 des phases, les commandes de pompe aux bornes et la sortie de chaque
 condition. La boucle de débit Digmesa démarre sur l'anticipation (1 % par
@@ -368,15 +422,18 @@ pic sous 9,55 bar, plateau entre 8,9 et 9,2 bar.
 - **NVS** : schéma 15. Le blob garde les réglages globaux et un profil codé
   en binaire à taille fixe : nombres entiers au pas du format (0,01 bar,
   0,01 ml/s, 0,1 g, 0,1 s, 0,1 ml, 0,01 de ratio), textes sur 32 octets.
-  Environ 50 octets par phase, 560 octets le profil plein, deux fois avec
-  les copies A/B.
+  Le blob du profil fait 611 octets (71 d'en-tête, dix phases de 54), deux
+  fois avec les copies A/B.
 - **Migration** depuis le schéma 14 : les réglages globaux sont repris
   (précharge et plafond de pompe pris du profil actif) ; le profil devient
   single espresso, embarqué dans le firmware, jusqu'au prochain `load`.
 - **HTTP** : `GET /profile` rend le profil dans notre format ; `PUT
   /profile` le remplace, tout ou rien, refusé pendant un cycle. Le corps
-  reste sous `MAX_BODY` (4 096 o) : Classic converti fait environ 1,5 Ko.
-  `/config` perd les profils et les champs qui passent au profil.
+  reste sous `MAX_BODY`, **portée à 8 192 o** : un profil plein (10 phases, 4
+conditions et une transition chacune) fait environ 4,2 Ko en JSON compact,
+Classic converti environ 1,5 Ko.
+  `/config` perd les profils et les champs qui passent au profil ;
+  `brew.pump_pct` devient `brew.pump_max_pct` (15 à 100 par 5).
 - Les arrondis au pas du codage font qu'un profil relu peut différer du
   fichier au dernier chiffre ; `profile diff` compare aux pas près.
 
@@ -400,7 +457,8 @@ export` les ramène dans le dépôt.
 ### Accueil
 
 - La pastille porte le nom du profil ; un appui ouvre la **page du
-  profil** (lecture seule). L'écran de choix (id 26) disparaît.
+  profil** (lecture seule, page 9 du présentateur ; le geste 26, ancien
+  écran de choix, ouvre désormais cette page).
 - En grand, le **poids cible**, avec « − » et « + » (0,5 g, 10 à 100 g) et le
   pavé. Changer le poids cible remplace chaque condition égale à l'ancien
   poids cible (`weight` : la nouvelle valeur ; `ratio` : nouvelle valeur ÷
@@ -441,16 +499,21 @@ Les onglets cibles, remplissage et pré-infusion, pompes disparaissent.
 
 ## Capture, télémétrie, outils
 
-- L'en-tête de la capture HF embarque le profil complet dans notre format ;
-  chaque échantillon porte l'indice de phase. `describe_hf_capture.py` en
+- L'en-tête de la capture HF (`hf_capture.v4`) embarque le profil complet
+  dans notre format, tel que le rend `GET /profile` ; chaque échantillon
+  porte `phase_index` (`null` hors phases : pré-chauffe, gouttes, purge) et
+  `flow_setpoint_ml_s`, et son `mode` peut valoir `ramp`. `describe_hf_capture.py` en
   tire segments, temps d'infusion et plateau, et garde l'ancienne logique
   pour les captures antérieures.
 - `cycle_state` garde ses valeurs (`filling`, `preinfusion`, `brew` pour
   `ramp` et `brew`) ; s'ajoutent `phase_index` et `phase_name`.
 - `StopReason::TargetTime` disparaît ; le numéro 1 reste réservé.
-- À mettre à jour avec la mise en service : `ui.md`, `ecran-infusion.md`,
+- Mis à jour le 6 décembre 2026 : `ui.md`, `ecran-infusion.md`,
   `flowcontrol.md` (fin des seuils 0.5.14), `methode-infusion.md` (la ligne
   « Attendu » du journal cite le fichier de profil et son commit).
+- **Chauffe** : la pause de chauffe vaut pour toute phase sans impulsion du
+  Digmesa depuis 500 ms, pompe arrêtée comprise ; le plafond de 90 % du début
+  de remplissage ne s'applique pas à une phase pompe arrêtée.
 
 ## Plan d'implémentation
 
@@ -479,7 +542,10 @@ pas, seul l'écran est reflashé.
 
 ### Étapes
 
-**1. Crate `brew`** — nouveau crate `firmware/rust/brew`, sans `std`
+*Faites : 1 à 8, et 9 hormis le flash et l'infusion de niveau 1 ; 10 et 11
+restent à faire. Le plan est gardé tel quel.*
+
+**1. Crate `brew`** (faite) — nouveau crate `firmware/rust/brew`, sans `std`
 (`libm`, serde en option), partagé par l'écran, coffeetool et le
 simulateur. Cette étape y met le format : types (`Profile`, `Phase`, `Pump`,
 `Transition`, `Exit`, `Kind`), bornes, `OPV_LIMIT_BAR`, validation (une
@@ -489,7 +555,7 @@ espresso) y est une constante. Tests : aller-retour binaire et JSON, chaque
 borne, ordre des `kind`, poids cible, profil plein de 10 phases et
 4 conditions.
 
-**2. Profils du dépôt et `import`/`check`** — `coffeetool/src/profile.rs`
+**2. Profils du dépôt et `import`/`check`** (faite) — `coffeetool/src/profile.rs`
 réécrit, hors ligne, sur le crate `brew`. Lecture Gaggimate, règles
 d'import, déduction du `kind`, anticipation par défaut, avertissements,
 écriture de `profiles/<nom>.json`. Écrire à la main
@@ -497,7 +563,7 @@ d'import, déduction du `kind`, anticipation par défaut, avertissements,
 utilisent des profils Gaggimate écrits pour l'occasion : les fichiers
 téléchargés ne sont pas versionnés (licence de leurs auteurs inconnue).
 
-**3. Moteur de phases** — `brew/src/engine.rs`. Il reprend de `machine.rs`
+**3. Moteur de phases** (faite) — `brew/src/engine.rs`. Il reprend de `machine.rs`
 le PI de pression, l'estimation du débit en tasse et la cascade, et ajoute :
 enchaînement et conditions (confirmation de pression, garde d'une seconde),
 transitions, `hold`, boucle de débit Digmesa, sélection du minimum et suivi
@@ -515,7 +581,7 @@ section « Validation » : un cas par mode, par condition, par courbe,
 plusieurs phases finies dans un pas, contraintes de pompe ; `tests/machine.rs`
 de l'écran réduit à la pré-chauffe, la purge et l'arrêt.
 
-**4. Configuration et HTTP** — schéma 15 dans `config.rs` : réglages globaux
+**4. Configuration et HTTP** (faite) — schéma 15 dans `config.rs` : réglages globaux
 (`heating_enabled`, `brew_preheat_time_s`, `brew_pump_max_pct`, purge, ui,
 scace) et un profil binaire ; disparition de `active_profile`,
 `profile_count`, `select_profile`, `take_settings`/`give_settings`. Migration
@@ -528,7 +594,7 @@ réécrivent le profil stocké. Refus de démarrage `ActionStatus::NoScale`
 réservés. Tests : `profiles.rs` remplacé, `config.rs` (migration depuis 14),
 `http.rs`, `golden_json.rs`.
 
-**5. Résumé, capture, état, chauffe** — `ShotSampleMode` et
+**5. Résumé, capture, état, chauffe** (faite) — `ShotSampleMode` et
 `hf_capture::SampleMode` gagnent `ramp` ; segments par `kind` ;
 `ShotSummaryBuilder::reset` ne prend plus de pression cible ; temps
 d'infusion et plateau au début de la première phase `brew`. Capture
@@ -539,29 +605,29 @@ reste au premier niveau pour `coffeetool tds`), échantillon `phase_index`.
 chauffe par `kind` (`filling`, `preinfusion` → `Brew` ; `ramp`, `brew` →
 `Infusion`), pause étendue à toute phase sans impulsion récente.
 
-**6. Interface** — `presenter.rs` et `app.slint` : accueil (poids cible par
+**6. Interface** (faite) — `presenter.rs` et `app.slint` : accueil (poids cible par
 `SetTargetWeight`, ligne de recette, refus « balance absente »), page du
 profil (nouvel écran, remplace l'écran 26), titre de phase, frise par
 `kind`, onglets « infusion » et « machine », retrait du choix des critères
 de pré-infusion ; guide sur la température du profil. `screen-sim` : un
 profil de démonstration.
 
-**7. coffeetool `load`, `export`, `diff`** — sur `/profile` ; retrait de
+**7. coffeetool `load`, `export`, `diff`** (faite) — sur `/profile` ; retrait de
 `list/add/rename/set/rm/use` ; `config restore` refuse les fichiers du
 schéma 14 (message explicite).
 
-**8. Analyse** — `describe_hf_capture.py` et `plot_hf_capture.py` lisent
+**8. Analyse** (faite) — `describe_hf_capture.py` et `plot_hf_capture.py` lisent
 v4 (segments et plateau par `kind`, consigne lue dans le profil) et gardent
 v1 à v3 ; tests `uv run --with pytest`. Nécessaire au niveau 1 : la
 comparaison se fait avec le rapport habituel.
 
-**9. Livraison et niveau 1** — mise à jour de `ui.md`, `ecran-infusion.md`,
+**9. Livraison et niveau 1** (docs faites ; flash et infusion à faire) — mise à jour de `ui.md`, `ecran-infusion.md`,
 `flowcontrol.md`, `methode-infusion.md` ; version de l'écran dans
 `protocol/version.rs` ; image à flasher livrée, David flashe ;
 `profile load profiles/single-espresso.json`, puis infusion jugée sur les
 plages du niveau 1.
 
-**10. Simulateur Rust (niveau 2)** — nouveau crate hôte
+**10. Simulateur Rust (niveau 2)** (à faire) — nouveau crate hôte
 `firmware/rust/brew-sim` : modèle de pompe MPB015 (vitesse par %, vitesse
 perdue par bar, fuite interne, retard de commande), galette lue dans les
 captures, Digmesa quantifié à 0,4 ml et balance retardée, comme les
@@ -645,8 +711,9 @@ protection mécanique.
    impulsions, soit 1,2 s de fenêtre à 1 ml/s. Une condition « débit ≤ 1 »
    (Classic) réagit avec ce retard, et la boucle de débit Digmesa est lente
    sous 2 ml/s.
-4. **Corps HTTP de 4 096 o** : coffeetool envoie le profil compact ; un JSON
-   indenté de 10 phases peut dépasser.
+4. **Corps HTTP de 8 192 o** (porté de 4 096 o) : un profil plein fait
+   environ 4,2 Ko en JSON compact, sous la limite ; coffeetool l'envoie
+   compact, un JSON indenté de 10 phases peut dépasser.
 5. **Anciennes sauvegardes** : les fichiers de `configs/` (schéma 14) ne
    se restaurent plus. Les deux profils actuels sont réécrits à la main dans
    `profiles/` (étape 2) ; rien d'autre n'est à récupérer.

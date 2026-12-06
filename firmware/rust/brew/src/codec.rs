@@ -100,11 +100,15 @@ fn units(value: f32, per_unit: f32, max: u16) -> u16 {
     }
 }
 
+// LLVM replie un choix entre deux flottants constants en une table que le
+// backend Xtensa ne sait pas sélectionner (« Cannot select PCREL_WRAPPER ») ;
+// `black_box` sur l'entier empêche ce repli.
 fn measure_scale(m: Measure) -> f32 {
-    match m {
-        Measure::Weight | Measure::Pumped => 10.0,
-        Measure::Ratio | Measure::Pressure | Measure::Flow => 100.0,
-    }
+    let scale: u16 = match m {
+        Measure::Weight | Measure::Pumped => 10,
+        Measure::Ratio | Measure::Pressure | Measure::Flow => 100,
+    };
+    f32::from(core::hint::black_box(scale))
 }
 
 fn level_code(l: &Option<Level>) -> u16 {

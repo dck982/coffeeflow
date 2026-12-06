@@ -44,8 +44,14 @@ pub fn summarize(trace: &[Row], reach_bar: f64, end_s: f64) -> Option<Summary> {
     if plateau.len() < 3 {
         return None;
     }
-    let low = plateau.iter().map(|r| r.pressure_bar).fold(f64::MAX, f64::min);
-    let high = plateau.iter().map(|r| r.pressure_bar).fold(f64::MIN, f64::max);
+    let low = plateau
+        .iter()
+        .map(|r| r.pressure_bar)
+        .fold(f64::MAX, f64::min);
+    let high = plateau
+        .iter()
+        .map(|r| r.pressure_bar)
+        .fold(f64::MIN, f64::max);
     let mean = plateau.iter().map(|r| r.pressure_bar).sum::<f64>() / plateau.len() as f64;
     let peak = trace
         .iter()

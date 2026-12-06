@@ -39,11 +39,26 @@ fn legacy_regulator_matches_the_python_simulator() {
                 .find(|r| r.capture == cap.name && r.target_g_s == target)
                 .unwrap();
             let name = &cap.name;
-            assert!((s.peak_bar - r.peak_bar).abs() <= 0.05, "{name} {target} pic");
-            assert!((s.plateau_low_bar - r.plateau_low_bar).abs() <= 0.05, "{name} {target} min");
-            assert!((s.plateau_mean_bar - r.plateau_mean_bar).abs() <= 0.05, "{name} {target} moy");
-            assert!((s.plateau_high_bar - r.plateau_high_bar).abs() <= 0.05, "{name} {target} max");
-            assert!((shot.stop_s - r.stop_s).abs() <= 0.5, "{name} {target} arrêt");
+            assert!(
+                (s.peak_bar - r.peak_bar).abs() <= 0.05,
+                "{name} {target} pic"
+            );
+            assert!(
+                (s.plateau_low_bar - r.plateau_low_bar).abs() <= 0.05,
+                "{name} {target} min"
+            );
+            assert!(
+                (s.plateau_mean_bar - r.plateau_mean_bar).abs() <= 0.05,
+                "{name} {target} moy"
+            );
+            assert!(
+                (s.plateau_high_bar - r.plateau_high_bar).abs() <= 0.05,
+                "{name} {target} max"
+            );
+            assert!(
+                (shot.stop_s - r.stop_s).abs() <= 0.5,
+                "{name} {target} arrêt"
+            );
         }
     }
 }

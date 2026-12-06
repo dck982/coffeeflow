@@ -60,16 +60,36 @@ fn parse(args: Vec<String>) -> Result<Args, String> {
         let mut value = |name: &str| it.next().ok_or(format!("{name} demande une valeur"));
         match arg.as_str() {
             "--out" => a.out = Some(value("--out")?.into()),
-            "--noise" => a.noise = value("--noise")?.parse().map_err(|e| format!("--noise : {e}"))?,
-            "--delay" => a.delay = value("--delay")?.parse().map_err(|e| format!("--delay : {e}"))?,
-            "--seed" => a.seed = value("--seed")?.parse().map_err(|e| format!("--seed : {e}"))?,
+            "--noise" => {
+                a.noise = value("--noise")?
+                    .parse()
+                    .map_err(|e| format!("--noise : {e}"))?
+            }
+            "--delay" => {
+                a.delay = value("--delay")?
+                    .parse()
+                    .map_err(|e| format!("--delay : {e}"))?
+            }
+            "--seed" => {
+                a.seed = value("--seed")?
+                    .parse()
+                    .map_err(|e| format!("--seed : {e}"))?
+            }
             "--pump-gain" => {
-                a.pump_gain = value("--pump-gain")?.parse().map_err(|e| format!("--pump-gain : {e}"))?
+                a.pump_gain = value("--pump-gain")?
+                    .parse()
+                    .map_err(|e| format!("--pump-gain : {e}"))?
             }
             "--pump-max" => {
-                a.pump_max = value("--pump-max")?.parse().map_err(|e| format!("--pump-max : {e}"))?
+                a.pump_max = value("--pump-max")?
+                    .parse()
+                    .map_err(|e| format!("--pump-max : {e}"))?
             }
-            "--target" => a.target = value("--target")?.parse().map_err(|e| format!("--target : {e}"))?,
+            "--target" => {
+                a.target = value("--target")?
+                    .parse()
+                    .map_err(|e| format!("--target : {e}"))?
+            }
             "--legacy" => a.legacy = true,
             "-h" | "--help" => return Err(USAGE.to_string()),
             s if s.starts_with("--") => return Err(format!("option inconnue : {s}\n{USAGE}")),
@@ -235,7 +255,9 @@ fn run_profile(args: &Args) -> Result<bool, String> {
         "Profil « {} », moteur de phases, plafond de pompe {} %, retard {} s, cylindrée ×{}\n",
         profile.name, args.pump_max, args.delay, args.pump_gain
     );
-    let stem = path.file_stem().map_or_else(String::new, |s| s.to_string_lossy().into_owned());
+    let stem = path
+        .file_stem()
+        .map_or_else(String::new, |s| s.to_string_lossy().into_owned());
     let mut rows = Vec::new();
     for path in &args.captures {
         let cap = Capture::load(path)?;
@@ -274,7 +296,9 @@ fn run_profile(args: &Args) -> Result<bool, String> {
         }
         println!(
             "  arrêt {} : {:.1} g à l'arrêt, {:.1} g au final",
-            report.stop_s.map_or("jamais".to_string(), |s| format!("à {s:.1} s")),
+            report
+                .stop_s
+                .map_or("jamais".to_string(), |s| format!("à {s:.1} s")),
             report.weight_at_stop_g,
             report.final_weight_g
         );
@@ -284,16 +308,34 @@ fn run_profile(args: &Args) -> Result<bool, String> {
                 .iter()
                 .map(|p| (p.start_s, p.name.clone()))
                 .collect();
-            output::write(dir, &format!("{stem}_{}", cap.name), &run.trace, &format!("{stem}, {}", cap.name), &starts);
+            output::write(
+                dir,
+                &format!("{stem}_{}", cap.name),
+                &run.trace,
+                &format!("{stem}, {}", cap.name),
+                &starts,
+            );
         }
         rows.push((cap.name, report));
     }
-    println!("\nCritères du niveau 2 (consigne d'infusion P : pic < P+0,55 ; plateau P−0,1 à P+0,2 ;");
-    println!("montée à P−1 bar de +2,5 à +4 s après la pré-infusion ; remplissage ±0,3 ml/s après 1 s ;");
+    println!(
+        "\nCritères du niveau 2 (consigne d'infusion P : pic < P+0,55 ; plateau P−0,1 à P+0,2 ;"
+    );
+    println!(
+        "montée à P−1 bar de +2,5 à +4 s après la pré-infusion ; remplissage ±0,3 ml/s après 1 s ;"
+    );
     println!("rampe au plus 0,3 bar au-dessus de sa limite)\n");
     println!(
         "{:14} {:>13} {:>13} {:>10} {:>13} {:>13} {:>13} {:>6} {:>6}",
-        "capture", "remplissage", "rampe +bar", "pic", "plateau min", "plateau max", "montée s", "arrêt", "final"
+        "capture",
+        "remplissage",
+        "rampe +bar",
+        "pic",
+        "plateau min",
+        "plateau max",
+        "montée s",
+        "arrêt",
+        "final"
     );
     let mut all = true;
     for (name, r) in &rows {
@@ -312,6 +354,9 @@ fn run_profile(args: &Args) -> Result<bool, String> {
         all &= r.all_ok();
     }
     let held = rows.iter().filter(|(_, r)| r.all_ok()).count();
-    println!("\n{held} infusions sur {} tiennent tous les critères", rows.len());
+    println!(
+        "\n{held} infusions sur {} tiennent tous les critères",
+        rows.len()
+    );
     Ok(all)
 }

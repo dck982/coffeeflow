@@ -59,7 +59,8 @@ impl Pump {
         for &point in self.slip_table {
             if pressure_bar <= point.0 {
                 return previous.1
-                    + (point.1 - previous.1) * (pressure_bar - previous.0) / (point.0 - previous.0);
+                    + (point.1 - previous.1) * (pressure_bar - previous.0)
+                        / (point.0 - previous.0);
             }
             last_two = (previous, point);
             previous = point;

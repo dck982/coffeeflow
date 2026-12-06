@@ -64,9 +64,10 @@ impl ScreenFlow {
     }
 
     pub fn on_status(&mut self, now_s: f64, count: i64, edge_ms: u16) {
-        let changed = self.history.last().is_none_or(|last| {
-            count != self.pulse_count || edge_ms != last.1
-        });
+        let changed = self
+            .history
+            .last()
+            .is_none_or(|last| count != self.pulse_count || edge_ms != last.1);
         if !self.history.is_empty() && count < self.pulse_count {
             self.history.clear();
         }

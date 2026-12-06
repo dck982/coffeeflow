@@ -140,14 +140,24 @@ impl TimePuck {
     /// La résistance vient du débit entrant (Digmesa moins compliance ×
     /// dP/dt), le stockage du poids décalé du retard de la balance.
     pub fn from_capture(cap: &Capture, pump: &Pump, scale_delay_s: f64) -> Result<Self, String> {
-        let infusion: Vec<&Sample> = cap.samples.iter().filter(|s| s.mode == "infusion").collect();
+        let infusion: Vec<&Sample> = cap
+            .samples
+            .iter()
+            .filter(|s| s.mode == "infusion")
+            .collect();
         let first = infusion
             .first()
             .ok_or_else(|| format!("{} : aucun échantillon d'infusion", cap.name))?;
         let t: Vec<f64> = infusion.iter().map(|s| s.t_s - first.t_s).collect();
         let p: Vec<f64> = infusion.iter().map(|s| s.pressure_bar).collect();
-        let w: Vec<f64> = infusion.iter().map(|s| s.weight_g - first.weight_g).collect();
-        let v: Vec<f64> = infusion.iter().map(|s| s.volume_ml - first.volume_ml).collect();
+        let w: Vec<f64> = infusion
+            .iter()
+            .map(|s| s.weight_g - first.weight_g)
+            .collect();
+        let v: Vec<f64> = infusion
+            .iter()
+            .map(|s| s.volume_ml - first.volume_ml)
+            .collect();
         let c = pump.compliance_ml_per_bar;
         let p0 = p[0];
         let inflow: Vec<f64> = v.iter().zip(&p).map(|(v, p)| v - c * (p - p0)).collect();
@@ -156,8 +166,7 @@ impl TimePuck {
             .position(|&w| w >= FIRST_DROP_G)
             .unwrap_or(w.len() - 1);
         let first_drop_s = t[drop_i];
-        let v_sat_ml =
-            (interp(&t, &inflow, first_drop_s - scale_delay_s) - w[drop_i]).max(0.0);
+        let v_sat_ml = (interp(&t, &inflow, first_drop_s - scale_delay_s) - w[drop_i]).max(0.0);
         let resistance = t
             .iter()
             .zip(&p)
@@ -222,7 +231,10 @@ impl VolumePuck {
         let first = &samples[0];
         let t: Vec<f64> = samples.iter().map(|s| s.t_s - first.t_s).collect();
         let p: Vec<f64> = samples.iter().map(|s| s.pressure_bar).collect();
-        let w: Vec<f64> = samples.iter().map(|s| s.weight_g - first.weight_g).collect();
+        let w: Vec<f64> = samples
+            .iter()
+            .map(|s| s.weight_g - first.weight_g)
+            .collect();
         let c = pump.compliance_ml_per_bar;
         let p0 = p[0];
         let u: Vec<f64> = samples

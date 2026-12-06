@@ -112,7 +112,8 @@ impl Report {
                 && phase.pump.control == Control::Flow
                 && let Some(setpoint) = level_value(phase.pump.flow_ml_s)
             {
-                for row in rows_in(span.start_s + 1.0, span.end_s).filter(|r| !r.flow_ml_s.is_nan()) {
+                for row in rows_in(span.start_s + 1.0, span.end_s).filter(|r| !r.flow_ml_s.is_nan())
+                {
                     let error = (row.flow_ml_s - setpoint).abs();
                     let worst: f64 = filling_hold.map_or(0.0, |c: Check| c.value);
                     filling_hold = Some(Check {

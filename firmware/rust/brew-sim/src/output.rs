@@ -85,7 +85,10 @@ pub fn write(dir: &Path, stem: &str, trace: &[Row], title: &str, phase_starts: &
         eprintln!("{} : {e}", dir.display());
         return;
     }
-    for (ext, text) in [("csv", csv(trace)), ("svg", svg(title, trace, phase_starts))] {
+    for (ext, text) in [
+        ("csv", csv(trace)),
+        ("svg", svg(title, trace, phase_starts)),
+    ] {
         let path = dir.join(format!("{stem}.{ext}"));
         if let Err(e) = std::fs::write(&path, text) {
             eprintln!("{} : {e}", path.display());

@@ -198,8 +198,8 @@ impl Machine {
             -FLOW_MAX_RATE_BAR_S,
             FLOW_MAX_RATE_BAR_S,
         );
-        let step = error_bar * (dt_s / FLOW_TIME_CONSTANT_S).min(1.0)
-            + self.setpoint_rate_bar_s * dt_s;
+        let step =
+            error_bar * (dt_s / FLOW_TIME_CONSTANT_S).min(1.0) + self.setpoint_rate_bar_s * dt_s;
         self.setpoint_bar = clamp(self.setpoint_bar + step, floor_bar, ceiling_bar);
         let at_bound = (self.setpoint_bar <= floor_bar && self.setpoint_rate_bar_s < 0.0)
             || (self.setpoint_bar >= ceiling_bar && self.setpoint_rate_bar_s > 0.0);
@@ -263,7 +263,8 @@ impl Machine {
         if self.ramp_active {
             let target_pct = self.target_pump_pct();
             let steps = (now_ms - self.phase_started_ms) / self.ramp_step_period_ms;
-            self.pump_pct = (self.ramp_start_pct + steps as i64 * BREW_RAMP_STEP_PCT).min(target_pct);
+            self.pump_pct =
+                (self.ramp_start_pct + steps as i64 * BREW_RAMP_STEP_PCT).min(target_pct);
             let error_bar = self.setpoint_bar - inp.pressure_bar;
             let minimum_bumpless = MINIMUM_BREW_PUMP_PCT as f64 + KP_PCT_PER_BAR * error_bar;
             let ready = inp.pressure_valid
@@ -300,8 +301,8 @@ impl Machine {
                 );
             } else if self.control_active {
                 let proportional = KP_PCT_PER_BAR * error_bar;
-                let candidate =
-                    self.integral_pct + KI_PCT_PER_BAR_SECOND * error_bar * (elapsed_ms as f64 / 1000.0);
+                let candidate = self.integral_pct
+                    + KI_PCT_PER_BAR_SECOND * error_bar * (elapsed_ms as f64 / 1000.0);
                 let output = proportional + candidate - derivative_pct;
                 let winds_up_high = output > ceiling && error_bar > 0.0;
                 let winds_up_low = output < floor && error_bar < 0.0;
@@ -357,7 +358,12 @@ pub fn simulate_shot(puck: &TimePuck, pump: Pump, config: Config, opts: &Options
     let mut machine = Machine::new(config, CLOCK_OFFSET_MS);
     let mut sensor = DigmesaSensor::new(opts.digmesa_phase);
     let mut screen = ScreenFlow::new(CONTROL_PULSES);
-    let mut plant = Plant::new(pump, puck.start_bar, puck.start_rpm, machine.pump_pct as f64);
+    let mut plant = Plant::new(
+        pump,
+        puck.start_bar,
+        puck.start_rpm,
+        machine.pump_pct as f64,
+    );
     let scale_steps = (opts.scale_delay_s / STEP_S).round() as usize;
     let mut outflow = 0.0;
     let mut outflow_history: Vec<f64> = Vec::new();

@@ -30,6 +30,7 @@ PHASE_STYLE = {
     "thermal_preheat": ("chauffe", "#4a9bb5"),
     "filling": ("remplissage", "#8c6bb1"),
     "preinfusion": ("pré-infusion", "#6baed6"),
+    "ramp": ("montée", "#9ecae1"),
     "infusion": ("infusion", "#fdae6b"),
     "ramp_down": ("descente", "#74c476"),
     "cooldown": ("récupération", "#bdbdbd"),
@@ -54,7 +55,7 @@ def validate_capture(payload: Any) -> dict[str, Any]:
     if not isinstance(payload, dict):
         raise RuntimeError("le fichier JSON ne contient pas un objet")
     if payload.get("schema") not in ("coffeeflow.hf_capture.v1", "coffeeflow.hf_capture.v2",
-                                     "coffeeflow.hf_capture.v3") \
+                                     "coffeeflow.hf_capture.v3", "coffeeflow.hf_capture.v4") \
             or not isinstance(payload.get("samples"), list):
         raise RuntimeError("capture inconnue ou incompatible")
     return payload
@@ -197,8 +198,37 @@ def drip_truncated(cup_flows: list[float], stop_index: int | None) -> list[float
 
 
 SHOT_MODES = {"thermal_preheat": "preheat", "filling": "filling", "preinfusion": "preinfusion",
-              "infusion": "infusion", "ramp_down": "infusion", "rampdown": "infusion", "cooldown": "cooldown"}
+              "ramp": "ramp", "infusion": "infusion", "ramp_down": "infusion", "rampdown": "infusion", "cooldown": "cooldown"}
 SHOT_SEGMENTS = ("preheat", "filling", "preinfusion", "ramp", "infusion", "drip")
+# Captures v4 : `mode` suit le `kind` de la phase (`infusion` = `brew`) et chaque
+# échantillon porte `phase_index`. L'infusion couvre les phases `ramp` et `brew`.
+PHASED_INFUSION = ("ramp", "infusion")
+
+
+def is_phased(samples: list[dict[str, Any]]) -> bool:
+    """Vrai pour les échantillons v4, qui portent tous `phase_index` (null hors phases)."""
+    return bool(samples) and "phase_index" in samples[0]
+
+
+def infusion_indices(samples: list[dict[str, Any]]) -> list[int]:
+    """Échantillons d'infusion.
+
+    Avant v4 : tous ceux en mode infusion. En v4 : de la première phase `brew`
+    (à défaut `ramp`) jusqu'à l'arrêt de la pompe.
+    """
+    if not is_phased(samples):
+        return [index for index, sample in enumerate(samples)
+                if SHOT_MODES.get(str(sample.get("mode"))) == "infusion"]
+    start_mode = "infusion" if any(sample.get("mode") == "infusion" for sample in samples) else "ramp"
+    first = next((index for index, sample in enumerate(samples) if sample.get("mode") == start_mode), None)
+    if first is None:
+        return []
+    indices = []
+    for index in range(first, len(samples)):
+        if samples[index].get("mode") not in PHASED_INFUSION:
+            break
+        indices.append(index)
+    return indices
 
 
 def shot_summary(samples: list[dict[str, Any]], target_pressure_bar: float = 9.0) -> dict[str, Any]:
@@ -211,6 +241,8 @@ def shot_summary(samples: list[dict[str, Any]], target_pressure_bar: float = 9.0
     (maximum courant) jusqu'à l'arrêt. Températures extrêmes : pompe en marche.
     """
     nan = float("nan")
+    phased = is_phased(samples)
+    begin_mode = "infusion" if any(sample.get("mode") == "infusion" for sample in samples) else "ramp"
     start = {name: nan for name in SHOT_SEGMENTS}
     end = {name: nan for name in SHOT_SEGMENTS}
     current = None
@@ -283,7 +315,19 @@ def shot_summary(samples: list[dict[str, Any]], target_pressure_bar: float = 9.0
             last_temperature = temperature
         mode = SHOT_MODES.get(str(sample.get("mode")), "other")
         pressure = number(sample.get("pressure_bar"))
-        if mode in ("preheat", "filling", "preinfusion"):
+        raw_mode = str(sample.get("mode"))
+        if phased and raw_mode in PHASED_INFUSION:
+            # Temps d'infusion depuis le début de la première phase `brew`
+            # (à défaut `ramp`), sans seuil de pression.
+            if raw_mode == begin_mode and not math.isfinite(infusion_t):
+                infusion_t, infusion_w, infusion_v = t, weight, number(sample.get("volume_ml"))
+                pressure_t, pressure_w, pressure_v = infusion_t, infusion_w, infusion_v
+            open_segment(raw_mode, t)
+            if math.isfinite(infusion_t):
+                last_v = number(sample.get("volume_ml"))
+                if math.isfinite(weight):
+                    last_w = weight
+        elif mode in ("preheat", "filling", "preinfusion"):
             open_segment(mode, t)
         elif mode == "infusion":
             if not math.isfinite(infusion_t):
@@ -329,7 +373,7 @@ def shot_summary(samples: list[dict[str, Any]], target_pressure_bar: float = 9.0
                     result["infusion_ml_s"] = (last_v - begin_v) / duration
                 flows_frozen = math.isfinite(pump_stop)
     result.update(segments={name: (start[name], end[name]) for name in SHOT_SEGMENTS},
-                  pump_start_s=pump_start, pump_stop_s=pump_stop, elapsed_s=elapsed,
+                  phased=phased, pump_start_s=pump_start, pump_stop_s=pump_stop, elapsed_s=elapsed,
                   total_s=pump_stop if math.isfinite(pump_stop) else elapsed)
     return result
 
@@ -340,7 +384,8 @@ def shot_cards(shot: dict[str, Any], target_pressure_bar: float) -> list[str]:
     drop = shot["start_temperature_c"] - shot["min_temperature_c"]
     return [
         metric_card("Poids", f"{fmt(shot['cup_weight_g'], 1)} g", f"dont {fmt(shot['drip_gain_g'], 1)} g de gouttes"),
-        metric_card("Temps infusion", f"{fmt(shot['infusion_s'], 1)} s", f"depuis {target_pressure_bar - 1:g} bar"),
+        metric_card("Temps infusion", f"{fmt(shot['infusion_s'], 1)} s",
+                    "depuis la phase d'infusion" if shot.get("phased") else f"depuis {target_pressure_bar - 1:g} bar"),
         metric_card("Moyenne en tasse", f"{fmt(shot['cup_mean_c'])} °C", "NTC pondérée par la tasse"),
         metric_card("Temps total", f"{fmt(shot['total_s'], 1)} s", f"pompe {fmt(pump, 1)} s"),
         metric_card("Débit infusion", f"{fmt(shot['infusion_cup_g_s'])} g/s", f"{fmt(shot['infusion_ml_s'])} ml/s débitmètre"),
@@ -373,25 +418,27 @@ def puck_resistance(samples: list[dict[str, Any]], target_pressure_bar: float = 
                     settle_s: float = 2.0) -> dict[str, float] | None:
     """Résistance de la galette au plateau, en bar·s/g.
 
-    Plateau : du premier échantillon d'infusion à consigne − 1 bar, plus
-    settle_s pour laisser passer la montée, au dernier échantillon d'infusion
+    Plateau : du premier échantillon d'infusion à consigne − 1 bar (en v4, du
+    début de la première phase `brew`), plus settle_s pour laisser passer la montée, au dernier échantillon d'infusion
     avant l'arrêt de la pompe. Résistance = pression moyenne / débit en tasse,
     le débit étant le poids gagné sur le plateau divisé par sa durée. La valeur
     ne dépend pas de la dose ; à mouture égale, elle croît comme l'épaisseur de
     la galette, donc comme la dose.
     """
-    infusion = [index for index, sample in enumerate(samples)
-                if SHOT_MODES.get(str(sample.get("mode"))) == "infusion"]
+    infusion = infusion_indices(samples)
     if not infusion:
         return None
+    infusion_set = set(infusion)
     first = infusion[0]
-    last = next((index - 1 for index in range(first, len(samples))
-                 if SHOT_MODES.get(str(samples[index].get("mode"))) != "infusion"), len(samples) - 1)
+    last = next((index - 1 for index in range(first, len(samples)) if index not in infusion_set),
+                len(samples) - 1)
     times = [number(sample.get("t_ms")) / 1000 for sample in samples]
     threshold = target_pressure_bar - 1.0
-    reached = next((index for index in range(first, last + 1)
-                    if valid(samples[index], "pressure")
-                    and number(samples[index].get("pressure_bar")) >= threshold), None)
+    # En v4, le plateau part du début de la première phase `brew`, sans seuil.
+    reached = first if is_phased(samples) else next(
+        (index for index in range(first, last + 1)
+         if valid(samples[index], "pressure")
+         and number(samples[index].get("pressure_bar")) >= threshold), None)
     if reached is None:
         return None
     start = next((index for index in range(reached, last + 1)
@@ -490,6 +537,125 @@ def scaled_resistance(resistance: float, dose_g: float | None, reference_g: floa
     return resistance * reference_g / dose_g
 
 
+def is_v4(capture: dict[str, Any]) -> bool:
+    return capture.get("schema") == "coffeeflow.hf_capture.v4"
+
+
+def profile_phases(capture: dict[str, Any]) -> list[dict[str, Any]]:
+    """Phases du profil embarqué (capture v4), vide sinon."""
+    profile = capture.get("profile")
+    phases = profile.get("phases") if isinstance(profile, dict) else None
+    return [phase for phase in phases if isinstance(phase, dict)] if isinstance(phases, list) else []
+
+
+def resolve_target_pressure(capture: dict[str, Any], explicit: float | None) -> float:
+    """Pression cible de la recette, dont dérive le seuil consigne − 1 bar.
+
+    Une valeur donnée l'emporte. En v4 : consigne de pression de la première
+    phase `brew` (à défaut `ramp`) du profil, sinon la plus haute
+    `pressure_setpoint_bar` de l'infusion. Avant v4 et sans rien d'autre : 9 bar.
+    """
+    if explicit is not None:
+        return explicit
+    if is_v4(capture):
+        phases = profile_phases(capture)
+        for kind in ("brew", "ramp"):
+            phase = next((item for item in phases if item.get("kind") == kind), None)
+            if phase is None:
+                continue
+            pump = phase.get("pump") if isinstance(phase.get("pump"), dict) else {}
+            value = number(pump.get("pressure_bar")) if pump.get("control") == "pressure" else float("nan")
+            if math.isfinite(value) and value > 0:
+                return value
+            break
+        samples = capture["samples"]
+        setpoints = [number(samples[index].get("pressure_setpoint_bar")) for index in infusion_indices(samples)]
+        setpoints = [value for value in setpoints if math.isfinite(value) and value > 0]
+        if setpoints:
+            return max(setpoints)
+    return 9.0
+
+
+def exit_text(exit_: dict[str, Any]) -> str:
+    return f"{exit_.get('measure')} {exit_.get('op')} {fmt(exit_.get('value'), 2).rstrip('0').rstrip('.')}"
+
+
+def phase_end_reason(capture: dict[str, Any], phase: dict[str, Any], samples: list[dict[str, Any]],
+                     weights: list[float], first: int, last: int, end: int, is_last: bool) -> str:
+    """Raison de fin d'une phase, déduite des mesures à sa fin ; « — » si elle ne l'est pas.
+
+    Une condition de sortie est tenue si une de ses deux dernières lectures
+    (dernier échantillon de la phase, premier de la suivante) la satisfait. Sans
+    condition tenue, la durée du profil explique la fin. Pour la dernière
+    phase, l'arrêt anticipe le poids cible de `stop_lead_g`.
+    """
+    profile = capture["profile"]
+    dose = number(profile.get("dose_g"))
+    lead = number(profile.get("stop_lead_g"))
+    lead = lead if math.isfinite(lead) and is_last else 0.0
+    origin_w = next((value for value in weights if math.isfinite(value)), float("nan"))
+    start_ml = number(samples[first].get("volume_ml"))
+    for exit_ in phase.get("exits", []):
+        value = number(exit_.get("value"))
+        greater = exit_.get("op") == ">="
+        for index in (last, end):
+            sample = samples[index]
+            measure = exit_.get("measure")
+            if measure == "pressure":
+                measured = number(sample.get("pressure_bar")) if valid(sample, "pressure") else float("nan")
+                slack = 0.0
+            elif measure == "flow":
+                cup = number(sample.get("cup_flow_g_s"))
+                measured = cup if phase.get("kind") in ("ramp", "brew") and math.isfinite(cup) \
+                    else number(sample.get("flow_ml_s"))
+                slack = 0.0
+            elif measure == "pumped":
+                measured, slack = number(sample.get("volume_ml")) - start_ml, 0.0
+            elif measure == "weight":
+                measured, slack = weights[index] - origin_w, lead
+            elif measure == "ratio" and math.isfinite(dose) and dose > 0:
+                measured, slack = (weights[index] - origin_w) / dose, lead / dose if math.isfinite(lead) else 0.0
+            else:
+                continue
+            if math.isfinite(measured) and (measured + slack >= value if greater else measured <= value):
+                return exit_text(exit_) + (" (anticipation)" if slack and measured < value else "")
+    duration = number(phase.get("duration_s"))
+    elapsed = number(samples[end].get("t_ms")) / 1000 - number(samples[first].get("t_ms")) / 1000
+    if math.isfinite(duration) and elapsed >= duration - 0.15:
+        return f"durée {fmt(duration, 1)} s"
+    return "—"
+
+
+def profile_phase_rows(capture: dict[str, Any]) -> list[dict[str, Any]]:
+    """Une ligne par phase du profil (capture v4) : durée, volume pompé, pression de fin, raison de fin.
+
+    Durée et volume vont jusqu'au premier échantillon qui suit la phase, comme
+    la chronologie des phases ; la pression est celle du dernier échantillon. Une phase jamais atteinte n'a ni durée ni mesure.
+    """
+    phases = profile_phases(capture)
+    samples: list[dict[str, Any]] = capture["samples"]
+    nan = float("nan")
+    weights = report_weight_series(samples)
+    rows = []
+    for number_, phase in enumerate(phases):
+        indices = [index for index, sample in enumerate(samples) if sample.get("phase_index") == number_]
+        row = {"index": number_, "name": str(phase.get("name", "")), "kind": str(phase.get("kind", "")),
+               "duration_s": nan, "volume_ml": nan, "pressure_end_bar": nan, "reason": "non atteinte"}
+        if indices:
+            first, last = indices[0], indices[-1]
+            end = min(last + 1, len(samples) - 1)
+            row["duration_s"] = (number(samples[end].get("t_ms")) - number(samples[first].get("t_ms"))) / 1000
+            row["volume_ml"] = number(samples[end].get("volume_ml")) - number(samples[first].get("volume_ml"))
+            # Pression du dernier échantillon de la phase : après l'arrêt de la
+            # pompe, le suivant est déjà retombé.
+            if valid(samples[last], "pressure"):
+                row["pressure_end_bar"] = number(samples[last].get("pressure_bar"))
+            row["reason"] = phase_end_reason(capture, phase, samples, weights, first, last, end,
+                                             number_ == len(phases) - 1)
+        rows.append(row)
+    return rows
+
+
 def profile_dose_g(capture: dict[str, Any]) -> float | None:
     profile = capture.get("profile")
     dose = number(profile.get("dose_g")) if isinstance(profile, dict) else float("nan")
@@ -511,9 +677,11 @@ def resistance_text(plateau: dict[str, float], dose_g: float | None, reference_g
 
 
 def resistance_card(plateau: dict[str, float] | None, target_pressure_bar: float,
-                    dose_g: float | None, reference_g: float | None) -> str:
+                    dose_g: float | None, reference_g: float | None, phased: bool = False) -> str:
     if plateau is None:
-        return metric_card("Résistance au plateau", "—", f"pas de plateau mesurable après {target_pressure_bar - 1:g} bar")
+        return metric_card("Résistance au plateau", "—",
+                           "pas de plateau mesurable" if phased
+                           else f"pas de plateau mesurable après {target_pressure_bar - 1:g} bar")
     detail = (f"{fmt(plateau['pressure_bar'])} ± {fmt(plateau['pressure_sd_bar'])} bar / "
               f"{fmt(plateau['cup_g_s'])} g/s, {plateau['start_s']:.1f}–{plateau['end_s']:.1f} s")
     scaled = scaled_resistance(plateau["resistance_bar_s_g"], dose_g, reference_g)
@@ -894,7 +1062,8 @@ def invalid_pressure_details(samples: list[dict[str, Any]], duration_s: float,
 
 
 def interactive_plot(capture: dict[str, Any], weight_flow_window_s: float,
-                     target_pressure_bar: float = 9.0) -> str:
+                     target_pressure_bar: float | None = None) -> str:
+    target_pressure_bar = resolve_target_pressure(capture, target_pressure_bar)
     samples: list[dict[str, Any]] = capture["samples"]
     duration_s = capture_duration_s(capture)
     times = [number(sample.get("t_ms")) / 1000 for sample in samples]
@@ -1024,16 +1193,20 @@ def interactive_plot(capture: dict[str, Any], weight_flow_window_s: float,
             "type": "scatter", "mode": "lines", "line": {"color": "#d62728", "dash": "dash", "width": 1.5},
             "yaxis": "y", "hovertemplate": "%{y:.2f} bar<extra></extra>", "legendrank": 3}]
           if any("pressure_setpoint_bar" in sample for sample in samples) else []),
+        # Consigne de débit des phases réglées en débit (v4).
+        *([{"name": "consigne de débit", "x": times, "y": series("flow_setpoint_ml_s"),
+            "type": "scatter", "mode": "lines", "line": {"color": "#2ca02c", "dash": "dash", "width": 1.5},
+            "yaxis": "y3", "hovertemplate": "%{y:.2f} ml/s<extra></extra>"}]
+          if any(sample.get("flow_setpoint_ml_s") is not None for sample in samples) else []),
     ]
     threshold = target_pressure_bar - 1.0
-    infusion_indices = [index for index, sample in enumerate(samples)
-                        if SHOT_MODES.get(str(sample.get("mode"))) == "infusion"]
-    infusion_set = set(infusion_indices)
+    infusion_set = set(infusion_indices(samples))
+    phased = is_phased(samples)
     resistance: list[float | None] = []
     for index, sample in enumerate(samples):
         pressure, flow = number(sample.get("pressure_bar")), cup_flows[index]
         ok = (index in infusion_set and valid(sample, "pressure") and math.isfinite(pressure)
-              and pressure >= threshold and math.isfinite(flow) and flow >= 0.3)
+              and (phased or pressure >= threshold) and math.isfinite(flow) and flow >= 0.3)
         resistance.append(pressure / flow if ok else None)
     traces.append({"name": "résistance", "x": times, "y": resistance, "type": "scatter", "mode": "lines",
                    "line": {"color": "#8c564b", "width": 2}, "yaxis": "y9",
@@ -1263,7 +1436,7 @@ def regulation_measures(samples: list[dict[str, Any]], first: int | None,
             "setpoint_min_bar": min(setpoints, default=nan)}
 
 
-def journal_measures(capture: dict[str, Any], target_pressure_bar: float = 9.0,
+def journal_measures(capture: dict[str, Any], target_pressure_bar: float | None = None,
                      dose_g: float | None = None) -> dict[str, Any]:
     """Mesures du journal d'infusion, toutes calculées ici (NaN si absentes).
 
@@ -1274,6 +1447,7 @@ def journal_measures(capture: dict[str, Any], target_pressure_bar: float = 9.0,
     partir du remplissage ; avant, la balance revient encore de la tare.
     """
     nan = float("nan")
+    target_pressure_bar = resolve_target_pressure(capture, target_pressure_bar)
     samples: list[dict[str, Any]] = capture["samples"]
     times = [number(sample.get("t_ms")) / 1000 for sample in samples]
     weights = report_weight_series(samples)
@@ -1283,13 +1457,13 @@ def journal_measures(capture: dict[str, Any], target_pressure_bar: float = 9.0,
     temperatures = [number(sample.get("boiler_temperature_c", sample.get("temperature_c")))
                     if valid(sample, "boiler") else nan for sample in samples]
     threshold = target_pressure_bar - 1.0
-    infusion = [index for index, sample in enumerate(samples)
-                if SHOT_MODES.get(str(sample.get("mode"))) == "infusion"]
+    infusion = infusion_indices(samples)
+    infusion_set = set(infusion)
     first = infusion[0] if infusion else None
     last = None
     if first is not None:
-        last = next((index - 1 for index in range(first, len(samples))
-                     if SHOT_MODES.get(str(samples[index].get("mode"))) != "infusion"), len(samples) - 1)
+        last = next((index - 1 for index in range(first, len(samples)) if index not in infusion_set),
+                    len(samples) - 1)
     stop = last + 1 if last is not None and last + 1 < len(samples) else None
 
     def at(values: list[float], index: int | None) -> float:
@@ -1306,7 +1480,7 @@ def journal_measures(capture: dict[str, Any], target_pressure_bar: float = 9.0,
     phases = []
     for start, end, start_s, end_s, mode in phase_ranges(samples, duration_s):
         name = SHOT_MODES.get(mode)
-        if name not in ("preheat", "filling", "preinfusion", "infusion") or (stop is not None and start >= stop):
+        if name not in ("preheat", "filling", "preinfusion", "ramp", "infusion") or (stop is not None and start >= stop):
             continue
         after = min(end + 1, len(samples) - 1)
         span = [value for value in pressures[start:after + 1] if math.isfinite(value)]
@@ -1351,7 +1525,7 @@ def journal_measures(capture: dict[str, Any], target_pressure_bar: float = 9.0,
     profile = capture.get("profile") if isinstance(capture.get("profile"), dict) else {}
     heating = profile.get("heating") if isinstance(profile.get("heating"), dict) else {}
     session = capture.get("session") if isinstance(capture.get("session"), dict) else {}
-    setpoint = number(heating.get("brew_temperature_c"))
+    setpoint = number(profile.get("temperature_c") if is_v4(capture) else heating.get("brew_temperature_c"))
     setpoint_source = "profil"
     if not math.isfinite(setpoint):
         setpoint, setpoint_source = number(session.get("setpoint_c")), "session"
@@ -1397,6 +1571,9 @@ def journal_measures(capture: dict[str, Any], target_pressure_bar: float = 9.0,
         "ntc_open_c": number(session.get("ntc_open_c")),
         "target_flow_g_s": profile_target_flow_g_s(capture),
         "regulation": regulation_measures(samples, first, stop),
+        "profile_name": str(profile.get("name", "")) if is_v4(capture) else None,
+        "profile_phases": profile_phase_rows(capture) if is_v4(capture) else [],
+        "phased": is_phased(samples),
     }
 
 
@@ -1469,6 +1646,12 @@ def journal_rows(measures: dict[str, Any]) -> list[tuple[str, str, str]]:
     ]
     if math.isfinite(m["target_flow_g_s"]):
         rows.append(("Profil", "cible débit", target_flow_text(m["target_flow_g_s"])))
+    if m.get("profile_name") is not None:
+        rows.append(("Profil", "nom", m["profile_name"] or "—"))
+    for row in m.get("profile_phases", []):
+        rows.append(("Phases du profil", f"{row['index'] + 1}. {row['name']} ({row['kind']})",
+                     f"durée {fmt(row['duration_s'], 2, ' s')}, volume pompé {fmt(row['volume_ml'], 1, ' ml')}, "
+                     f"pression de fin {fmt(row['pressure_end_bar'], 2, ' bar')}, fin : {row['reason']}"))
     regulation = m.get("regulation")
     if regulation is not None:
         labels = {"ramp": "rampe", "pressure": "pression", "flow": "débit", "flow_floor": "débit au plancher"}
@@ -1533,7 +1716,8 @@ def journal_section(measures: dict[str, Any]) -> str:
 
 
 def render_report(capture: dict[str, Any], source: Path, weight_flow_window_s: float = 2.0,
-                  target_pressure_bar: float = 9.0, dose_g: float | None = None) -> str:
+                  target_pressure_bar: float | None = None, dose_g: float | None = None) -> str:
+    target_pressure_bar = resolve_target_pressure(capture, target_pressure_bar)
     samples: list[dict[str, Any]] = capture["samples"]
     if not samples:
         raise RuntimeError("la capture ne contient aucun échantillon")
@@ -1591,7 +1775,7 @@ def render_report(capture: dict[str, Any], source: Path, weight_flow_window_s: f
                                       f"sonde du panier pondérée par la tasse, {fmt(scace_cup[0], 1)} g"))
     diagnostic_cards = [
         resistance_card(puck_resistance(samples, target_pressure_bar), target_pressure_bar,
-                        dose_g, profile_dose_g(capture)),
+                        dose_g, profile_dose_g(capture), is_phased(samples)),
         metric_card("Débit tasse", f"{fmt(cup_flow_average)} / {fmt(cup_flow_max)} g/s",
                     f"moyen / maximum avant stop, lissé sur {weight_flow_window_s:g} s"),
         metric_card("Pression maximale", f"{fmt(pressure_max[0])} bar" if pressure_max else "—",
@@ -1723,15 +1907,17 @@ def main(argv: Iterable[str] | None = None) -> int:
     parser.add_argument("--output", type=Path, help="fichier HTML (défaut : même nom que la capture)")
     parser.add_argument("--weight-flow-window-s", type=float, default=2.0,
                         help="fenêtre centrée du débit balance, en secondes (défaut : 2)")
-    parser.add_argument("--target-pressure-bar", type=float, default=9.0,
-                        help="pression cible de la recette ; l'infusion part de cette valeur − 1 bar (défaut : 9)")
+    parser.add_argument("--target-pressure-bar", type=float, default=None,
+                        help="pression cible de la recette ; l'infusion part de cette valeur − 1 bar "
+                             "(défaut : 9 ; captures v4 : lue dans le profil)")
     parser.add_argument("--dose-g", type=float,
                         help="dose pesée ; ramène la résistance à la dose du profil")
     args = parser.parse_args(argv)
     output = args.output or args.capture.with_suffix(".html")
     try:
         capture = validate_capture(json.loads(args.capture.read_text(encoding="utf-8")))
-        report = render_report(capture, args.capture, args.weight_flow_window_s, args.target_pressure_bar,
+        target_pressure_bar = resolve_target_pressure(capture, args.target_pressure_bar)
+        report = render_report(capture, args.capture, args.weight_flow_window_s, target_pressure_bar,
                                args.dose_g)
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(report, encoding="utf-8")
@@ -1739,10 +1925,10 @@ def main(argv: Iterable[str] | None = None) -> int:
         print(f"erreur: {error}", file=sys.stderr)
         return 1
     print(f"rapport écrit dans {output}")
-    plateau = puck_resistance(capture["samples"], args.target_pressure_bar)
+    plateau = puck_resistance(capture["samples"], target_pressure_bar)
     print("résistance au plateau : " + (resistance_text(plateau, args.dose_g, profile_dose_g(capture))
                                         if plateau else "pas de plateau mesurable"))
-    print(journal_text(journal_measures(capture, args.target_pressure_bar, args.dose_g)))
+    print(journal_text(journal_measures(capture, target_pressure_bar, args.dose_g)))
     return 0
 
 

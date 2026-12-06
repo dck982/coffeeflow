@@ -34,6 +34,7 @@ PHASE_STYLE = {
     "thermal_preheat": ("précharge thermique", "#4a9bb5"),
     "filling": ("remplissage", "#8c6bb1"),
     "preinfusion": ("pré-infusion", "#6baed6"),
+    "ramp": ("montée", "#9ecae1"),
     "infusion": ("infusion", "#fdae6b"),
     "ramp_down": ("descente", "#74c476"),
     "cooldown": ("récupération", "#bdbdbd"),
@@ -45,13 +46,18 @@ def validate_capture(payload: Any) -> dict[str, Any]:
     if not isinstance(payload, dict):
         raise RuntimeError("le fichier JSON ne contient pas un objet")
     if payload.get("schema") not in ("coffeeflow.hf_capture.v1", "coffeeflow.hf_capture.v2",
-                                     "coffeeflow.hf_capture.v3") or not isinstance(payload.get("samples"), list):
+                                     "coffeeflow.hf_capture.v3", "coffeeflow.hf_capture.v4") or not isinstance(payload.get("samples"), list):
         raise RuntimeError("capture inconnue ou incompatible")
     return payload
 
 
 def values(samples: list[dict[str, Any]], key: str) -> list[float]:
     return [float(sample.get(key, 0.0)) for sample in samples]
+
+
+def optional_values(samples: list[dict[str, Any]], key: str) -> list[float]:
+    """Série dont les valeurs absentes ou nulles (consigne sans objet) valent NaN."""
+    return [float(sample[key]) if sample.get(key) is not None else float("nan") for sample in samples]
 
 
 def weight_flow_g_s(times: list[float], weight_g: list[float], window_s: float) -> list[float]:
@@ -115,7 +121,8 @@ def plot(capture: dict[str, Any], weight_flow_window_s: float = 2.0,
     elapsed_s = [float(sample["t_ms"]) / 1000.0 for sample in samples]
     pressure = values(samples, "pressure_bar")
     # Le v3 ajoute le firmware et le profil ; ses échantillons sont ceux du v2.
-    v2 = capture["schema"] in ("coffeeflow.hf_capture.v2", "coffeeflow.hf_capture.v3")
+    v2 = capture["schema"] in ("coffeeflow.hf_capture.v2", "coffeeflow.hf_capture.v3",
+                               "coffeeflow.hf_capture.v4")
     if v2:
         temperature = [float(sample["boiler_temperature_c"])
                        if boiler_temperature_usable(sample)
@@ -139,7 +146,11 @@ def plot(capture: dict[str, Any], weight_flow_window_s: float = 2.0,
 
     figure, axes = plt.subplots(5, 1, figsize=(13, 12), sharex=True, layout="constrained")
     duration_s = (int(capture["ended_at_us"]) - int(capture["started_at_us"])) / 1_000_000.0
-    figure.suptitle(f"CoffeeFlow · {capture['origin']} · {duration_s:.1f} s · {capture['sample_count']} échantillons")
+    profile = capture.get("profile") if isinstance(capture.get("profile"), dict) else {}
+    profile_name = f" · {profile['name']}" if capture["schema"] == "coffeeflow.hf_capture.v4" \
+        and profile.get("name") else ""
+    figure.suptitle(f"CoffeeFlow · {capture['origin']}{profile_name} · {duration_s:.1f} s · "
+                    f"{capture['sample_count']} échantillons")
 
     for start_s, end_s, mode in phase_spans(samples, elapsed_s, duration_s):
         label, color = PHASE_STYLE.get(mode, (mode, "#d9d9d9"))
@@ -151,6 +162,23 @@ def plot(capture: dict[str, Any], weight_flow_window_s: float = 2.0,
                          ha="center", va="top", fontsize=8, color="#555555")
 
     axes[0].plot(elapsed_s, pressure, color="tab:red", label="pression")
+    if capture["schema"] == "coffeeflow.hf_capture.v4":
+        axes[0].plot(elapsed_s, optional_values(samples, "pressure_setpoint_bar"), color="tab:red", linestyle=":",
+                     linewidth=1.2, label="consigne de pression")
+    # En v4, un trait à chaque changement de phase du profil, avec son nom.
+    phase_names = [str(phase.get("name", "")) for phase in profile.get("phases", [])
+                   if isinstance(phase, dict)] if capture["schema"] == "coffeeflow.hf_capture.v4" else []
+    previous_phase = None
+    for sample, time_s in zip(samples, elapsed_s):
+        phase = sample.get("phase_index")
+        if phase is not None and phase != previous_phase:
+            for axis in axes:
+                axis.axvline(time_s, color="#777777", linewidth=0.6, linestyle="--", zorder=1)
+            if phase < len(phase_names):
+                axes[1].text(time_s, 0.02, phase_names[phase], transform=axes[1].get_xaxis_transform(),
+                             rotation=90, ha="right", va="bottom", fontsize=7, color="#555555")
+        if phase is not None:
+            previous_phase = phase
     axes[0].set_ylabel("bar")
     pump_axis = axes[0].twinx()
     pump_axis.step(elapsed_s, commanded, where="post", color="tab:blue", linestyle="--", label="pompe demandée")
@@ -165,6 +193,9 @@ def plot(capture: dict[str, Any], weight_flow_window_s: float = 2.0,
         # Refoulé = tr/min × cylindrée ; l'écart avec le débitmètre est le glissement.
         displaced = [float(sample.get("pump_rpm", 0.0)) * PUMP_ML_PER_TURN / 60.0 for sample in samples]
         axes[1].plot(elapsed_s, displaced, color="tab:brown", linestyle="--", label="refoulé pompe (ml/s)")
+    if any(sample.get("flow_setpoint_ml_s") is not None for sample in samples):  # v4 seulement
+        axes[1].plot(elapsed_s, optional_values(samples, "flow_setpoint_ml_s"), color="tab:green", linestyle=":",
+                     linewidth=1.2, label="consigne de débit (ml/s)")
     axes[1].set_ylabel("débit (ml/s ou g/s)")
     if flow_derivative is not None:
         flow_derivative_axis = axes[1].twinx()

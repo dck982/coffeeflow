@@ -1,6 +1,7 @@
 import json
 import math
 import re
+from pathlib import Path
 
 from describe_hf_capture import cup_flow_series, validate_capture, interactive_plot, report_weight_series, weight_flow_g_s
 
@@ -535,3 +536,154 @@ def test_journal_time_above_the_threshold_counts_only_samples_at_pressure():
     assert abs(journal_measures(capture)["time_above_s"] - 13.5) < 1e-6
     text = journal_text(m)
     assert "temps à ≥ 8 bar" in text and "perte du maximum à la fin" in text
+
+
+def _v4_capture(**extra):
+    """Infusion v4 synthétique : pré-chauffe 2 s, remplissage 3 s, pré-infusion 3 s,
+    montée 2 s, deux phases `brew` (6 bar puis 9 bar), gouttes 2 s."""
+    phases = [
+        {"name": "fill", "kind": "filling", "pump": {"control": "flow", "flow_ml_s": 4.0}, "duration_s": 10,
+         "exits": [{"measure": "pressure", "op": ">=", "value": 0.8}]},
+        {"name": "soak", "kind": "preinfusion", "pump": {"control": "pressure", "pressure_bar": 2.0},
+         "duration_s": 3, "exits": []},
+        {"name": "rise", "kind": "ramp", "pump": {"control": "pressure", "pressure_bar": 6.0},
+         "duration_s": 2, "exits": []},
+        {"name": "hold", "kind": "brew", "pump": {"control": "pressure", "pressure_bar": 6.0},
+         "duration_s": 10, "exits": [{"measure": "pumped", "op": ">=", "value": 100.0}]},
+        {"name": "finish", "kind": "brew", "pump": {"control": "pressure", "pressure_bar": 9.0},
+         "duration_s": 60, "exits": [{"measure": "weight", "op": ">=", "value": 36.0}]},
+    ]
+
+    def sample(t):
+        # Bornes : 2 / 5 / 8 / 10 / 20 / 30 s (arrêt de la pompe), gouttes jusqu'à 32 s.
+        if t < 2:
+            mode, index = "thermal_preheat", None
+        elif t < 5:
+            mode, index = "filling", 0
+        elif t < 8:
+            mode, index = "preinfusion", 1
+        elif t < 10:
+            mode, index = "ramp", 2
+        elif t < 20:
+            mode, index = "infusion", 3
+        elif t < 30:
+            mode, index = "infusion", 4
+        else:
+            mode, index = "cooldown", None
+        pressure = {None: 0.2, 0: 0.9, 1: 2.0, 2: 4.0, 3: 6.0, 4: 9.0}[index]
+        setpoint = {None: 0.0, 0: 0.0, 1: 2.0, 2: 6.0, 3: 6.0, 4: 9.0}[index]
+        weight = max(0.0, t - 12) * 2.0 if t < 30 else 36.0 + min(t - 30, 2) * 0.25
+        return {"t_ms": round(t * 1000), "mode": mode, "phase_index": index, "flags": 0x0F,
+                "pump_pct_reported": 60 if 2 <= t < 30 else 0, "pressure_bar": pressure,
+                "pressure_setpoint_bar": setpoint,
+                "flow_setpoint_ml_s": 4.0 if index == 0 else None,
+                "regulation": "off" if index is None else "pressure",
+                "weight_g": weight, "volume_ml": max(0.0, min(t, 30) - 2) * 5.0,
+                "boiler_temperature_c": 93.0}
+
+    samples = [sample(i / 10) for i in range(321)]
+    return {"schema": "coffeeflow.hf_capture.v4", "origin": "brew", "view": "calibrated",
+            "started_at_us": 0, "ended_at_us": 32_000_000, "sample_count": len(samples),
+            "profile": {"format": 1, "name": "synthetic", "dose_g": 18.0, "temperature_c": 93.0,
+                        "stop_lead_g": 0.5, "phases": phases},
+            "session": None, "samples": samples, **extra}
+
+
+def test_a_v4_capture_is_accepted():
+    capture = _v4_capture()
+    assert validate_capture(capture) is capture
+
+
+def test_v4_target_pressure_comes_from_the_profile_then_the_setpoints():
+    from describe_hf_capture import resolve_target_pressure
+
+    capture = _v4_capture()
+    # Première phase `brew` : 6 bar, pas les 9 bar de la suivante.
+    assert resolve_target_pressure(capture, None) == 6.0
+    assert resolve_target_pressure(capture, 8.0) == 8.0
+    capture["profile"]["phases"][3]["pump"] = {"control": "flow", "flow_ml_s": 2.0}
+    assert resolve_target_pressure(capture, None) == 9.0
+    assert resolve_target_pressure(_v4_capture(profile=None), None) == 9.0
+    assert resolve_target_pressure(_journal_capture(), None) == 9.0
+
+
+def test_v4_shot_summary_segments_follow_the_kinds_and_infusion_starts_at_the_first_brew():
+    from describe_hf_capture import shot_summary
+
+    shot = shot_summary(_v4_capture()["samples"])
+    segments = shot["segments"]
+    assert segments["filling"][0] == 2.0 and segments["preinfusion"][0] == 5.0
+    assert segments["ramp"][0] == 8.0 and segments["infusion"][0] == 10.0
+    assert segments["drip"][0] == 30.0
+    # Du début de la première phase `brew` à l'arrêt de la pompe, sans seuil de pression.
+    assert abs(shot["infusion_s"] - 20.0) < 0.01
+    assert abs(shot["infusion_ml_s"] - 5.0) < 0.05
+    assert abs(shot["infusion_cup_g_s"] - 36.0 / 20.0) < 0.02
+
+
+def test_v4_infusion_without_brew_starts_at_the_first_ramp():
+    from describe_hf_capture import shot_summary
+
+    capture = _v4_capture()
+    for sample in capture["samples"]:
+        if sample["mode"] == "infusion":
+            sample["mode"] = "ramp"
+    assert abs(shot_summary(capture["samples"])["infusion_s"] - 22.0) < 0.01
+
+
+def test_v4_plateau_starts_two_seconds_after_the_first_brew():
+    from describe_hf_capture import puck_resistance
+
+    plateau = puck_resistance(_v4_capture()["samples"])
+    assert abs(plateau["start_s"] - 12.0) < 0.01 and abs(plateau["end_s"] - 29.9) < 0.01
+    assert plateau["cup_g_s"] == 2.0
+
+
+def test_v4_journal_lists_the_profile_phases_with_their_end_reason():
+    from describe_hf_capture import journal_measures, journal_rows
+
+    measures = journal_measures(_v4_capture())
+    assert measures["thermal"]["setpoint_c"] == 93.0 and measures["thermal"]["setpoint_source"] == "profil"
+    assert measures["threshold_bar"] == 5.0
+    assert measures["stop_s"] == 30.0
+    rows = {row["name"]: row for row in measures["profile_phases"]}
+    assert rows["fill"]["duration_s"] == 3.0 and rows["fill"]["reason"] == "pressure >= 0.8"
+    assert rows["soak"]["kind"] == "preinfusion" and rows["soak"]["reason"] == "durée 3.0 s"
+    assert abs(rows["fill"]["volume_ml"] - 15.0) < 0.01
+    assert rows["soak"]["pressure_end_bar"] == 2.0 and rows["finish"]["pressure_end_bar"] == 9.0
+    assert rows["hold"]["duration_s"] == 10.0 and rows["hold"]["reason"] == "durée 10.0 s"
+    # Le dernier échantillon de la phase est à 35,8 g : l'arrêt anticipe de 0,5 g.
+    assert rows["finish"]["reason"] == "weight >= 36 (anticipation)"
+    phase_rows = [row for row in journal_rows(measures) if row[0] == "Phases du profil"]
+    assert [row[1] for row in phase_rows] == ["1. fill (filling)", "2. soak (preinfusion)", "3. rise (ramp)",
+                                              "4. hold (brew)", "5. finish (brew)"]
+    assert "pression de fin 2.00 bar, fin : durée 3.0 s" in phase_rows[1][2]
+
+
+def test_v4_phase_never_reached_is_reported_as_such():
+    from describe_hf_capture import journal_measures
+
+    capture = _v4_capture()
+    capture["profile"]["phases"].append(dict(capture["profile"]["phases"][-1], name="late"))
+    assert journal_measures(capture)["profile_phases"][-1]["reason"] == "non atteinte"
+
+
+def test_v4_report_keeps_the_usual_lines_and_adds_the_profile():
+    from describe_hf_capture import journal_rows, journal_measures, render_report
+
+    labels = {(group, label) for group, label, _ in journal_rows(journal_measures(_v4_capture(), 9.0))}
+    old = {(group, label) for group, label, _ in journal_rows(journal_measures(_journal_capture()))}
+    # Mêmes lignes qu'une capture antérieure, hors régulation, session et cible débit.
+    # Les libellés qui citent la consigne ou la dose dépendent de ce que la capture sait du profil.
+    assert {item for item in old if item[0] not in ("Régulation", "Session guidée", "Profil")
+            and not item[1].startswith(("écart à la consigne", "poids final / dose"))} <= labels
+    assert ("Profil", "nom") in labels
+    html = render_report(_v4_capture(), Path("capture.json"))
+    assert "Phases du profil" in html and "synthetic" in html and "depuis la phase d&#x27;infusion" in html
+    assert "montée" in html
+
+
+def test_v4_report_leaves_the_threshold_to_an_explicit_option():
+    from describe_hf_capture import journal_measures
+
+    assert journal_measures(_v4_capture(), 8.0)["threshold_bar"] == 7.0

@@ -4,7 +4,8 @@
 //! Le fichier garde l'enveloppe des anciens `record_probe.py` et
 //! `record_heating.py` : `started_at_utc`, `interval_s`, `max_duration_s`,
 //! `samples`, `stop_reason`, `ended_at_utc`, plus un instantané de `/config`
-//! pris au départ (il remplace la consigne que relevait `record_heating.py`).
+//! et de `/profile` pris au départ (la consigne de température est celle du
+//! profil ; l'écran sans `/profile` ne la donne pas).
 //! Un échantillon est `{elapsed_s, received_at_utc, telemetry}`, avec
 //! `scace_c` et `scace_age_ms` quand la SCACE est lue en BLE.
 
@@ -108,16 +109,21 @@ pub fn record_telemetry(
     capture.insert("interval_s".into(), json!(interval));
     capture.insert("max_duration_s".into(), json!(options.duration_s));
     capture.insert("config".into(), Value::Null);
+    capture.insert("profile".into(), Value::Null);
     capture.insert("samples".into(), json!([]));
     capture.insert("stop_reason".into(), json!("error"));
 
     let mut samples: Vec<Value> = Vec::new();
     let result = (|| -> Result<&'static str> {
         let config = client.call("GET", "/config", None)?;
-        let target_c = config["heating"]["brew_temperature_c"]
-            .as_f64()
-            .filter(|c| c.is_finite());
         capture.insert("config".into(), config);
+        // Un écran sans `/profile` s'enregistre quand même, sans consigne.
+        let profile = client.call("GET", "/profile", None).ok();
+        let target_c = profile
+            .as_ref()
+            .and_then(|p| p["temperature_c"].as_f64())
+            .filter(|c| c.is_finite());
+        capture.insert("profile".into(), profile.unwrap_or(Value::Null));
 
         let started = runtime.now();
         let mut next_poll = started;
@@ -208,7 +214,9 @@ mod tests {
     fn healthy_client() -> FakeClient {
         FakeClient::new(|_, path, _| {
             Ok(if path == "/config" {
-                json!({"version": 7, "heating": {"enabled": true, "brew_temperature_c": 93}})
+                json!({"version": 15, "heating": {"enabled": true}})
+            } else if path == "/profile" {
+                json!({"format": 1, "name": "single espresso", "temperature_c": 93.0})
             } else {
                 telemetry()
             })
@@ -284,17 +292,19 @@ mod tests {
                 .ends_with("+00:00")
         );
         assert!(first.get("scace_c").is_none());
-        assert_eq!(capture["config"]["heating"]["brew_temperature_c"], 93);
+        assert_eq!(capture["config"]["version"], 15);
+        assert_eq!(capture["profile"]["temperature_c"], 93.0);
         assert!(capture["started_at_utc"].is_string());
         assert!(capture["ended_at_utc"].is_string());
-        // Seuls GET /config puis GET /telemetry : jamais d'écriture.
+        // Seuls GET /config, GET /profile puis GET /telemetry : jamais d'écriture.
         assert_eq!(result.calls[0], ("GET".into(), "/config".into()));
+        assert_eq!(result.calls[1], ("GET".into(), "/profile".into()));
         assert!(
-            result.calls[1..]
+            result.calls[2..]
                 .iter()
                 .all(|c| c == &("GET".into(), "/telemetry".into()))
         );
-        assert_eq!(result.calls.len(), 11);
+        assert_eq!(result.calls.len(), 12);
     }
 
     #[test]
@@ -315,6 +325,7 @@ mod tests {
                 "interval_s",
                 "max_duration_s",
                 "config",
+                "profile",
                 "samples",
                 "stop_reason",
                 "ended_at_utc"
@@ -414,6 +425,9 @@ mod tests {
         let client = FakeClient::new(move |_, path, _| {
             if path == "/config" {
                 return Ok(json!({"version": 1}));
+            }
+            if path == "/profile" {
+                return Err(anyhow!("GET /profile: HTTP 404"));
             }
             count += 1;
             if count > 3 {

@@ -263,7 +263,12 @@ fn infusion_mode(mode: &str) -> bool {
 pub fn capture_masses(capture: &serde_json::Value) -> Result<CaptureMasses> {
     let schema_ok = matches!(
         capture.get("schema").and_then(serde_json::Value::as_str),
-        Some("coffeeflow.hf_capture.v1" | "coffeeflow.hf_capture.v2" | "coffeeflow.hf_capture.v3")
+        Some(
+            "coffeeflow.hf_capture.v1"
+                | "coffeeflow.hf_capture.v2"
+                | "coffeeflow.hf_capture.v3"
+                | "coffeeflow.hf_capture.v4"
+        )
     );
     let Some(samples) = capture.get("samples").and_then(serde_json::Value::as_array) else {
         bail!("capture inconnue ou incompatible");
@@ -655,6 +660,23 @@ mod tests {
                 final_weight_g: Some(20.7),
             }
         );
+    }
+
+    #[test]
+    fn the_dose_is_read_from_both_profile_header_formats() {
+        let old = serde_json::json!({
+            "schema": "coffeeflow.hf_capture.v3",
+            "profile": { "name": "single", "dose_g": 8.0, "brew": { "target_weight_g": 22.0 } },
+            "samples": [],
+        });
+        let new = serde_json::json!({
+            "schema": "coffeeflow.hf_capture.v4",
+            "profile": { "format": 1, "name": "single espresso", "dose_g": 7.5,
+                         "phases": [{ "name": "infusion" }] },
+            "samples": [],
+        });
+        assert_eq!(capture_masses(&old).unwrap().dose_g, Some(8.0));
+        assert_eq!(capture_masses(&new).unwrap().dose_g, Some(7.5));
     }
 
     #[test]

@@ -98,8 +98,12 @@ pub fn save_config(
     Ok(output)
 }
 
+/// Premier schéma dont la sauvegarde se restaure : avant, les profils étaient
+/// dans `/config`, sous un autre format.
+const FIRST_RESTORABLE_VERSION: i64 = 15;
+
 /// Fichier de configuration à restaurer : un objet JSON avec une `version`
-/// entière.
+/// entière, du schéma 15 ou plus récent.
 pub fn read_config(path: &Path) -> Result<Value> {
     let text =
         std::fs::read_to_string(path).with_context(|| format!("lecture de {}", path.display()))?;
@@ -107,6 +111,16 @@ pub fn read_config(path: &Path) -> Result<Value> {
         .map_err(|e| anyhow!("JSON invalide dans {}: {e}", path.display()))?;
     if config_version(&payload).is_none() {
         bail!("configuration inconnue ou incompatible: {}", path.display());
+    }
+    if let Some(version) = config_version(&payload)
+        && version < FIRST_RESTORABLE_VERSION
+    {
+        bail!(
+            "{} : sauvegarde du schéma {version} : les profils ont changé de format ; \
+             restaure les réglages d'une sauvegarde plus récente et recharge un profil \
+             avec `profile load profiles/…`",
+            path.display()
+        );
     }
     Ok(payload)
 }
@@ -123,7 +137,11 @@ pub fn download_hf(client: &mut dyn JsonClient, capture_dir: &Path) -> Result<Pa
     let capture = client.call("GET", "/hf-capture?view=both", None)?;
     let schema_ok = matches!(
         capture.get("schema").and_then(Value::as_str),
-        Some("coffeeflow.hf_capture.v1" | "coffeeflow.hf_capture.v2" | "coffeeflow.hf_capture.v3")
+        Some("coffeeflow.hf_capture.v1"
+                | "coffeeflow.hf_capture.v2"
+                | "coffeeflow.hf_capture.v3"
+                | "coffeeflow.hf_capture.v4"
+        )
     );
     if !schema_ok || !capture.get("samples").is_some_and(Value::is_array) {
         bail!("réponse /hf-capture inconnue ou incompatible");
@@ -287,7 +305,7 @@ mod tests {
     fn restore_posts_the_file_as_is() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("c.json");
-        std::fs::write(&path, "{\"version\": 4, \"heating\": {\"enabled\": false}}").unwrap();
+        std::fs::write(&path, "{\"version\": 16, \"heating\": {\"enabled\": false}}").unwrap();
         let config = read_config(&path).unwrap();
         let mut client = FakeClient::new(|_, _, _| Ok(json!({"version": 5})));
         assert_eq!(restore_config(&mut client, &config).unwrap(), 5);
@@ -296,19 +314,21 @@ mod tests {
             vec![(
                 "POST".into(),
                 "/config".into(),
-                Some(json!({"version": 4, "heating": {"enabled": false}}))
+                Some(json!({"version": 16, "heating": {"enabled": false}}))
             )]
         );
     }
 
     #[test]
-    fn restore_posts_a_schema_11_save_untouched() {
+    fn restore_posts_a_schema_15_save_untouched() {
         let dir = tempfile::tempdir().unwrap();
         let saved = json!({
-            "version": 11,
-            "active_profile": "single espresso",
-            "brew": {"target_weight_g": 22.0},
-            "profiles": [{"name": "single espresso", "dose_g": 8.0, "basket": "LM1 41 mm"}],
+            "version": 15,
+            "heating": {"enabled": true, "brew_preheat_time_s": 8.0},
+            "brew": {"pump_max_pct": 100},
+            "purge": {"pump_pct": 60, "max_s": 20},
+            "ui": {"standby_after_s": 600},
+            "scace": {"enabled": false},
         });
         let mut get = FakeClient::new({
             let saved = saved.clone();
@@ -319,8 +339,22 @@ mod tests {
         let config = read_config(&path).unwrap();
         assert_eq!(config, saved);
         let mut post = FakeClient::new(|_, _, body| Ok(body.unwrap().clone()));
-        assert_eq!(restore_config(&mut post, &config).unwrap(), 11);
+        assert_eq!(restore_config(&mut post, &config).unwrap(), 15);
         assert_eq!(post.calls[0].2, Some(saved));
+    }
+
+    #[test]
+    fn restore_refuses_schema_14_and_older_saves() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("c.json");
+        for version in [1, 11, 14] {
+            std::fs::write(&path, format!("{{\"version\": {version}, \"profiles\": []}}")).unwrap();
+            let error = read_config(&path).unwrap_err().to_string();
+            assert!(error.contains(&format!("schéma {version}")), "{error}");
+            assert!(error.contains("profile load"), "{error}");
+        }
+        std::fs::write(&path, "{\"version\": 15}").unwrap();
+        assert!(read_config(&path).is_ok());
     }
 
     #[test]
@@ -360,7 +394,7 @@ mod tests {
         assert_eq!(saved["samples"], json!([1, 2]));
 
         let mut client = FakeClient::new(|_, _, _| {
-            Ok(json!({"schema": "coffeeflow.hf_capture.v3", "samples": [3]}))
+            Ok(json!({"schema": "coffeeflow.hf_capture.v4", "samples": [3]}))
         });
         let other = tempfile::tempdir().unwrap();
         assert!(download_hf(&mut client, other.path()).is_ok());

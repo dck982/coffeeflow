@@ -5,7 +5,9 @@
 pub mod capture;
 pub mod criteria;
 pub mod engine_run;
+pub mod legacy;
 pub mod metrics;
 pub mod model;
 pub mod output;
+pub mod reference;
 pub mod sensors;

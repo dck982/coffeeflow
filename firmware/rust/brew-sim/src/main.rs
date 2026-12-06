@@ -1,17 +1,22 @@
 //! `brew-sim <profil.json> [captures…]` : simule le moteur de phases sur le
 //! modèle de pompe et de galette, une infusion par capture.
+//! `brew-sim --legacy [captures…]` : rejoue l'ancien régulateur, pour le
+//! calage du modèle contre les simulateurs Python.
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use brew::{EngineParams, Kind, Profile};
-use brew_sim::capture::{Capture, VolumePuck, gear_captures};
+use brew_sim::capture::{Capture, TimePuck, VolumePuck, gear_captures};
 use brew_sim::criteria::{Check, Report};
+use brew_sim::metrics::summarize;
 use brew_sim::model::MPB015;
-use brew_sim::{engine_run, output};
+use brew_sim::reference::REFERENCES;
+use brew_sim::{engine_run, legacy, output};
 
 const USAGE: &str = "\
 usage : brew-sim <profil.json> [captures…] [options]
+        brew-sim --legacy [captures…] [--target g/s] [options]
 
 Sans capture, les douze infusions à la pompe à engrenage du dossier captures.
   --out <dossier>    écrit un CSV et un SVG par infusion
@@ -19,7 +24,9 @@ Sans capture, les douze infusions à la pompe à engrenage du dossier captures.
   --delay <s>        retard de commande de la pompe (défaut 0,25)
   --seed <n>         germe du bruit (défaut 0)
   --pump-gain <k>    facteur sur la cylindrée de la pompe (défaut 1)
-  --pump-max <%>     plafond de pompe du moteur (défaut 60)";
+  --pump-max <%>     plafond de pompe du moteur (défaut 60)
+  --legacy           ancien régulateur (PI de pression et cascade de débit)
+  --target <g/s>     avec --legacy : débit en tasse visé (défaut 0 : PI seul)";
 
 struct Args {
     profile: Option<PathBuf>,
@@ -30,6 +37,8 @@ struct Args {
     seed: u64,
     pump_gain: f64,
     pump_max: f32,
+    legacy: bool,
+    target: f64,
 }
 
 fn parse(args: Vec<String>) -> Result<Args, String> {
@@ -42,6 +51,8 @@ fn parse(args: Vec<String>) -> Result<Args, String> {
         seed: 0,
         pump_gain: 1.0,
         pump_max: EngineParams::default().pump_max_pct,
+        legacy: false,
+        target: 0.0,
     };
     let mut positional = Vec::new();
     let mut it = args.into_iter();
@@ -58,13 +69,17 @@ fn parse(args: Vec<String>) -> Result<Args, String> {
             "--pump-max" => {
                 a.pump_max = value("--pump-max")?.parse().map_err(|e| format!("--pump-max : {e}"))?
             }
+            "--target" => a.target = value("--target")?.parse().map_err(|e| format!("--target : {e}"))?,
+            "--legacy" => a.legacy = true,
             "-h" | "--help" => return Err(USAGE.to_string()),
             s if s.starts_with("--") => return Err(format!("option inconnue : {s}\n{USAGE}")),
             _ => positional.push(PathBuf::from(arg)),
         }
     }
     let mut positional = positional.into_iter();
-    a.profile = Some(positional.next().ok_or(USAGE.to_string())?);
+    if !a.legacy {
+        a.profile = Some(positional.next().ok_or(USAGE.to_string())?);
+    }
     a.captures = positional.collect();
     if a.captures.is_empty() {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../captures");
@@ -84,7 +99,12 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    match run_profile(&args) {
+    let result = if args.legacy {
+        run_legacy(&args)
+    } else {
+        run_profile(&args)
+    };
+    match result {
         Ok(true) => ExitCode::SUCCESS,
         Ok(false) => ExitCode::from(1),
         Err(e) => {
@@ -92,6 +112,93 @@ fn main() -> ExitCode {
             ExitCode::from(2)
         }
     }
+}
+
+fn run_legacy(args: &Args) -> Result<bool, String> {
+    let pump = brew_sim::model::Pump {
+        delay_s: args.delay,
+        ml_per_rev: MPB015.ml_per_rev * args.pump_gain,
+        ..MPB015
+    };
+    let opts = legacy::Options {
+        noise_bar: args.noise,
+        seed: args.seed,
+        ..Default::default()
+    };
+    println!(
+        "Ancien régulateur, cible {} g/s, retard {} s : Python / Rust\n",
+        args.target, args.delay
+    );
+    println!(
+        "{:14} {:>13} {:>13} {:>13} {:>13} {:>11} {:>13}",
+        "capture", "pic bar", "plateau min", "plateau moy", "plateau max", "8 bar s", "arrêt s"
+    );
+    let mut ok = true;
+    for path in &args.captures {
+        let cap = Capture::load(path)?;
+        let puck = TimePuck::from_capture(&cap, &pump, opts.scale_delay_s)?;
+        let config = legacy::Config {
+            target_pressure_bar: puck.target_pressure_bar,
+            target_flow_g_s: args.target,
+            ..Default::default()
+        };
+        let shot = legacy::simulate_shot(&puck, pump, config, &opts);
+        let Some(s) = summarize(&shot.trace, 8.0, shot.stop_s) else {
+            println!("{:14} plateau absent", cap.name);
+            ok = false;
+            continue;
+        };
+        let rust = [
+            s.peak_bar,
+            s.plateau_low_bar,
+            s.plateau_mean_bar,
+            s.plateau_high_bar,
+            s.reach_s,
+            shot.stop_s,
+        ];
+        let python = REFERENCES
+            .iter()
+            .find(|r| r.capture == cap.name && r.target_g_s == args.target)
+            .map(|r| {
+                [
+                    r.peak_bar,
+                    r.plateau_low_bar,
+                    r.plateau_mean_bar,
+                    r.plateau_high_bar,
+                    r.reach_s,
+                    r.stop_s,
+                ]
+            });
+        let mut line = format!("{:14}", cap.name);
+        let mut worst: f64 = 0.0;
+        for (k, value) in rust.iter().enumerate() {
+            match python {
+                Some(p) => {
+                    line += &format!(" {:>5.2}/{:<5.2}  ", p[k], value);
+                    if k < 4 {
+                        worst = worst.max((p[k] - value).abs());
+                    }
+                }
+                None => line += &format!("    -/{value:<5.2}  "),
+            }
+        }
+        if python.is_some() {
+            line += &format!(" écart bar {worst:.3}");
+            ok &= worst <= 0.05;
+        }
+        println!("{line}");
+        if let Some(dir) = &args.out {
+            let starts = [(0.0, "infusion".to_string())];
+            output::write(
+                dir,
+                &format!("legacy_{}", cap.name),
+                &shot.trace,
+                &format!("{} (ancien régulateur)", cap.name),
+                &starts,
+            );
+        }
+    }
+    Ok(ok)
 }
 
 fn check_text(c: Option<Check>, digits: usize, ok_text: bool) -> String {

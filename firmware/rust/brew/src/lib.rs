@@ -8,9 +8,11 @@
 extern crate alloc;
 
 pub mod codec;
+pub mod engine;
 pub mod profile;
 
 pub use codec::{DecodeError, PROFILE_BLOB_LEN, decode, encode};
+pub use engine::{Engine, EngineParams, EngineStop, Inputs, Outputs, Regulation};
 pub use profile::{
     Control, Curve, Exit, Kind, Level, Measure, Op, Over, Phase, Profile, Pump, Reason, Transition,
     ValidationError, default_profile,

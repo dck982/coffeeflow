@@ -21,6 +21,7 @@ mod recorder;
 mod runtime;
 mod scace;
 mod settings;
+mod slog;
 mod transport;
 
 use std::io::Write;
@@ -69,12 +70,13 @@ struct Usb {
 #[derive(Subcommand)]
 enum CaptureAction {
     /// Convertit une capture HF d'infusion en fichier Decent JSON (visualizer.coffee)
+    /// ou en journal Gaggimate `.slog`
     Convert {
         capture: PathBuf,
         /// Format de sortie
         #[arg(long, value_enum, default_value = "decent")]
         format: CaptureFormat,
-        /// Fichier de sortie (défaut : <nom>.decent.json à côté de l'entrée)
+        /// Fichier de sortie (défaut : <nom>.decent.json ou <nom>.slog à côté de l'entrée)
         #[arg(short, long)]
         output: Option<PathBuf>,
         /// Écrase la sortie si elle existe
@@ -106,6 +108,7 @@ enum CaptureAction {
 #[derive(ValueEnum, Clone, Copy, Debug)]
 enum CaptureFormat {
     Decent,
+    Gaggimate,
 }
 
 #[derive(Subcommand)]
@@ -653,7 +656,7 @@ fn run(cli: Cli) -> Result<bool> {
             action:
                 CaptureAction::Convert {
                     capture,
-                    format: CaptureFormat::Decent,
+                    format,
                     output,
                     force,
                     grinder,
@@ -676,7 +679,18 @@ fn run(cli: Cli) -> Result<bool> {
                 bean_type,
                 roast_date,
             };
-            let (path, _) = capture::convert_file(&capture, output.as_deref(), force, &recipe)?;
+            let format = match format {
+                CaptureFormat::Decent => capture::Format::Decent,
+                CaptureFormat::Gaggimate => {
+                    if recipe != capture::Recipe::default() {
+                        eprintln!(
+                            "avertissement : le .slog ne porte pas la recette (moulin, TDS, notes…) ; options ignorées"
+                        );
+                    }
+                    capture::Format::Gaggimate
+                }
+            };
+            let path = capture::convert_file(&capture, output.as_deref(), force, &recipe, format)?;
             println!("{}", path.display());
         }
         Command::DownloadHf => {

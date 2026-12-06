@@ -746,6 +746,21 @@ sous-commande `capture` dans `main.rs`. Tests : une petite capture écrite à
 la main (bornes de temps, retrait de la pré-chauffe, séries, `state_change`,
 refus), puis la conversion de la dernière capture réelle relue à l'œil.
 
+`--format gaggimate` écrit à la place un journal binaire `.slog` de
+Gaggimate, version 8 (pour les sites qui reprennent leur historique, comme
+mybrewfolio.com). Le code est le nôtre, écrit d'après la description du
+format (même règle que pour l'import des profils, section « Licence ») :
+en-tête de 512 octets (nom du profil, poids final, début en secondes Unix,
+une transition par phase avec son nom), puis 30 octets par échantillon,
+little-endian, entiers mis à l'échelle (°C et bar × 10, ml/s et g/s × 100,
+g et ml × 10). Le pas reste celui de la capture (100 ms, `t` en ms réelles).
+Objectifs de pression et de débit et débit Digmesa suivent les mêmes règles
+que pour Decent ; le débit à la galette est `cup_flow_g_s`, le poids estimé
+est le poids de la balance, la résistance `pr` reste à 0 (chez Gaggimate,
+sortie de leur modèle, dans une autre unité) et les raisons de fin de phase
+sont « inconnues ». Le `.slog` ne porte pas la recette : les options de
+recette sont ignorées, avec un avertissement.
+
 ### Angles morts relevés
 
 Résolus le 5 décembre : simulateur en Rust sur le moteur partagé (étapes 3

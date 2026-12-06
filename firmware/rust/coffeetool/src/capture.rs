@@ -11,8 +11,8 @@ const SCHEMA_V3: &str = "coffeeflow.hf_capture.v3";
 const SCHEMA_V4: &str = "coffeeflow.hf_capture.v4";
 
 /// Bits de `flags` d'un échantillon (voir l'export de la capture).
-const PRESSURE_VALID: u64 = 0x01;
-const SCALE_PRESENT: u64 = 0x04;
+pub(crate) const PRESSURE_VALID: u64 = 0x01;
+pub(crate) const SCALE_PRESENT: u64 = 0x04;
 
 /// Fenêtre du débit calculé sur le poids, comme le débit balance de l'écran.
 const WEIGHT_FLOW_WINDOW_MS: f64 = 2000.0;
@@ -33,7 +33,7 @@ pub struct Recipe {
 /// Version de capture acceptée. Une version de plus s'ajoute ici et dans
 /// `segment_of`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Version {
+pub(crate) enum Version {
     V3,
     /// Nombre de phases du profil embarqué : les gouttes viennent après.
     V4 {
@@ -41,7 +41,7 @@ enum Version {
     },
 }
 
-fn version_of(capture: &Value) -> Result<Version> {
+pub(crate) fn version_of(capture: &Value) -> Result<Version> {
     match capture.get("schema").and_then(Value::as_str) {
         Some(SCHEMA_V3) => Ok(Version::V3),
         Some(SCHEMA_V4) => {
@@ -65,7 +65,7 @@ fn version_of(capture: &Value) -> Result<Version> {
 
 /// Numéro du segment à partir de 1, ou `None` hors infusion (pré-chauffe,
 /// purge) : l'échantillon est alors ignoré avant la première phase.
-fn segment_of(version: Version, sample: &Value) -> Option<u32> {
+pub(crate) fn segment_of(version: Version, sample: &Value) -> Option<u32> {
     match version {
         // Un segment par phase du profil, puis les gouttes.
         Version::V4 { phases } => {
@@ -121,7 +121,7 @@ fn phase_controls(capture: &Value) -> Vec<Control> {
 /// consigne de la capture n'existe que quand la pression tient la pompe (et
 /// devient celle de la cascade au débit en tasse) : la dernière consigne de
 /// pression de la phase est gardée, à défaut la valeur du profil.
-fn v4_goals(capture: &Value, samples: &[Value]) -> (Vec<f64>, Vec<f64>) {
+pub(crate) fn v4_goals(capture: &Value, samples: &[Value]) -> (Vec<f64>, Vec<f64>) {
     let controls = phase_controls(capture);
     let profile_pressure = |index: usize| {
         capture
@@ -169,13 +169,33 @@ fn v4_goals(capture: &Value, samples: &[Value]) -> (Vec<f64>, Vec<f64>) {
 /// Pompe arrêtée : le Digmesa garde sa dernière lecture tant qu'aucun délai
 /// sans impulsion ne l'a remise à zéro (≈ 3 s après l'arrêt), ce n'est pas un
 /// débit.
-fn pump_stopped(sample: &Value) -> bool {
+pub(crate) fn pump_stopped(sample: &Value) -> bool {
     num(sample, "pump_pct_reported")
         .or_else(|| num(sample, "pump_pct_commanded"))
         .is_some_and(|pct| pct <= 0.0)
 }
 
-fn num(sample: &Value, key: &str) -> Option<f64> {
+/// Débit balance, g/s : poids gagné sur les 2 dernières secondes ; au début,
+/// sur ce qui est écoulé depuis le premier échantillon. 0 sans balance.
+pub(crate) fn weight_flow(times: &[f64], weight: &[Option<f64>]) -> Vec<f64> {
+    let mut by_weight = Vec::with_capacity(times.len());
+    let mut start = 0;
+    for i in 0..times.len() {
+        while times[i] - times[start] > WEIGHT_FLOW_WINDOW_MS {
+            start += 1;
+        }
+        let rate = match (weight[i], weight[start]) {
+            (Some(now), Some(then)) if times[i] > times[start] => {
+                (now - then) / ((times[i] - times[start]) / 1000.0)
+            }
+            _ => 0.0,
+        };
+        by_weight.push(rate);
+    }
+    by_weight
+}
+
+pub(crate) fn num(sample: &Value, key: &str) -> Option<f64> {
     sample.get(key).and_then(Value::as_f64)
 }
 
@@ -183,8 +203,19 @@ fn round3(value: f64) -> f64 {
     (value * 1000.0).round() / 1000.0
 }
 
-/// Convertit une capture `brew` en Decent JSON.
-pub fn convert(capture: &Value, recipe: &Recipe) -> Result<Value> {
+/// Échantillons à convertir : à partir du premier de la première phase. Après
+/// elle, tout reste : un retour à un mode hors infusion (purge en fin de
+/// capture) ne coupe pas la série, il garde le dernier segment.
+pub(crate) fn brew_samples(version: Version, samples: &[Value]) -> Result<&[Value]> {
+    let first = samples
+        .iter()
+        .position(|s| segment_of(version, s) == Some(1))
+        .context("aucun échantillon de la première phase : pas d'infusion à convertir")?;
+    Ok(&samples[first..])
+}
+
+/// Contrôles communs aux deux formats : schéma, origine, échantillons.
+pub(crate) fn checked(capture: &Value) -> Result<(Version, &[Value])> {
     let version = version_of(capture)?;
     let origin = capture.get("origin").and_then(Value::as_str).unwrap_or("");
     if origin != "brew" {
@@ -194,13 +225,12 @@ pub fn convert(capture: &Value, recipe: &Recipe) -> Result<Value> {
         .get("samples")
         .and_then(Value::as_array)
         .context("capture sans tableau `samples`")?;
-    let first = samples
-        .iter()
-        .position(|s| segment_of(version, s) == Some(1))
-        .context("aucun échantillon de la première phase : pas d'infusion à convertir")?;
-    // Après la première phase, tout reste : un retour à un mode hors infusion
-    // (purge en fin de capture) ne coupe pas la série, il garde le dernier segment.
-    let samples = &samples[first..];
+    Ok((version, brew_samples(version, samples)?))
+}
+
+/// Convertit une capture `brew` en Decent JSON.
+pub fn convert(capture: &Value, recipe: &Recipe) -> Result<Value> {
+    let (version, samples) = checked(capture)?;
 
     let t0 = num(&samples[0], "t_ms").context("échantillon sans `t_ms`")?;
     let weight0 = num(&samples[0], "weight_g").unwrap_or(0.0);
@@ -268,22 +298,7 @@ pub fn convert(capture: &Value, recipe: &Recipe) -> Result<Value> {
         state.push(last_segment);
     }
 
-    // Débit balance : poids gagné sur les 2 dernières secondes ; au début, sur
-    // ce qui est écoulé depuis le premier échantillon.
-    let mut by_weight = Vec::with_capacity(n);
-    let mut start = 0;
-    for i in 0..n {
-        while times[i] - times[start] > WEIGHT_FLOW_WINDOW_MS {
-            start += 1;
-        }
-        let rate = match (weight[i], weight[start]) {
-            (Some(now), Some(then)) if times[i] > times[start] => {
-                (now - then) / ((times[i] - times[start]) / 1000.0)
-            }
-            _ => 0.0,
-        };
-        by_weight.push(rate);
-    }
+    let by_weight = weight_flow(&times, &weight);
 
     let resistance: Vec<f64> = pressure
         .iter()
@@ -408,11 +423,24 @@ fn date_text(timestamp: i64) -> String {
 }
 
 /// `x.json` donne `x.decent.json`, à côté de l'entrée.
-pub fn default_output(input: &Path) -> PathBuf {
+/// Format de sortie de `capture convert`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Format {
+    /// Decent JSON (visualizer.coffee).
+    Decent,
+    /// Journal binaire `.slog` de Gaggimate.
+    Gaggimate,
+}
+
+pub fn default_output(input: &Path, format: Format) -> PathBuf {
     let stem = input
         .file_stem()
         .map_or_else(|| "capture".into(), |s| s.to_string_lossy().into_owned());
-    input.with_file_name(format!("{stem}.decent.json"))
+    let extension = match format {
+        Format::Decent => "decent.json",
+        Format::Gaggimate => "slog",
+    };
+    input.with_file_name(format!("{stem}.{extension}"))
 }
 
 /// Lit la capture, la convertit, écrit le résultat ; rend le chemin écrit.
@@ -421,8 +449,9 @@ pub fn convert_file(
     output: Option<&Path>,
     force: bool,
     recipe: &Recipe,
-) -> Result<(PathBuf, Value)> {
-    let output = output.map_or_else(|| default_output(input), Path::to_path_buf);
+    format: Format,
+) -> Result<PathBuf> {
+    let output = output.map_or_else(|| default_output(input, format), Path::to_path_buf);
     if output.exists() && !force {
         bail!("{} existe déjà (--force pour l'écraser)", output.display());
     }
@@ -430,10 +459,12 @@ pub fn convert_file(
         .with_context(|| format!("lecture de {}", input.display()))?;
     let capture: Value = serde_json::from_str(&text)
         .with_context(|| format!("{} n'est pas du JSON", input.display()))?;
-    let shot = convert(&capture, recipe)?;
-    std::fs::write(&output, serde_json::to_string(&shot)?)
-        .with_context(|| format!("écriture de {}", output.display()))?;
-    Ok((output, shot))
+    let bytes = match format {
+        Format::Decent => serde_json::to_vec(&convert(&capture, recipe)?)?,
+        Format::Gaggimate => crate::slog::convert(&capture)?,
+    };
+    std::fs::write(&output, bytes).with_context(|| format!("écriture de {}", output.display()))?;
+    Ok(output)
 }
 
 #[cfg(test)]
@@ -710,8 +741,12 @@ mod tests {
     #[test]
     fn default_output_sits_next_to_input() {
         assert_eq!(
-            default_output(Path::new("/a/b/x.json")),
+            default_output(Path::new("/a/b/x.json"), Format::Decent),
             PathBuf::from("/a/b/x.decent.json")
+        );
+        assert_eq!(
+            default_output(Path::new("/a/b/x.json"), Format::Gaggimate),
+            PathBuf::from("/a/b/x.slog")
         );
     }
 
@@ -720,9 +755,10 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let input = dir.path().join("x.json");
         std::fs::write(&input, capture(None).to_string()).unwrap();
-        let (output, _) = convert_file(&input, None, false, &Recipe::default()).unwrap();
+        let recipe = Recipe::default();
+        let output = convert_file(&input, None, false, &recipe, Format::Decent).unwrap();
         assert_eq!(output, dir.path().join("x.decent.json"));
-        assert!(convert_file(&input, None, false, &Recipe::default()).is_err());
-        assert!(convert_file(&input, None, true, &Recipe::default()).is_ok());
+        assert!(convert_file(&input, None, false, &recipe, Format::Decent).is_err());
+        assert!(convert_file(&input, None, true, &recipe, Format::Decent).is_ok());
     }
 }

@@ -643,14 +643,10 @@ impl Engine {
         let control = phase.pump.control;
         let pressure_level = phase.pump.pressure_bar;
         let flow_level = phase.pump.flow_ml_s;
-        let transition = phase.transition.as_ref().map(|t| {
-            (
-                t.curve,
-                t.over,
-                t.length,
-                t.from_measured,
-            )
-        });
+        let transition = phase
+            .transition
+            .as_ref()
+            .map(|t| (t.curve, t.over, t.length, t.from_measured));
         let duration_s = phase.duration_s;
         let dose_g = self.profile.dose_g;
         // Premières conditions qui donnent une longueur à une rampe de
@@ -761,8 +757,7 @@ impl Engine {
         let kind = phase.kind;
         let duration_s = phase.duration_s;
         let exit_count = phase.exits.len();
-        let mut finished =
-            now_ms.saturating_sub(self.phase_start_ms) as f32 / 1000.0 >= duration_s;
+        let mut finished = now_ms.saturating_sub(self.phase_start_ms) as f32 / 1000.0 >= duration_s;
         // Toutes les conditions sont évaluées : la confirmation de pression
         // se suit même quand une autre condition finit la phase.
         for i in 0..exit_count {
@@ -781,8 +776,8 @@ impl Engine {
                 Measure::Flow => compare(self.flow_measure(kind)),
                 Measure::Pumped => compare(self.pumped_ml - self.entry_pumped_ml),
                 Measure::Pressure => {
-                    let guarded =
-                        op == Op::Gte && now_ms.saturating_sub(self.cycle_start_ms) < PRESSURE_GUARD_MS;
+                    let guarded = op == Op::Gte
+                        && now_ms.saturating_sub(self.cycle_start_ms) < PRESSURE_GUARD_MS;
                     let holds = !guarded && self.pressure_bar.is_some_and(compare);
                     if holds {
                         let since = *self.pressure_since_ms[i].get_or_insert(now_ms);
@@ -1046,14 +1041,12 @@ impl Engine {
             + error_bar * dt_s / (CASCADE_TIME_CONSTANT_S * CASCADE_RATE_TIME_CONSTANT_S))
             .clamp(-CASCADE_MAX_RATE_BAR_S, CASCADE_MAX_RATE_BAR_S);
         let gain = (dt_s / CASCADE_TIME_CONSTANT_S).min(1.0);
-        self.cascade_setpoint_bar = (self.cascade_setpoint_bar
-            + error_bar * gain
-            + self.cascade_rate_bar_s * dt_s)
-            .clamp(0.0, ceiling_bar);
+        self.cascade_setpoint_bar =
+            (self.cascade_setpoint_bar + error_bar * gain + self.cascade_rate_bar_s * dt_s)
+                .clamp(0.0, ceiling_bar);
         // Consigne en butée : la pente qui l'y pousse ne s'accumule pas.
         let at_floor = self.cascade_setpoint_bar <= 0.0 && self.cascade_rate_bar_s < 0.0;
-        let at_ceiling =
-            self.cascade_setpoint_bar >= ceiling_bar && self.cascade_rate_bar_s > 0.0;
+        let at_ceiling = self.cascade_setpoint_bar >= ceiling_bar && self.cascade_rate_bar_s > 0.0;
         if at_floor || at_ceiling {
             self.cascade_rate_bar_s = 0.0;
         }

@@ -42,9 +42,8 @@ impl Rig {
                 continue;
             }
             let conductance = PUCK_ML_S_PER_BAR + LEAK_ML_S_PER_BAR;
-            self.pressure_bar += (self.flow_ml_s - self.pressure_bar * conductance)
-                / COMPLIANCE_ML_PER_BAR
-                * dt;
+            self.pressure_bar +=
+                (self.flow_ml_s - self.pressure_bar * conductance) / COMPLIANCE_ML_PER_BAR * dt;
             self.pressure_bar = self.pressure_bar.max(0.0);
             if self.pumped_ml >= FILL_ML + DROP_DELAY_ML {
                 self.weight_g += self.pressure_bar * PUCK_ML_S_PER_BAR * dt;
@@ -621,7 +620,9 @@ fn every_phase_done_in_one_step_is_phases_done() {
     ]);
     let mut p = p;
     // Le poids cible reste loin : seule la fin des phases arrête.
-    p.phases[1].exits.push(exit(Measure::Weight, Op::Gte, 100.0));
+    p.phases[1]
+        .exits
+        .push(exit(Measure::Weight, Op::Gte, 100.0));
     let mut m = Manual::new(&p);
     m.run_ms(500);
     m.weight = Some(103.0);
@@ -758,7 +759,10 @@ fn ramp_over_weight() {
                 Kind::Brew,
                 pump(Control::Pressure, v(8.0), None),
                 60.0,
-                vec![exit(Measure::Weight, Op::Gte, 5.0), exit(Measure::Weight, Op::Gte, 30.0)],
+                vec![
+                    exit(Measure::Weight, Op::Gte, 5.0),
+                    exit(Measure::Weight, Op::Gte, 30.0),
+                ],
             ),
             Curve::Linear,
             Over::Weight,
@@ -996,7 +1000,11 @@ fn hold_pressure_limit_in_a_flow_phase() {
 fn pump_floor_applies_to_a_low_pressure() {
     // « Dripping » : 0,1 bar demandé, la pompe tient son plancher.
     let p = profile(vec![
-        timed(Kind::Preinfusion, pump(Control::Pressure, v(0.1), None), 15.0),
+        timed(
+            Kind::Preinfusion,
+            pump(Control::Pressure, v(0.1), None),
+            15.0,
+        ),
         finale(),
     ]);
     let mut sim = Sim::new(&p, EngineParams::default());
@@ -1077,7 +1085,11 @@ fn pressure_setpoint_is_limited_by_flow() {
     // 9 bar demandés, 2 ml/s au plus : la galette à 2,6 bar·s/ml (puck et
     // fuite en parallèle) ne donne que 5,2 bar.
     let p = profile(vec![
-        timed(Kind::Preinfusion, pump(Control::Pressure, v(9.0), v(2.0)), 15.0),
+        timed(
+            Kind::Preinfusion,
+            pump(Control::Pressure, v(9.0), v(2.0)),
+            15.0,
+        ),
         finale(),
     ]);
     let mut sim = Sim::new(&p, EngineParams::default());
@@ -1104,7 +1116,11 @@ fn losing_the_limit_loop_does_not_jump_the_command() {
     // La limite de débit retient d'abord ; la phase suivante, sans limite,
     // reprend la commande sans à-coup.
     let p = profile(vec![
-        timed(Kind::Preinfusion, pump(Control::Pressure, v(9.0), v(2.0)), 8.0),
+        timed(
+            Kind::Preinfusion,
+            pump(Control::Pressure, v(9.0), v(2.0)),
+            8.0,
+        ),
         timed(Kind::Brew, pump(Control::Pressure, v(5.0), None), 8.0),
         finale(),
     ]);
@@ -1185,9 +1201,10 @@ fn default_profile_full_run() {
     assert!(peak < 9.8, "pic {peak}");
     assert!(min > 8.5 && max < 9.3, "plateau {min} à {max}");
     // Après 4 s de phase, la pression a rejoint la consigne.
-    for t in trace.iter().filter(|t| {
-        t.1.phase_index == 3 && t.0 >= starts[3].0 + 4_000 && t.1.done.is_none()
-    }) {
+    for t in trace
+        .iter()
+        .filter(|t| t.1.phase_index == 3 && t.0 >= starts[3].0 + 4_000 && t.1.done.is_none())
+    {
         near(t.2, 9.0, 0.2);
     }
     assert!(!ramp.is_empty());

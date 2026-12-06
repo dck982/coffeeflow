@@ -58,27 +58,31 @@ La couleur de la température suit l'état de la chaudière :
 
 ## Accueil et repos
 
-L'accueil est la page 0. Une pastille sous le bandeau porte le nom du profil actif (voir « Choix du
-profil »). Au centre, la cible en grand : le poids (`36,0 g`) si
-la balance est présente, sinon le temps (`28 s`). Appuyer sur la cible ouvre le
-pavé numérique ; « − » et « + » l'ajustent directement (0,5 g entre 10 et
-100 g, ou 1 s entre 5 et 60 s) et enregistrent la configuration. Une ligne
-discrète rappelle la cible et la pré-infusion, ou « balance absente ». Une
-ligne rouge dit pourquoi l'infusion est refusée : défaut de pompe, pompe à sec, pompe
-pas prête, chauffage désactivé, chaudière en chauffe.
+L'accueil est la page 0. Une pastille sous le bandeau porte le nom du profil
+(voir « Page du profil »). Au centre, le **poids cible** en grand (`20,0 g`).
+Appuyer dessus ouvre le pavé numérique ; « − » et « + » l'ajustent
+directement, par 0,5 g de 10 à 100 g, et réécrivent le profil de la machine
+(les conditions au poids égales à l'ancien poids cible suivent). Une ligne
+discrète donne la recette : `7,5 g → 20 g · LM1 41 mm · 90 °C` (dose,
+poids cible, panier, température d'infusion ; sans dose, elle commence au
+poids ; sans panier, ce morceau saute). Une ligne rouge dit pourquoi
+l'infusion est refusée : défaut de pompe, pompe à sec, pompe pas prête,
+balance absente, chauffage désactivé, chaudière en chauffe.
 
 Trois boutons en bas :
 
-- **infuser · 36 g** (ou `· 28 s`), principal, qui ouvre la fenêtre de choix
+- **infuser · 20 g**, principal, qui ouvre la fenêtre de choix
   ci-dessous. Il est actif dès que la machine accepterait une purge (capteurs
   vivants, pas de verrou, pas de cycle, pompe prête), même pendant la chauffe ;
+  **sans balance, il est grisé** et la ligne rouge dit « balance absente » :
+  il n'y a plus d'infusion au temps ;
 - **purge**, qui pompe tant que le doigt reste appuyé ;
 - **réglages**.
 
 La fenêtre de choix se superpose à l'accueil. Son titre « infuser » est suivi,
 à droite, du nom du profil. Sous les trois boutons, une ligne rappelle la
-recette et les consignes (`8 g → 22 g · LM1 41 mm · 9 bar · 91 °C`) ; sans
-dose ou sans panier, ces morceaux disparaissent. Les trois boutons :
+recette (`7,5 g → 20 g · LM1 41 mm · 90 °C`) ; sans dose ou sans panier, ces
+morceaux disparaissent. Les trois boutons :
 
 - **directe** lance l'infusion comme avant. Elle est grisée tant que ses
   conditions ne sont pas réunies (chaudière à moins d'un degré de la
@@ -89,20 +93,28 @@ dose ou sans panier, ces morceaux disparaissent. Les trois boutons :
 - **annuler** ferme la fenêtre. Elle se ferme aussi d'elle-même si l'écran
   quitte l'accueil ou si la purge n'est plus possible.
 
-### Choix du profil
+### Page du profil
 
 Une pastille centrée sous le bandeau (240 × 40 px, arrondie, en `raised` avec
-un bord `hairline`) porte le nom du profil actif en 18 px `dim`, tronqué s'il
-est long. Sa zone tactile fait 56 px de haut. Un appui ouvre l'écran de choix
-(id 26), qui réutilise la page des grands boutons 360 × 88 en deux colonnes :
-titre « profil », rappel « créer, renommer : coffeetool » à droite de
-l'en-tête, et par profil son nom en 26 px puis sa ligne de recette
-(`{dose} g → {cible} g · {panier}`, en 18 px `dim`). Le profil actif est en
-`primary`, son nom en `accent`. Un appui choisit le profil, demande
-`SelectProfile` au cœur et revient à l'accueil ; un refus (cycle en cours,
-écriture impossible) laisse l'écran de choix et s'affiche en rouge dessous.
-Le retour ramène à l'accueil. Les profils se créent, se renomment et se
-suppriment avec `coffeetool profile`.
+un bord `hairline`) porte le nom du profil en 18 px `dim`, tronqué s'il est
+long. Sa zone tactile fait 56 px de haut. Un appui ouvre la **page du
+profil** (page 9 du présentateur, geste 26), en lecture seule : elle remplace
+l'ancien écran de choix, la machine ne portant qu'un profil. En-tête avec
+retour et le nom du profil en `accent`, puis une ligne de 32 px par phase
+(dix au plus) :
+
+- une pastille de la couleur du `kind` : remplissage bleu (`thermal`),
+  pré-infusion brun foncé, montée brun ocre, infusion orange ;
+- le nom de la phase, en 18 px ;
+- la consigne : `9,0 bar · ≤ 9 ml/s`, `2,8 ml/s · ≤ 2,75 bar`, `pompe arrêtée`,
+  suivie de `→ en 2,5 s` quand une transition la rejoint (`→ sur la phase`
+  si elle dure toute la phase) ;
+- à droite, les conditions de fin, la durée en dernier (`≥ 0,8 bar · 10 s`).
+
+Un rappel en pied de page dit « modifier : coffeetool profile ». Le retour
+ramène à l'accueil. Le profil se charge, s'exporte et se compare avec
+`coffeetool profile load`, `export` et `diff` ; l'écran ne change que le
+poids cible (accueil) et l'anticipation d'arrêt (réglages).
 
 Après `standby_after_s` sans appui (configuration, 30 min par défaut),
 l'écran passe au repos : un fond uni portant « coffeeflow / au repos », décalé
@@ -116,9 +128,10 @@ l'écran, sans agir sur ce qu'il cachait.
 La page d'infusion s'affiche dès qu'un cycle est actif, et reste après la fin
 tant que le résumé n'est pas fermé. Elle comporte, de haut en bas :
 
-1. la phase (`pré-chauffe`, `remplissage`, `pré-infusion`,
-   `infusion`, `dernières gouttes`, `écoulement`, `terminé`) et, à droite, la
-   date et l'heure de départ ;
+1. le titre, qui est le **nom de la phase du profil** en cours (`remplissage`,
+   `montée`, `infusion`…), ou `pré-chauffe`, `dernières gouttes`,
+   `écoulement`, `terminé` hors profil, et, à droite, la date et l'heure de
+   départ ;
 2. la **frise** (voir ci-dessous) ;
 3. six tuiles : poids en tasse, temps d'infusion, moyenne en tasse (avec la
    cible de température), temps total (avec le temps de pompe), débit
@@ -131,16 +144,18 @@ tant que le résumé n'est pas fermé. Elle comporte, de haut en bas :
 ### Frise
 
 La frise est une bande horizontale de 736 px dont l'axe est le temps du tir.
-Chaque phase réellement parcourue y occupe un segment proportionnel à sa durée,
-avec son nom en majuscules s'il y a la place et sa durée en secondes dessous :
+Un segment couvre une suite de phases du profil de même `kind` : trois
+phases de pré-infusion n'en font qu'un. Il est proportionnel à sa durée, avec
+le nom de son `kind` en majuscules s'il y a la place et sa durée en secondes
+dessous :
 
 | Segment | Teinte |
 |---|---|
 | pré-chauffe | rouge |
-| remplissage | bleu |
-| pré-infusion | brun foncé |
-| montée | brun ocre |
-| infusion | orange, nom en sombre |
+| remplissage (`filling`) | bleu |
+| pré-infusion (`preinfusion`) | brun foncé |
+| montée (`ramp`) | brun ocre |
+| infusion (`brew`) | orange, nom en sombre |
 | gouttes | gris ; la durée est remplacée par le gain d'égouttage (`+1,2 g`) |
 
 Le segment dont la fin correspond à l'instant courant est cerclé de clair : c'est
@@ -200,42 +215,37 @@ habituelle prend alors le relais.
 ## Réglages
 
 La page « réglages » (page 3) a un en-tête avec retour, le contexte en
-`accent` (le nom du profil actif sur les onglets 1 à 3, « machine » sur le 4),
-une bascule Wi-Fi (session : elle active ou coupe la radio, sans changer
-d'écran) et quatre onglets numérotés. Les onglets 1 à 3 règlent le profil
-actif ; le 4 règle la machine. Chaque page affiche jusqu'à six tuiles en deux
-colonnes ; une tuile numérique ouvre le pavé, une tuile de choix ouvre l'écran
-de choix.
+`accent` (« infusion » ou « machine »), une bascule Wi-Fi (session : elle
+active ou coupe la radio, sans changer d'écran) et deux onglets numérotés.
+Chaque page affiche jusqu'à six tuiles en deux colonnes ; une tuile
+numérique ouvre le pavé.
 
-1. **Cibles** : cible temps, cible poids, anticipation d'arrêt (grammes avant
-   la cible où la pompe s'arrête), cible chaudière, cible pression, cible
-   débit. La tuile « cible débit » affiche « aucune » à 0 (pas de régulation
-   au débit, la pression reste à la cible pression), sinon la valeur à deux
-   décimales en g/s ; le pavé accepte 0, ou 0,50 à 3,00 par pas de 0,05.
-2. **Remplissage et pré-infusion** : pression remplissage, critères pré-inf.
-   (choix), durée remplissage, échéance pré-inf. Deux emplacements restent
-   vides.
-3. **Pompes** : pompe remplissage, pompe pré-inf., pompe infusion, précharge
-   chauffe. Deux emplacements restent vides.
-4. **Machine** : réinitialiser réseau (demande confirmation), calibrations
+1. **Infusion** : précharge chauffe (s), anticipation d'arrêt (g avant le
+   poids cible où la pompe s'arrête ; c'est celle du profil) et plafond de
+   pompe (%). Trois emplacements restent vides. Les consignes de pression et
+   de débit, le remplissage et la pré-infusion sont dans le profil, hors de
+   l'écran.
+2. **Machine** : réinitialiser réseau (demande confirmation), calibrations
    (indication « depuis /config », non modifiable à l'écran), réinitialiser LCD
    (redémarre l'affichage), veille (« automatique », non modifiable), pompe
    purge, purge max.
+
+Le mode au temps, la cible pression, la cible débit, les onglets cibles,
+remplissage et pré-infusion, pompes, et le choix des critères de
+pré-infusion n'existent plus.
 
 Les tuiles inactives (calibrations, veille) sont grisées. « Réinitialiser réseau »
 apparaît en rouge et ouvre une fenêtre « effacer les identifiants wifi
 enregistrés ? » avec annuler et valider.
 
-### Pavé numérique et choix
+### Pavé numérique
 
 Le pavé occupe la moitié droite : chiffres, effacement et virgule (grisée pour
 les valeurs entières). La valeur courante, en grand à gauche, est remplacée dès
 la première touche. « valider » envoie la configuration au cœur ; une valeur
 invalide ou hors limites, ou un refus du cœur (par exemple pendant un cycle),
-s'affiche en rouge sous la valeur.
-
-Les écrans de choix sont des grands boutons : le profil (voir plus haut),
-critères de pré-infusion (temps, poids, cumulables ; actifs en vert).
+s'affiche en rouge sous la valeur. Le même pavé sert au poids cible de
+l'accueil.
 
 ## Diagnostic
 
@@ -305,7 +315,7 @@ cargo +stable test --manifest-path firmware/rust/screen-sim/Cargo.toml
 ```
 
 Sans argument, une fenêtre de 800 × 480 s'ouvre. `--snapshots` écrit en PNG les
-24 scénarios (accueil, infusion, résumé, purge, réglages, diagnostic, pavés,
-choix, maintenance, plein écrans) avec le renderer logiciel, sans fenêtre.
+scénarios (accueil, infusion, résumé, purge, réglages, diagnostic, pavés,
+page du profil, maintenance, plein écrans) avec le renderer logiciel, sans fenêtre.
 `--list` les énumère. Le banc illustre l'interface et ses transitions, pas la
 physique thermique ou hydraulique.

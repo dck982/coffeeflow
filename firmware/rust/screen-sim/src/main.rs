@@ -6,9 +6,9 @@ mod presenter;
 mod rig;
 use presenter::{Presenter, UiRequest};
 use screen_core::{
-    config::{Config, Profile},
+    config::Config,
     guided::{self, Hint, Screen},
-    snapshot::{CycleState, Freshness, Snapshot},
+    snapshot::{CycleState, Freshness, PhaseName, Snapshot},
 };
 use slint::{
     ComponentHandle,
@@ -19,20 +19,16 @@ use std::{cell::RefCell, rc::Rc, time::Duration};
 
 const SCENARIOS: &[&str] = &[
     "home",
-    "home-time",
+    "home-no-scale",
     "brew",
+    "brew-ramp",
     "done",
     "purge",
     "settings",
-    "settings1",
-    "settings2",
-    "settings3",
-    "settings-flow",
+    "settings-machine",
     "diagnostic",
     "keypad-weight",
-    "keypad-time",
-    "keypad-flow",
-    "preinfusion",
+    "keypad-stop-lead",
     "heating",
     "valve",
     "forget",
@@ -44,7 +40,8 @@ const SCENARIOS: &[&str] = &[
     "standby",
     "choice",
     "choice-heating",
-    "profiles",
+    "profile",
+    "profile-full",
     "guided-connect",
     "guided-rinse-temp",
     "guided-rinse-ready",
@@ -69,21 +66,79 @@ fn guided_view(s: &mut Snapshot, screen: Screen, hint: Hint, enabled: bool) {
         ..guided::View::default()
     };
 }
-/// Trois profils, le premier actif.
-fn three_profiles(c: &mut Config) {
-    let recipes = [
-        ("single espresso", 8.0, 22.0, "LM1 41 mm"),
-        ("double espresso", 16.0, 36.0, "58 mm 18 g"),
-        ("turbo shot", 11.0, 45.0, "58 mm 15 g"),
+/// Profil de dix phases aux noms et aux consignes les plus longs que le
+/// format admet, pour vérifier les débordements de la page du profil.
+fn full_profile() -> brew::Profile {
+    use brew::{Control, Curve, Exit, Kind, Level, Measure, Op, Over, Phase, Pump, Transition};
+    let mut p = brew::default_profile();
+    p.name = "profil de vingt car.".into();
+    p.basket = "58mm to 49mm step down".into();
+    let kinds = [
+        Kind::Filling,
+        Kind::Filling,
+        Kind::Preinfusion,
+        Kind::Preinfusion,
+        Kind::Preinfusion,
+        Kind::Ramp,
+        Kind::Brew,
+        Kind::Brew,
+        Kind::Brew,
+        Kind::Brew,
     ];
-    for (i, (name, dose, target, basket)) in recipes.into_iter().enumerate() {
-        let mut p = Profile::from_flat(c, name, dose, basket);
-        p.target_weight_g = target;
-        c.profiles_mut()[i] = p;
-    }
-    c.profile_count = 3;
-    c.active_profile = 0;
-    c.target_weight_g = c.profiles[0].target_weight_g;
+    p.phases = kinds
+        .iter()
+        .enumerate()
+        .map(|(i, &kind)| Phase {
+            name: if i % 3 == 0 {
+                "Stabilize Extraction 2".into()
+            } else {
+                format!("phase {}", i + 1)
+            },
+            kind,
+            pump: match i % 3 {
+                0 => Pump {
+                    control: Control::Pressure,
+                    pressure_bar: Some(Level::Value(9.25)),
+                    flow_ml_s: Some(Level::Value(12.5)),
+                },
+                1 => Pump {
+                    control: Control::Flow,
+                    pressure_bar: Some(Level::Hold),
+                    flow_ml_s: Some(Level::Value(2.8)),
+                },
+                _ => Pump {
+                    control: Control::Off,
+                    pressure_bar: None,
+                    flow_ml_s: None,
+                },
+            },
+            transition: (i % 3 == 0).then_some(Transition {
+                curve: Curve::EaseInOut,
+                over: Over::Pumped,
+                length: 12.5,
+                from_measured: false,
+            }),
+            duration_s: 120.5,
+            exits: vec![
+                Exit {
+                    measure: Measure::Pressure,
+                    op: Op::Gte,
+                    value: 8.5,
+                },
+                Exit {
+                    measure: Measure::Ratio,
+                    op: Op::Gte,
+                    value: 2.75,
+                },
+                Exit {
+                    measure: Measure::Flow,
+                    op: Op::Lte,
+                    value: 1.25,
+                },
+            ],
+        })
+        .collect();
+    p
 }
 fn fixture(name: &str) -> Result<(Presenter, Snapshot, Config), String> {
     let mut c = Config::default();
@@ -124,8 +179,14 @@ fn fixture(name: &str) -> Result<(Presenter, Snapshot, Config), String> {
     };
     match name {
         "home" => {}
-        "home-time" => s.scale_present = false,
-        "brew" | "done" => {
+        "home-no-scale" => s.scale_present = false,
+        "brew" | "brew-ramp" | "done" => {
+            s.phase_index = Some(if name == "brew-ramp" { 2 } else { 3 });
+            s.phase_name = PhaseName::new(if name == "brew-ramp" {
+                "montée"
+            } else {
+                "infusion"
+            });
             s.cycle_state = if name == "done" {
                 CycleState::Finished
             } else {
@@ -158,31 +219,16 @@ fn fixture(name: &str) -> Result<(Presenter, Snapshot, Config), String> {
             s.cycle_elapsed_ms = 7500;
             s.flow_ml_s = 4.5;
         }
-        "settings" | "settings1" | "settings2" | "settings3" => {
+        "settings" | "settings-machine" => {
             p.page = 3;
-            p.settings_page = match name {
-                "settings1" => 1,
-                "settings2" => 2,
-                "settings3" => 3,
-                _ => 0,
-            };
-        }
-        "settings-flow" => {
-            c.target_flow_g_s = 1.3;
-            p.page = 3;
+            p.settings_page = usize::from(name == "settings-machine");
         }
         "diagnostic" => p.page = 4,
-        "keypad-flow" => {
-            c.target_flow_g_s = 1.3;
-            p.page = 3;
-            p.command(13, "5", 1, &s, &c);
-        }
-        "keypad-weight" | "keypad-time" => {
-            s.scale_present = name == "keypad-weight";
+        "keypad-weight" => {
             p.command(5, "", 1, &s, &c);
         }
-        "preinfusion" => {
-            p.settings_page = 1;
+        "keypad-stop-lead" => {
+            p.page = 3;
             p.command(13, "1", 1, &s, &c);
         }
         "valve" | "heating" => {
@@ -199,7 +245,7 @@ fn fixture(name: &str) -> Result<(Presenter, Snapshot, Config), String> {
         }
         "forget" => {
             p.page = 3;
-            p.settings_page = 3;
+            p.settings_page = 1;
             p.command(13, "0", 1, &s, &c);
         }
         "boot" => s.screen_uptime_s = 0,
@@ -217,15 +263,17 @@ fn fixture(name: &str) -> Result<(Presenter, Snapshot, Config), String> {
         }
         "standby" => {}
         "choice" | "choice-heating" => {
-            s.boiler_temperature_c = c.brew_temperature_c;
+            s.boiler_temperature_c = c.brew_temperature_c();
             if name == "choice-heating" {
                 s.boiler_temperature_c = 68.5;
                 s.brew_temperature_ready = false;
             }
             p.command(21, "", 1, &s, &c);
         }
-        "profiles" => {
-            three_profiles(&mut c);
+        "profile" | "profile-full" => {
+            if name == "profile-full" {
+                c.profile = std::sync::Arc::new(full_profile());
+            }
             p.command(26, "", 1, &s, &c);
         }
         "guided-connect" => {
@@ -421,18 +469,18 @@ mod render_tests {
         }
         assert_ne!(
             std::fs::read(dir.join("home.png")).unwrap(),
-            std::fs::read(dir.join("home-time.png")).unwrap()
+            std::fs::read(dir.join("home-no-scale.png")).unwrap()
         );
         assert_ne!(
             std::fs::read(dir.join("keypad-weight.png")).unwrap(),
-            std::fs::read(dir.join("keypad-time.png")).unwrap()
+            std::fs::read(dir.join("keypad-stop-lead.png")).unwrap()
         );
         assert_ne!(
             std::fs::read(dir.join("choice.png")).unwrap(),
             std::fs::read(dir.join("choice-heating.png")).unwrap()
         );
         assert_ne!(
-            std::fs::read(dir.join("profiles.png")).unwrap(),
+            std::fs::read(dir.join("profile.png")).unwrap(),
             std::fs::read(dir.join("home.png")).unwrap()
         );
         assert_ne!(

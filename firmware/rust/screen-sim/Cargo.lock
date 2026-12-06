@@ -399,6 +399,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "brew"
+version = "0.1.0"
+dependencies = [
+ "libm",
+ "serde",
+]
+
+[[package]]
 name = "bumpalo"
 version = "3.20.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3491,6 +3499,7 @@ checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
 name = "screen-core"
 version = "0.1.0"
 dependencies = [
+ "brew",
  "libm",
  "protocol",
  "serde",
@@ -3501,6 +3510,7 @@ dependencies = [
 name = "screen-sim"
 version = "1.0.0"
 dependencies = [
+ "brew",
  "png",
  "protocol",
  "screen-core",

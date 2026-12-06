@@ -18,9 +18,10 @@ l'interface et les transitions, pas la physique thermique/hydraulique réelle.
 
 Les captures n'ouvrent pas de fenêtre : elles utilisent le renderer logiciel,
 le même fichier Slint, les polices embarquées et des pixels RGB565, reconvertis
-en PNG. `--list` énumère les 24 scénarios : accueil avec et sans balance,
-infusion, résumé, purge, quatre pages de réglages, diagnostic, deux pavés,
-choix de pré-infusion/rampe, maintenance et plein écran.
+en PNG. `--list` énumère les scénarios : accueil avec et sans balance, infusion
+(deux phases), résumé, purge, deux onglets de réglages, diagnostic, deux pavés,
+page du profil (profil par défaut et profil de dix phases), maintenance et
+plein écran. Le banc ne porte que le profil par défaut.
 
 La navigation et le présentateur sont partagés dans
 `screen/src/ui/presenter.rs`. `Presenter::command` retourne un `UiRequest` :
@@ -32,9 +33,9 @@ l'UI. Les quatre groupes de valeurs sont espacés de 62,5 ms ; un appel ne
 rafraîchit qu'un groupe, sans rafale de rattrapage. Les priorités de sécurité
 et le changement de destination sont mis à jour avant chaque rendu.
 
-Le code archivé prime sur `docs/ui.md` : ses quatre petits onglets numérotés,
-les tuiles d'infusion, la frise et ses teintes (dont rouge pré-chauffe et vert
-prêt/choix de pré-infusion) sont conservés. La page « calibrations » reste une
+Le code archivé prime sur `docs/ui.md` : ses petits onglets numérotés,
+les tuiles d'infusion, la frise et ses teintes (dont rouge pré-chauffe)
+sont conservés. La page « calibrations » reste une
 indication « depuis /config », comme en C++, et non un nouvel assistant tactile.
 Le changement radio du plan remplace la destination modale Wi-Fi par une
 bascule de session et un écran de provisioning sans action d'infusion.

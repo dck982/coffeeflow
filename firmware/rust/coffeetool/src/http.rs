@@ -103,7 +103,8 @@ fn timeout_for(path: &str) -> Duration {
         Duration::from_secs(2)
     } else if path.starts_with("/config")
         || path.starts_with("/profile")
-        || path.starts_with("/hf-capture") {
+        || path.starts_with("/hf-capture")
+    {
         Duration::from_secs(20)
     } else {
         Duration::from_secs(5)
@@ -362,7 +363,9 @@ mod tests {
     fn http_errors_stay_inspectable() {
         let (address, server) = serve_once("400 Bad Request", "{\"error\":\"invalid_value\"}");
         let mut client = HttpClient::new(&format!("http://{address}"), "t");
-        let error = client.call("PUT", "/profile", Some(&serde_json::json!({}))).unwrap_err();
+        let error = client
+            .call("PUT", "/profile", Some(&serde_json::json!({})))
+            .unwrap_err();
         server.join().unwrap();
         let status = error.downcast_ref::<HttpStatusError>().unwrap();
         assert_eq!(status.status, 400);

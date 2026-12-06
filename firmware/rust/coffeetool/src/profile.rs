@@ -178,7 +178,11 @@ fn level_text(level: Option<Level>) -> String {
 }
 
 fn pump_diff(diff: &mut Diff, at: &str, file: &Pump, machine: &Pump) {
-    diff.value(&format!("{at}.pump.control"), &file.control, &machine.control);
+    diff.value(
+        &format!("{at}.pump.control"),
+        &file.control,
+        &machine.control,
+    );
     diff.level(
         &format!("{at}.pump.pressure_bar"),
         file.pressure_bar,
@@ -219,8 +223,17 @@ fn transition_diff(
             let at = format!("{at}.transition");
             diff.value(&format!("{at}.curve"), &f.curve, &m.curve);
             diff.value(&format!("{at}.over"), &f.over, &m.over);
-            diff.number(&format!("{at}.length"), f.length, m.length, TRANSITION_LENGTH);
-            diff.value(&format!("{at}.from_measured"), &f.from_measured, &m.from_measured);
+            diff.number(
+                &format!("{at}.length"),
+                f.length,
+                m.length,
+                TRANSITION_LENGTH,
+            );
+            diff.value(
+                &format!("{at}.from_measured"),
+                &f.from_measured,
+                &m.from_measured,
+            );
         }
         _ => {
             let text = |t: &Option<Transition>| {
@@ -284,8 +297,18 @@ pub fn differences(file: &Profile, machine: &Profile) -> Vec<Difference> {
     diff.text("name", &file.name, &machine.name);
     diff.text("basket", &file.basket, &machine.basket);
     diff.optional("dose_g", file.dose_g, machine.dose_g, DOSE_G);
-    diff.number("temperature_c", file.temperature_c, machine.temperature_c, TEMPERATURE_C);
-    diff.number("stop_lead_g", file.stop_lead_g, machine.stop_lead_g, STOP_LEAD_G);
+    diff.number(
+        "temperature_c",
+        file.temperature_c,
+        machine.temperature_c,
+        TEMPERATURE_C,
+    );
+    diff.number(
+        "stop_lead_g",
+        file.stop_lead_g,
+        machine.stop_lead_g,
+        STOP_LEAD_G,
+    );
     if file.phases.len() != machine.phases.len() {
         diff.push(
             "phases",
@@ -348,9 +371,9 @@ fn explain_rejection(error: anyhow::Error) -> anyhow::Error {
             text("detail")
         ),
         (400, "invalid_json") => anyhow!("profil refusé par l'écran : JSON invalide"),
-        (409, reason) => anyhow!(
-            "profil refusé par l'écran : cycle en cours ({reason}) ; réessayer à l'arrêt"
-        ),
+        (409, reason) => {
+            anyhow!("profil refusé par l'écran : cycle en cours ({reason}) ; réessayer à l'arrêt")
+        }
         (500, "storage") => anyhow!("l'écran n'a pas pu enregistrer le profil (stockage)"),
         _ => error,
     }
@@ -533,7 +556,10 @@ mod tests {
             Ok(stored)
         });
         let error = load(&path, &mut client).err().unwrap().to_string();
-        assert!(error.contains("temperature_c : fichier 90, machine 85"), "{error}");
+        assert!(
+            error.contains("temperature_c : fichier 90, machine 85"),
+            "{error}"
+        );
     }
 
     #[test]

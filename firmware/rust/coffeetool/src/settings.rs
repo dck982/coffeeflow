@@ -137,7 +137,8 @@ pub fn download_hf(client: &mut dyn JsonClient, capture_dir: &Path) -> Result<Pa
     let capture = client.call("GET", "/hf-capture?view=both", None)?;
     let schema_ok = matches!(
         capture.get("schema").and_then(Value::as_str),
-        Some("coffeeflow.hf_capture.v1"
+        Some(
+            "coffeeflow.hf_capture.v1"
                 | "coffeeflow.hf_capture.v2"
                 | "coffeeflow.hf_capture.v3"
                 | "coffeeflow.hf_capture.v4"
@@ -305,7 +306,11 @@ mod tests {
     fn restore_posts_the_file_as_is() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("c.json");
-        std::fs::write(&path, "{\"version\": 16, \"heating\": {\"enabled\": false}}").unwrap();
+        std::fs::write(
+            &path,
+            "{\"version\": 16, \"heating\": {\"enabled\": false}}",
+        )
+        .unwrap();
         let config = read_config(&path).unwrap();
         let mut client = FakeClient::new(|_, _, _| Ok(json!({"version": 5})));
         assert_eq!(restore_config(&mut client, &config).unwrap(), 5);
@@ -348,7 +353,11 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("c.json");
         for version in [1, 11, 14] {
-            std::fs::write(&path, format!("{{\"version\": {version}, \"profiles\": []}}")).unwrap();
+            std::fs::write(
+                &path,
+                format!("{{\"version\": {version}, \"profiles\": []}}"),
+            )
+            .unwrap();
             let error = read_config(&path).unwrap_err().to_string();
             assert!(error.contains(&format!("schéma {version}")), "{error}");
             assert!(error.contains("profile load"), "{error}");

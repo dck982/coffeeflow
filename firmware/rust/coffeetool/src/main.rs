@@ -70,13 +70,13 @@ struct Usb {
 #[derive(Subcommand)]
 enum CaptureAction {
     /// Convertit une capture HF d'infusion en fichier Decent JSON (visualizer.coffee)
-    /// ou au format de l'historique Gaggimate (export JSON, ou journal `.slog`)
+    /// ou en export JSON d'une infusion Gaggimate
     Convert {
         capture: PathBuf,
         /// Format de sortie
         #[arg(long, value_enum, default_value = "decent")]
         format: CaptureFormat,
-        /// Fichier de sortie (défaut : <nom>.decent.json, <nom>.gaggimate.json ou <nom>.slog à côté de l'entrée)
+        /// Fichier de sortie (défaut : <nom>.decent.json ou <nom>.gaggimate.json à côté de l'entrée)
         #[arg(short, long)]
         output: Option<PathBuf>,
         /// Écrase la sortie si elle existe
@@ -110,8 +110,6 @@ enum CaptureFormat {
     Decent,
     /// Export JSON d'une infusion Gaggimate, recette dans les notes
     Gaggimate,
-    /// Journal binaire `.slog` de Gaggimate
-    Slog,
 }
 
 #[derive(Subcommand)]
@@ -685,14 +683,6 @@ fn run(cli: Cli) -> Result<bool> {
             let format = match format {
                 CaptureFormat::Decent => capture::Format::Decent,
                 CaptureFormat::Gaggimate => capture::Format::Gaggimate,
-                CaptureFormat::Slog => {
-                    if recipe != capture::Recipe::default() {
-                        eprintln!(
-                            "avertissement : le .slog ne porte pas la recette (moulin, TDS, notes…) ; options ignorées"
-                        );
-                    }
-                    capture::Format::Slog
-                }
             };
             let path = capture::convert_file(&capture, output.as_deref(), force, &recipe, format)?;
             println!("{}", path.display());

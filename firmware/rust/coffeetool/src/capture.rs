@@ -430,8 +430,6 @@ pub enum Format {
     Decent,
     /// Export JSON d'une infusion Gaggimate (historique, mybrewfolio.com).
     Gaggimate,
-    /// Journal binaire `.slog` de Gaggimate.
-    Slog,
 }
 
 pub fn default_output(input: &Path, format: Format) -> PathBuf {
@@ -441,7 +439,6 @@ pub fn default_output(input: &Path, format: Format) -> PathBuf {
     let extension = match format {
         Format::Decent => "decent.json",
         Format::Gaggimate => "gaggimate.json",
-        Format::Slog => "slog",
     };
     input.with_file_name(format!("{stem}.{extension}"))
 }
@@ -465,7 +462,6 @@ pub fn convert_file(
     let bytes = match format {
         Format::Decent => serde_json::to_vec(&convert(&capture, recipe)?)?,
         Format::Gaggimate => serde_json::to_vec(&crate::gaggimate::json(&capture, recipe)?)?,
-        Format::Slog => crate::gaggimate::slog(&capture)?,
     };
     std::fs::write(&output, bytes).with_context(|| format!("écriture de {}", output.display()))?;
     Ok(output)
@@ -751,10 +747,6 @@ mod tests {
         assert_eq!(
             default_output(Path::new("/a/b/x.json"), Format::Gaggimate),
             PathBuf::from("/a/b/x.gaggimate.json")
-        );
-        assert_eq!(
-            default_output(Path::new("/a/b/x.json"), Format::Slog),
-            PathBuf::from("/a/b/x.slog")
         );
     }
 

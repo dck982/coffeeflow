@@ -746,26 +746,22 @@ sous-commande `capture` dans `main.rs`. Tests : une petite capture écrite à
 la main (bornes de temps, retrait de la pré-chauffe, séries, `state_change`,
 refus), puis la conversion de la dernière capture réelle relue à l'œil.
 
-Deux formats de l'historique Gaggimate s'y ajoutent ; le code est le
-nôtre, écrit d'après la description des formats (même règle que pour
-l'import des profils, section « Licence »). `--format gaggimate` écrit
-l'export JSON d'une infusion (`<nom>.gaggimate.json`), le seul que
-mybrewfolio.com importe : les grandeurs du `.slog` en unités, une
-transition par phase, et la recette dans `notes` (`beanType` = marque et
-grain, `grindSetting` = moulin et réglage, `doseIn` = dose du profil,
-`doseOut` = poids final, `ratio`, `rating` = plaisir ÷ 20,
-`brewTemperature` = consigne ; sans champ TDS, TDS et extraction vont au
-texte libre). `--format slog` écrit le journal binaire `.slog`, version 8 :
-en-tête de 512 octets (nom du profil, poids final, début en secondes Unix,
-une transition par phase avec son nom), puis 30 octets par échantillon,
-little-endian, entiers mis à l'échelle (°C et bar × 10, ml/s et g/s × 100,
-g et ml × 10). Le pas reste celui de la capture (100 ms, `t` en ms réelles).
-Objectifs de pression et de débit et débit Digmesa suivent les mêmes règles
-que pour Decent ; le débit à la galette est `cup_flow_g_s`, le poids estimé
-est le poids de la balance, la résistance `pr` reste à 0 (chez Gaggimate,
-sortie de leur modèle, dans une autre unité) et les raisons de fin de phase
-sont « inconnues ». Le `.slog` ne porte pas la recette : les options de
-recette y sont ignorées, avec un avertissement.
+`--format gaggimate` écrit l'export JSON d'une infusion Gaggimate
+(`<nom>.gaggimate.json`), le format de leur historique, que
+mybrewfolio.com importe. Le code est le nôtre, écrit d'après la
+description du format (même règle que pour l'import des profils, section
+« Licence »). Échantillons au pas de la capture (100 ms, `t` en ms
+réelles) : consigne et NTC, objectif et mesure de pression, débit Digmesa
+et objectif de débit (mêmes règles que pour Decent), débit à la galette
+(`cup_flow_g_s`), débit balance, poids (aussi pour le poids estimé), eau
+pompée ; la résistance `pr` reste à 0 (chez Gaggimate, sortie de leur
+modèle, dans une autre unité). Une transition par phase, raisons de fin
+« inconnues » ; les gouttes, après la dernière phase, sont marquées
+« enregistrement prolongé », que les lecteurs excluent de l'infusion.
+Recette dans `notes` : `beanType` = marque et grain, `grindSetting` =
+moulin et réglage, `doseIn` = dose du profil, `doseOut` = poids final,
+`ratio`, `rating` = plaisir ÷ 20, `brewTemperature` = consigne ; sans champ
+TDS, TDS et extraction vont au texte libre.
 
 ### Angles morts relevés
 

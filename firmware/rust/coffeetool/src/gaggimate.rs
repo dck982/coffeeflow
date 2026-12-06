@@ -1,11 +1,7 @@
-//! Conversion d'une capture HF aux formats de l'historique Gaggimate : le
-//! journal binaire `.slog` (version 8) et l'export JSON d'une infusion, que
-//! lisent leur interface et les sites qui reprennent leur historique
-//! (mybrewfolio.com n'importe que le JSON). Écrit d'après la description des
-//! formats. `.slog` : en-tête de 512 octets, puis un enregistrement de
-//! 30 octets par échantillon, little-endian, valeurs entières mises à
-//! l'échelle. JSON : les mêmes grandeurs en unités, avec les notes de la
-//! recette.
+//! Conversion d'une capture HF en export JSON d'une infusion Gaggimate, le
+//! format de leur historique, que lisent leur interface et les sites qui le
+//! reprennent (mybrewfolio.com). Écrit d'après la description du format :
+//! grandeurs en unités, phases, et notes de la recette.
 
 use anyhow::Result;
 use serde_json::{Value, json};
@@ -15,20 +11,14 @@ use crate::capture::{
     v4_goals, weight_flow,
 };
 
-const MAGIC: u32 = 0x544F_4853; // « SHOT »
+/// Version du journal de Gaggimate dont l'export reprend les champs.
 const VERSION: u8 = 8;
-const HEADER_SIZE: usize = 512;
-const SAMPLE_SIZE: usize = 30;
-/// Les 14 champs de l'enregistrement sont présents.
+/// Les 14 champs d'un échantillon sont présents.
 const FIELDS_ALL: u32 = 0x3FFF;
-/// Pas nominal : celui de la capture. Depuis la version 6, `t` est le temps
-/// écoulé réel.
+/// Pas nominal : celui de la capture ; `t` est le temps écoulé réel.
 const SAMPLE_INTERVAL_MS: u16 = 100;
+/// Transitions de phase gardées au plus, comme dans le journal.
 const MAX_TRANSITIONS: usize = 12;
-const TRANSITION_SIZE: usize = 29;
-const PHASE_NAME_SIZE: usize = 25;
-const PROFILE_ID_SIZE: usize = 32;
-const PROFILE_NAME_SIZE: usize = 48;
 
 // Bits de `si` (état du système).
 const SI_SHOT_STARTED_VOLUMETRIC: u16 = 0x0001;
@@ -41,33 +31,8 @@ const SI_TARGET_IS_VOLUMETRIC: u16 = 0x0040;
 const SI_PHASE_HAS_VOLUMETRIC: u16 = 0x0080;
 const SI_ACTIVE_SCALE_CONNECTED: u16 = 0x0100;
 
-// Bornes des valeurs codées, celles des fichiers écrits par Gaggimate.
-const TEMPERATURE_MAX: f64 = 2000.0; // 200,0 °C
-const PRESSURE_MAX: f64 = 200.0; // 20,0 bar
-const WEIGHT_MAX: f64 = 10000.0; // 1 000,0 g
-const FLOW_LIMIT: f64 = 2000.0; // ± 20,00 ml/s
-
-fn unsigned(value: f64, scale: f64, max: f64) -> u16 {
-    (value * scale).round().clamp(0.0, max) as u16
-}
-
-fn signed(value: f64, scale: f64) -> i16 {
-    (value * scale).round().clamp(-FLOW_LIMIT, FLOW_LIMIT) as i16
-}
-
 fn round2(value: f64) -> f64 {
     (value * 100.0).round() / 100.0
-}
-
-/// Texte UTF-8 tronqué sans couper un caractère, terminé par un zéro, dans
-/// un champ de `size` octets.
-fn text_field(out: &mut Vec<u8>, text: &str, size: usize) {
-    let mut end = text.len().min(size - 1);
-    while !text.is_char_boundary(end) {
-        end -= 1;
-    }
-    out.extend_from_slice(&text.as_bytes()[..end]);
-    out.resize(out.len() + size - end, 0);
 }
 
 struct Transition {
@@ -199,6 +164,11 @@ fn build(capture: &Value) -> Result<Shot> {
             num(s, "flow_ml_s").unwrap_or(0.0)
         };
         let mut si = SI_PROCESS_IS_BREW;
+        // Après la dernière phase (gouttes) : l'enregistrement prolongé de
+        // Gaggimate, que les lecteurs excluent de l'infusion.
+        if current.is_some() && segment.is_none() {
+            si |= SI_EXTENDED_RECORDING;
+        }
         if weights[i].is_some() {
             // Pas d'infusion sans balance, et l'arrêt se fait au poids.
             si |= SI_ACTIVE_SCALE_CONNECTED
@@ -251,74 +221,6 @@ fn build(capture: &Value) -> Result<Shot> {
         transitions,
         rows,
     })
-}
-
-/// Convertit une capture `brew` en `.slog`.
-pub fn slog(capture: &Value) -> Result<Vec<u8>> {
-    let shot = build(capture)?;
-    let mut records = Vec::with_capacity(shot.rows.len() * SAMPLE_SIZE);
-    for r in &shot.rows {
-        records.extend_from_slice(&r.t_ms.to_le_bytes());
-        for value in [
-            unsigned(r.tt, 10.0, TEMPERATURE_MAX),
-            unsigned(r.ct, 10.0, TEMPERATURE_MAX),
-            unsigned(r.tp, 10.0, PRESSURE_MAX),
-            unsigned(r.cp, 10.0, PRESSURE_MAX),
-        ] {
-            records.extend_from_slice(&value.to_le_bytes());
-        }
-        for value in [
-            signed(r.fl, 100.0),
-            signed(r.tf, 100.0),
-            signed(r.pf, 100.0),
-            signed(r.vf, 100.0),
-        ] {
-            records.extend_from_slice(&value.to_le_bytes());
-        }
-        for value in [
-            unsigned(r.v, 10.0, WEIGHT_MAX),
-            unsigned(r.v, 10.0, WEIGHT_MAX),
-            0,
-            r.si,
-            unsigned(r.wp, 10.0, WEIGHT_MAX),
-        ] {
-            records.extend_from_slice(&value.to_le_bytes());
-        }
-    }
-
-    let mut out = Vec::with_capacity(HEADER_SIZE + records.len());
-    out.extend_from_slice(&MAGIC.to_le_bytes());
-    out.push(VERSION);
-    out.push(SAMPLE_SIZE as u8);
-    out.extend_from_slice(&(HEADER_SIZE as u16).to_le_bytes());
-    out.extend_from_slice(&SAMPLE_INTERVAL_MS.to_le_bytes());
-    out.extend_from_slice(&0u16.to_le_bytes());
-    out.extend_from_slice(&FIELDS_ALL.to_le_bytes());
-    out.extend_from_slice(&(shot.rows.len() as u32).to_le_bytes());
-    out.extend_from_slice(&shot.duration_ms.to_le_bytes());
-    out.extend_from_slice(&shot.start_epoch.to_le_bytes());
-    text_field(&mut out, &shot.name, PROFILE_ID_SIZE);
-    text_field(&mut out, &shot.name, PROFILE_NAME_SIZE);
-    out.extend_from_slice(&unsigned(shot.final_weight, 10.0, WEIGHT_MAX).to_le_bytes());
-    for slot in 0..MAX_TRANSITIONS {
-        match shot.transitions.get(slot) {
-            Some(t) => {
-                out.extend_from_slice(&t.sample_index.to_le_bytes());
-                out.push(t.phase);
-                // Raison de fin de la phase précédente : inconnue.
-                out.push(0);
-                text_field(&mut out, &t.name, PHASE_NAME_SIZE);
-            }
-            None => out.resize(out.len() + TRANSITION_SIZE, 0),
-        }
-    }
-    out.push(shot.transitions.len() as u8);
-    // Raison de fin du tir : inconnue ; anticipation d'arrêt en ms : sans objet.
-    out.push(0);
-    out.extend_from_slice(&0u16.to_le_bytes());
-    out.resize(HEADER_SIZE, 0);
-    out.extend_from_slice(&records);
-    Ok(out)
 }
 
 fn system_info(raw: u16) -> Value {
@@ -453,125 +355,6 @@ pub fn json(capture: &Value, recipe: &Recipe) -> Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
-
-    fn u16_at(bytes: &[u8], at: usize) -> u16 {
-        u16::from_le_bytes([bytes[at], bytes[at + 1]])
-    }
-    fn i16_at(bytes: &[u8], at: usize) -> i16 {
-        i16::from_le_bytes([bytes[at], bytes[at + 1]])
-    }
-    fn u32_at(bytes: &[u8], at: usize) -> u32 {
-        u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap())
-    }
-    fn text_at(bytes: &[u8], at: usize, size: usize) -> String {
-        let field = &bytes[at..at + size];
-        let end = field.iter().position(|b| *b == 0).unwrap();
-        String::from_utf8(field[..end].to_vec()).unwrap()
-    }
-
-    /// Pré-chauffe, remplissage en débit, infusion en pression, gouttes.
-    fn capture() -> Value {
-        let sample = |t_ms: u64, mode: &str, index: Value, pump: u64, weight: f64, volume: f64| {
-            json!({
-                "t_ms": t_ms, "mode": mode, "phase_index": index, "flags": 0x07,
-                "pressure_bar": 8.97, "pressure_setpoint_bar": 9.0, "regulation": "pressure",
-                "flow_setpoint_ml_s": 4.5, "flow_ml_s": 1.46, "cup_flow_g_s": 1.42,
-                "pump_pct_reported": pump, "weight_g": weight, "volume_ml": volume,
-                "boiler_temperature_c": 92.21,
-            })
-        };
-        json!({
-            "schema": "coffeeflow.hf_capture.v4", "origin": "brew",
-            "started_at_unix_s": 1_796_559_377,
-            "profile": {
-                "format": 1, "name": "single espresso", "dose_g": 7.5, "temperature_c": 90.0,
-                "phases": [
-                    { "name": "remplissage", "kind": "filling",
-                      "pump": { "control": "flow", "flow_ml_s": 4.5 } },
-                    { "name": "infusion", "kind": "brew",
-                      "pump": { "control": "pressure", "pressure_bar": 9.0, "flow_ml_s": 9.0 } },
-                ],
-            },
-            "samples": [
-                sample(7900, "thermal_preheat", json!(null), 0, 100.0, 0.0),
-                sample(8000, "filling", json!(0), 40, 100.0, 0.0),
-                sample(8100, "filling", json!(0), 40, 100.0, 0.4),
-                sample(8200, "infusion", json!(1), 45, 101.0, 0.8),
-                sample(8300, "infusion", json!(1), 45, 120.8, 1.2),
-                sample(8400, "cooldown", json!(null), 0, 120.6, 1.2),
-            ],
-        })
-    }
-
-    #[test]
-    fn header_follows_the_v8_layout() {
-        let bytes = slog(&capture()).unwrap();
-        assert_eq!(bytes.len(), HEADER_SIZE + 5 * SAMPLE_SIZE);
-        assert_eq!(&bytes[0..4], b"SHOT");
-        assert_eq!(bytes[4], 8);
-        assert_eq!(bytes[5], 30);
-        assert_eq!(u16_at(&bytes, 6), 512);
-        assert_eq!(u32_at(&bytes, 12), 0x3FFF);
-        assert_eq!(u32_at(&bytes, 16), 5);
-        assert_eq!(u32_at(&bytes, 20), 400);
-        // Le remplissage commence 8 s après le départ de la capture.
-        assert_eq!(u32_at(&bytes, 24), 1_796_559_385);
-        assert_eq!(text_at(&bytes, 28, 32), "single espresso");
-        assert_eq!(text_at(&bytes, 60, 48), "single espresso");
-        // Poids final : le maximum, 20,8 g.
-        assert_eq!(u16_at(&bytes, 108), 208);
-        // Deux transitions : remplissage à l'échantillon 0, infusion au 2.
-        assert_eq!(bytes[458], 2);
-        assert_eq!((u16_at(&bytes, 110), bytes[112]), (0, 0));
-        assert_eq!(text_at(&bytes, 114, 25), "remplissage");
-        assert_eq!((u16_at(&bytes, 139), bytes[141]), (2, 1));
-        assert_eq!(text_at(&bytes, 143, 25), "infusion");
-    }
-
-    #[test]
-    fn samples_are_scaled_integers() {
-        let bytes = slog(&capture()).unwrap();
-        let record = |i: usize| HEADER_SIZE + i * SAMPLE_SIZE;
-        // Remplissage, en débit : objectif de débit, pas de pression.
-        let r = record(1);
-        assert_eq!(u32_at(&bytes, r), 100);
-        assert_eq!(u16_at(&bytes, r + 4), 900); // consigne 90 °C
-        assert_eq!(u16_at(&bytes, r + 6), 922); // NTC
-        assert_eq!(u16_at(&bytes, r + 8), 0); // objectif de pression
-        assert_eq!(u16_at(&bytes, r + 10), 90); // 8,97 bar
-        assert_eq!(i16_at(&bytes, r + 12), 146);
-        assert_eq!(i16_at(&bytes, r + 14), 450); // objectif de débit
-        assert_eq!(u16_at(&bytes, r + 28), 4); // 0,4 ml pompés
-        // Infusion, en pression : 9 bar, pas d'objectif de débit (limite).
-        let r = record(3);
-        assert_eq!(u16_at(&bytes, r + 8), 90);
-        assert_eq!(i16_at(&bytes, r + 14), 0);
-        assert_eq!(i16_at(&bytes, r + 16), 142); // débit à la galette
-        assert_eq!(u16_at(&bytes, r + 20), 208); // poids
-        assert_eq!(u16_at(&bytes, r + 22), 208); // poids estimé
-        assert_eq!(u16_at(&bytes, r + 24), 0); // résistance non reprise
-        assert_eq!(
-            u16_at(&bytes, r + 26),
-            0x0020 | 0x0100 | 0x0008 | 0x0001 | 0x0002 | 0x0040
-        );
-        // Gouttes : pompe arrêtée, débit Digmesa à 0.
-        assert_eq!(i16_at(&bytes, record(4) + 12), 0);
-    }
-
-    #[test]
-    fn long_names_are_cut_on_a_character_boundary() {
-        let mut out = Vec::new();
-        text_field(&mut out, "pré-infusion très très longue", 8);
-        assert_eq!(out.len(), 8);
-        // 7 octets au plus avant le zéro : « é » en compte deux.
-        assert_eq!(text_at(&out, 0, 8), "pré-in");
-    }
-}
-
-#[cfg(test)]
-mod json_tests {
-    use super::*;
 
     fn capture() -> Value {
         let sample = |t_ms: u64, mode: &str, index: Value, pump: u64, weight: f64| {
@@ -637,6 +420,9 @@ mod json_tests {
             json!(true)
         );
         assert_eq!(samples[1]["systemInfo"]["raw"], json!(0x016B));
+        // Gouttes : enregistrement prolongé, hors de l'infusion pour les lecteurs.
+        assert_eq!(samples[1]["systemInfo"]["extendedRecording"], json!(false));
+        assert_eq!(samples[2]["systemInfo"]["extendedRecording"], json!(true));
         assert_eq!(
             shot["phaseTransitions"],
             json!([

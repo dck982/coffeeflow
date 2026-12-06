@@ -37,9 +37,21 @@ fn bound(range: Range, set: impl Fn(&mut Profile, f32), field: &str) {
 #[test]
 fn profile_bounds() {
     bound(profile::DOSE_G, |p, v| p.dose_g = Some(v), "dose_g");
-    bound(profile::TEMPERATURE_C, |p, v| p.temperature_c = v, "temperature_c");
-    bound(profile::STOP_LEAD_G, |p, v| p.stop_lead_g = v, "stop_lead_g");
-    bound(profile::DURATION_S, |p, v| p.phases[0].duration_s = v, "duration_s");
+    bound(
+        profile::TEMPERATURE_C,
+        |p, v| p.temperature_c = v,
+        "temperature_c",
+    );
+    bound(
+        profile::STOP_LEAD_G,
+        |p, v| p.stop_lead_g = v,
+        "stop_lead_g",
+    );
+    bound(
+        profile::DURATION_S,
+        |p, v| p.phases[0].duration_s = v,
+        "duration_s",
+    );
     bound(
         profile::TRANSITION_LENGTH,
         |p, v| p.phases[2].transition.as_mut().unwrap().length = v,
@@ -79,7 +91,11 @@ fn exit_bounds() {
     ] {
         let check = |v: f32| {
             let mut p = default_profile();
-            p.phases[3].exits.push(Exit { measure, op: Op::Gte, value: v });
+            p.phases[3].exits.push(Exit {
+                measure,
+                op: Op::Gte,
+                value: v,
+            });
             p.validate()
         };
         assert_eq!(check(range.min), Ok(()), "{measure:?} min");
@@ -89,7 +105,10 @@ fn exit_bounds() {
             matches!(e.reason, Reason::OutOfRange | Reason::PressureAboveOpv),
             "{measure:?} {e}"
         );
-        assert_eq!((e.phase, e.exit, e.field), (Some(3), Some(1), "exits.value"));
+        assert_eq!(
+            (e.phase, e.exit, e.field),
+            (Some(3), Some(1), "exits.value")
+        );
         let e = check(range.min - range.step).unwrap_err();
         assert_eq!(e.reason, Reason::OutOfRange, "{measure:?} sous le min");
     }
@@ -137,10 +156,17 @@ fn counts() {
 
     let mut p = default_profile();
     p.phases[3].exits = (0..5)
-        .map(|_| Exit { measure: Measure::Weight, op: Op::Gte, value: 20.0 })
+        .map(|_| Exit {
+            measure: Measure::Weight,
+            op: Op::Gte,
+            value: 20.0,
+        })
         .collect();
     let e = fail(&p);
-    assert_eq!((e.phase, e.field, e.reason), (Some(3), "exits", Reason::TooMany));
+    assert_eq!(
+        (e.phase, e.field, e.reason),
+        (Some(3), "exits", Reason::TooMany)
+    );
 }
 
 #[test]
@@ -150,7 +176,10 @@ fn kind_never_decreases() {
     assert_eq!(p.validate(), Ok(()));
     p.phases[1].kind = Kind::Brew; // filling, brew, pre
     let e = fail(&p);
-    assert_eq!((e.phase, e.field, e.reason), (Some(2), "kind", Reason::KindDecreasing));
+    assert_eq!(
+        (e.phase, e.field, e.reason),
+        (Some(2), "kind", Reason::KindDecreasing)
+    );
 }
 
 #[test]
@@ -158,14 +187,21 @@ fn setpoint_by_mode() {
     let mut p = default_profile();
     p.phases[3].pump.pressure_bar = None;
     let e = fail(&p);
-    assert_eq!((e.phase, e.field, e.reason), (Some(3), "pump.pressure_bar", Reason::SetpointMissing));
+    assert_eq!(
+        (e.phase, e.field, e.reason),
+        (Some(3), "pump.pressure_bar", Reason::SetpointMissing)
+    );
 
     let mut p = default_profile();
     p.phases[0].pump.flow_ml_s = None;
     assert_eq!(fail(&p).field, "pump.flow_ml_s");
 
     let mut p = default_profile();
-    p.phases[1].pump = Pump { control: Control::Off, pressure_bar: None, flow_ml_s: None };
+    p.phases[1].pump = Pump {
+        control: Control::Off,
+        pressure_bar: None,
+        flow_ml_s: None,
+    };
     assert_eq!(p.validate(), Ok(()));
     p.phases[1].pump.flow_ml_s = Some(Level::Value(1.0));
     assert_eq!(fail(&p).reason, Reason::PumpOffWithValue);
@@ -179,22 +215,41 @@ fn weight_exit_and_dose() {
     assert_eq!((e.field, e.reason), ("phases", Reason::NoWeightExit));
 
     // Un ratio compte comme poids, mais exige la dose.
-    p.phases[3].exits.push(Exit { measure: Measure::Ratio, op: Op::Gte, value: 2.0 });
+    p.phases[3].exits.push(Exit {
+        measure: Measure::Ratio,
+        op: Op::Gte,
+        value: 2.0,
+    });
     assert_eq!(p.validate(), Ok(()));
     assert_eq!(p.target_weight_g(), Some(15.0));
     p.dose_g = None;
     let e = fail(&p);
-    assert_eq!((e.phase, e.exit, e.reason), (Some(3), Some(0), Reason::RatioNeedsDose));
+    assert_eq!(
+        (e.phase, e.exit, e.reason),
+        (Some(3), Some(0), Reason::RatioNeedsDose)
+    );
 }
 
 #[test]
 fn target_weight_is_the_largest() {
     let mut p = default_profile();
-    p.phases[1].exits.push(Exit { measure: Measure::Weight, op: Op::Gte, value: 3.0 });
+    p.phases[1].exits.push(Exit {
+        measure: Measure::Weight,
+        op: Op::Gte,
+        value: 3.0,
+    });
     assert_eq!(p.target_weight_g(), Some(20.0));
-    p.phases[2].exits.push(Exit { measure: Measure::Ratio, op: Op::Gte, value: 3.0 });
+    p.phases[2].exits.push(Exit {
+        measure: Measure::Ratio,
+        op: Op::Gte,
+        value: 3.0,
+    });
     assert_eq!(p.target_weight_g(), Some(22.5));
-    p.phases[2].exits.push(Exit { measure: Measure::Weight, op: Op::Lte, value: 40.0 });
+    p.phases[2].exits.push(Exit {
+        measure: Measure::Weight,
+        op: Op::Lte,
+        value: 40.0,
+    });
     assert_eq!(p.target_weight_g(), Some(40.0));
     p.phases[3].exits.clear();
     p.phases[2].exits.clear();
@@ -210,17 +265,43 @@ fn texts() {
         p.validate()
     };
     assert_eq!(check(&|p| p.name = "a".repeat(20)), Ok(()));
-    assert_eq!(check(&|p| p.name = "a".repeat(21)).unwrap_err().reason, Reason::TextTooLong);
-    assert_eq!(check(&|p| p.name.clear()).unwrap_err().reason, Reason::TextTooShort);
-    assert_eq!(check(&|p| p.name = " x".into()).unwrap_err().reason, Reason::TextPadded);
-    assert_eq!(check(&|p| p.name = "x ".into()).unwrap_err().reason, Reason::TextPadded);
-    assert_eq!(check(&|p| p.name = "a\u{0}b".into()).unwrap_err().reason, Reason::TextControl);
+    assert_eq!(
+        check(&|p| p.name = "a".repeat(21)).unwrap_err().reason,
+        Reason::TextTooLong
+    );
+    assert_eq!(
+        check(&|p| p.name.clear()).unwrap_err().reason,
+        Reason::TextTooShort
+    );
+    assert_eq!(
+        check(&|p| p.name = " x".into()).unwrap_err().reason,
+        Reason::TextPadded
+    );
+    assert_eq!(
+        check(&|p| p.name = "x ".into()).unwrap_err().reason,
+        Reason::TextPadded
+    );
+    assert_eq!(
+        check(&|p| p.name = "a\u{0}b".into()).unwrap_err().reason,
+        Reason::TextControl
+    );
     assert_eq!(check(&|p| p.basket = "b".repeat(24)), Ok(()));
-    assert_eq!(check(&|p| p.basket = "b".repeat(25)).unwrap_err().reason, Reason::TextTooLong);
+    assert_eq!(
+        check(&|p| p.basket = "b".repeat(25)).unwrap_err().reason,
+        Reason::TextTooLong
+    );
     assert_eq!(check(&|p| p.basket.clear()), Ok(()));
     assert_eq!(check(&|p| p.phases[0].name = "p".repeat(24)), Ok(()));
-    assert_eq!(check(&|p| p.phases[0].name = "p".repeat(25)).unwrap_err().reason, Reason::TextTooLong);
-    assert_eq!(check(&|p| p.phases[0].name.clear()).unwrap_err().reason, Reason::TextTooShort);
+    assert_eq!(
+        check(&|p| p.phases[0].name = "p".repeat(25))
+            .unwrap_err()
+            .reason,
+        Reason::TextTooLong
+    );
+    assert_eq!(
+        check(&|p| p.phases[0].name.clear()).unwrap_err().reason,
+        Reason::TextTooShort
+    );
 }
 
 #[test]
@@ -238,7 +319,10 @@ fn utf8_texts_must_fit_32_bytes() {
     assert_eq!(check(&|p| p.phases[1].name = "😀".repeat(8)), Ok(()));
     let e = check(&|p| p.phases[1].name = "😀".repeat(9)).unwrap_err();
     assert_eq!((e.phase, e.reason), (Some(1), Reason::TextTooManyBytes));
-    assert_eq!(check(&|p| p.basket = "日".repeat(11)).unwrap_err().reason, Reason::TextTooManyBytes);
+    assert_eq!(
+        check(&|p| p.basket = "日".repeat(11)).unwrap_err().reason,
+        Reason::TextTooManyBytes
+    );
 }
 
 #[test]
@@ -254,5 +338,8 @@ fn error_display_names_the_field() {
     let mut p = default_profile();
     p.phases[2].exits[0].value = 11.0;
     let s = std::format!("{}", fail(&p));
-    assert!(s.contains("phase 3") && s.contains("condition 1") && s.contains("exits.value"), "{s}");
+    assert!(
+        s.contains("phase 3") && s.contains("condition 1") && s.contains("exits.value"),
+        "{s}"
+    );
 }

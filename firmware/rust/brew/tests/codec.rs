@@ -43,7 +43,12 @@ fn zero_is_not_absent() {
 }
 
 fn full_profile() -> Profile {
-    let measures = [Measure::Weight, Measure::Ratio, Measure::Pressure, Measure::Flow];
+    let measures = [
+        Measure::Weight,
+        Measure::Ratio,
+        Measure::Pressure,
+        Measure::Flow,
+    ];
     let kinds = [
         Kind::Filling,
         Kind::Filling,
@@ -56,21 +61,36 @@ fn full_profile() -> Profile {
         Kind::Brew,
         Kind::Brew,
     ];
-    let curves = [Curve::Linear, Curve::EaseIn, Curve::EaseOut, Curve::EaseInOut];
+    let curves = [
+        Curve::Linear,
+        Curve::EaseIn,
+        Curve::EaseOut,
+        Curve::EaseInOut,
+    ];
     let overs = [Over::Time, Over::Weight, Over::Pumped];
     let controls = [Control::Flow, Control::Pressure];
     let phases = (0..10)
         .map(|i| {
             let control = controls[i % 2];
             let (pressure, flow) = if control == Control::Flow {
-                (Some(Level::Value((100 + i * 37) as f32 / 100.0)), Some(Level::Value((200 + i * 11) as f32 / 100.0)))
+                (
+                    Some(Level::Value((100 + i * 37) as f32 / 100.0)),
+                    Some(Level::Value((200 + i * 11) as f32 / 100.0)),
+                )
             } else {
-                (Some(Level::Value((900 - i * 7) as f32 / 100.0)), Some(Level::Value(14.99)))
+                (
+                    Some(Level::Value((900 - i * 7) as f32 / 100.0)),
+                    Some(Level::Value(14.99)),
+                )
             };
             Phase {
                 name: format!("phase numéro {i} é"),
                 kind: kinds[i],
-                pump: Pump { control, pressure_bar: pressure, flow_ml_s: flow },
+                pump: Pump {
+                    control,
+                    pressure_bar: pressure,
+                    flow_ml_s: flow,
+                },
                 transition: (i % 3 != 0).then(|| Transition {
                     curve: curves[i % 4],
                     over: overs[i % 3],
@@ -143,7 +163,11 @@ fn extreme_values_roundtrip() {
     p.phases[0].duration_s = 300.0;
     p.phases[2].transition.as_mut().unwrap().length = 500.0;
     p.phases[3].exits[0].value = 200.0;
-    p.phases[3].exits.push(Exit { measure: Measure::Pumped, op: Op::Lte, value: 500.0 });
+    p.phases[3].exits.push(Exit {
+        measure: Measure::Pumped,
+        op: Op::Lte,
+        value: 500.0,
+    });
     assert_eq!(p.validate(), Ok(()));
     assert_eq!(roundtrip(&p), p);
 }

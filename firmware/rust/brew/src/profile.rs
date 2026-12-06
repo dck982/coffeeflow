@@ -17,24 +17,64 @@ pub struct Range {
     pub step: f32,
 }
 
-pub const DOSE_G: Range = Range { min: 3.0, max: 30.0, step: 0.1 };
+pub const DOSE_G: Range = Range {
+    min: 3.0,
+    max: 30.0,
+    step: 0.1,
+};
 /// Mêmes bornes que `brew_temperature_c` de la configuration de l'écran.
-pub const TEMPERATURE_C: Range = Range { min: 50.0, max: 95.0, step: 0.5 };
-pub const STOP_LEAD_G: Range = Range { min: 0.0, max: 20.0, step: 0.5 };
-pub const PRESSURE_BAR: Range = Range { min: 0.0, max: OPV_LIMIT_BAR, step: 0.01 };
-pub const FLOW_ML_S: Range = Range { min: 0.0, max: 15.0, step: 0.01 };
-pub const DURATION_S: Range = Range { min: 0.5, max: 300.0, step: 0.1 };
+pub const TEMPERATURE_C: Range = Range {
+    min: 50.0,
+    max: 95.0,
+    step: 0.5,
+};
+pub const STOP_LEAD_G: Range = Range {
+    min: 0.0,
+    max: 20.0,
+    step: 0.5,
+};
+pub const PRESSURE_BAR: Range = Range {
+    min: 0.0,
+    max: OPV_LIMIT_BAR,
+    step: 0.01,
+};
+pub const FLOW_ML_S: Range = Range {
+    min: 0.0,
+    max: 15.0,
+    step: 0.01,
+};
+pub const DURATION_S: Range = Range {
+    min: 0.5,
+    max: 300.0,
+    step: 0.1,
+};
 /// Longueur de transition : secondes, grammes ou millilitres selon `over`.
 /// 0 vaut « la durée de la phase » ; le maximum couvre le plus grand des
 /// trois (pumped, 500 ml).
-pub const TRANSITION_LENGTH: Range = Range { min: 0.0, max: 500.0, step: 0.1 };
+pub const TRANSITION_LENGTH: Range = Range {
+    min: 0.0,
+    max: 500.0,
+    step: 0.1,
+};
 
 /// Bornes des conditions de fin, par mesure.
-pub const EXIT_WEIGHT_G: Range = Range { min: 0.0, max: 200.0, step: 0.1 };
-pub const EXIT_RATIO: Range = Range { min: 0.0, max: 20.0, step: 0.01 };
+pub const EXIT_WEIGHT_G: Range = Range {
+    min: 0.0,
+    max: 200.0,
+    step: 0.1,
+};
+pub const EXIT_RATIO: Range = Range {
+    min: 0.0,
+    max: 20.0,
+    step: 0.01,
+};
 pub const EXIT_PRESSURE_BAR: Range = PRESSURE_BAR;
 pub const EXIT_FLOW_ML_S: Range = FLOW_ML_S;
-pub const EXIT_PUMPED_ML: Range = Range { min: 0.0, max: 500.0, step: 0.1 };
+pub const EXIT_PUMPED_ML: Range = Range {
+    min: 0.0,
+    max: 500.0,
+    step: 0.1,
+};
 
 pub const MIN_PHASES: usize = 1;
 pub const MAX_PHASES: usize = 10;
@@ -351,8 +391,18 @@ impl fmt::Display for ValidationError {
 
 impl core::error::Error for ValidationError {}
 
-fn err(phase: Option<usize>, exit: Option<usize>, field: &'static str, reason: Reason) -> ValidationError {
-    ValidationError { phase, exit, field, reason }
+fn err(
+    phase: Option<usize>,
+    exit: Option<usize>,
+    field: &'static str,
+    reason: Reason,
+) -> ValidationError {
+    ValidationError {
+        phase,
+        exit,
+        field,
+        reason,
+    }
 }
 
 /// Vérifie bornes et pas. La tolérance d'arrondi est la moitié d'un centième

@@ -135,7 +135,11 @@ fn kind_code(k: Kind) -> u8 {
 pub fn encode(profile: &Profile) -> [u8; PROFILE_BLOB_LEN] {
     let mut out = [0u8; PROFILE_BLOB_LEN];
     out[0] = BLOB_VERSION;
-    put_u16(&mut out, 1, profile.dose_g.map_or(0, |d| units(d, 10.0, u16::MAX)));
+    put_u16(
+        &mut out,
+        1,
+        profile.dose_g.map_or(0, |d| units(d, 10.0, u16::MAX)),
+    );
     put_u16(&mut out, 3, units(profile.temperature_c, 10.0, u16::MAX));
     out[5] = units(profile.stop_lead_g, 10.0, 255) as u8;
     let phases = profile.phases.len().min(MAX_PHASES);
@@ -283,7 +287,11 @@ pub fn decode(bytes: &[u8]) -> Result<Profile, DecodeError> {
             let measure = measure_from(bytes[at] & 0b111)?;
             exits.push(Exit {
                 measure,
-                op: if bytes[at] & 1 << 3 != 0 { Op::Lte } else { Op::Gte },
+                op: if bytes[at] & 1 << 3 != 0 {
+                    Op::Lte
+                } else {
+                    Op::Gte
+                },
                 value: get_u16(bytes, at + 1) as f32 / measure_scale(measure),
             });
         }

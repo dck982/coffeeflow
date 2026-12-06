@@ -1,6 +1,6 @@
 #![cfg(feature = "serde")]
 
-use brew::{Level, Profile, default_profile, decode, encode};
+use brew::{Level, Profile, decode, default_profile, encode};
 
 const FILE: &str = r#"{
   "format": 1,
@@ -113,5 +113,8 @@ fn unknown_keys_and_enums_are_refused() {
 fn json_to_binary_to_json() {
     let p: Profile = serde_json::from_str(FILE).unwrap();
     let q = decode(&encode(&p)).unwrap();
-    assert_eq!(serde_json::to_value(&q).unwrap(), serde_json::to_value(&p).unwrap());
+    assert_eq!(
+        serde_json::to_value(&q).unwrap(),
+        serde_json::to_value(&p).unwrap()
+    );
 }

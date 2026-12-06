@@ -1,6 +1,6 @@
 //! Chaîne de mesure de l'écran : Digmesa (impulsions datées à la ms, débit
 //! sur les dernières impulsions), balance retardée et quantifiée, pression
-//! échantillonnée. Porté de `simulate_flow_control.py`.
+//! échantillonnée. Porté de l'ancien simulateur Python.
 
 pub const PULSES_PER_LITER: f64 = 2490.0;
 /// Volume d'une impulsion du Digmesa, ml (≈ 0,4).

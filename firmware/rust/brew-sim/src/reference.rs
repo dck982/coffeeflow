@@ -1,5 +1,4 @@
-//! Chiffres de référence du simulateur Python `simulate_flow_control.py`
-//! (retiré), relevés avec la pompe MPB015, un retard de commande de 0,25 s,
+//! Chiffres de référence de l'ancien simulateur Python de débit (retiré), relevés avec la pompe MPB015, un retard de commande de 0,25 s,
 //! sans bruit de pression, une pré-infusion à 25 %, un plafond de 60 % et
 //! le PI de la 0.5.21 (Kp 6, Ki 4,5, Kd 0,75). Le simulateur n'importait
 //! plus ses constantes depuis la 0.5.21 et ne rejouait pas la compensation

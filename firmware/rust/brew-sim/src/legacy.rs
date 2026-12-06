@@ -1,5 +1,5 @@
 //! Régulateur d'infusion d'avant le moteur de phases (`Machine::tick` de
-//! screen-core, jusqu'à la 0.5.21) tel que `simulate_flow_control.py` le
+//! screen-core, jusqu'à la 0.5.21) tel que l'ancien simulateur Python le
 //! reproduisait : rampe en pourcentage, PI de pression avec terme dérivé à la
 //! montée, cascade de débit en tasse. Il ne sert qu'au calage du modèle
 //! contre les simulateurs Python ; le moteur de phases le remplace.

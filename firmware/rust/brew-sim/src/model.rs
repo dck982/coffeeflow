@@ -1,5 +1,5 @@
 //! Modèle de la pompe à engrenage et du circuit hydraulique, porté de
-//! `simulate_brew_pressure.py` (pompe MPB015) : retard de commande, moteur du
+//! l'ancien simulateur Python (pompe MPB015) : retard de commande, moteur du
 //! premier ordre, vitesse perdue par bar rendue par les capteurs, fuite
 //! interne et compliance du circuit.
 

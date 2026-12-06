@@ -1,7 +1,7 @@
 //! Galette lue dans une capture haute fréquence. Deux lectures :
 //!
 //! - `TimePuck` rejoue l'infusion de la capture dans le temps, comme
-//!   `simulate_flow_control.py` : sert au calage de l'ancien régulateur ;
+//!   l'ancien simulateur Python : sert au calage de l'ancien régulateur ;
 //! - `VolumePuck` indexe la résistance et le poids par le volume entré
 //!   depuis le début du remplissage, pour des phases qui n'ont pas le temps
 //!   de la capture (débits et durées du profil).

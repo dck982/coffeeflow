@@ -10,18 +10,56 @@ désactivée, et ce qu'un contrôle du débit peut apporter ailleurs : café
 clair, profil de levier, turbo shots. Les infusions citées sont dans
 [journal-infusions.md](journal-infusions.md).
 
-## Décisions
+**Depuis le 6 décembre 2026, la régulation est celle du moteur de phases**
+(crate `brew`, [profils.md](profils.md)) : les seuils de 0.5.14 et la cible
+débit globale n'existent plus. Ce qui reste valable (cascade, filtre
+complémentaire, anticipation de la pente) est repris plus bas ; ce qui est
+remplacé est marqué *remplacé*.
+
+## Régulation actuelle (moteur de phases)
+
+Chaque phase du profil a une **consigne** et une **limite**, l'une en
+pression, l'autre en débit (ou `off`, pompe arrêtée). Chacune a sa boucle ; la
+commande de pompe est le **minimum** des deux, puis ramenée entre le plancher
+et le plafond de pompe.
+
+| Boucle | Réglage |
+| --- | --- |
+| Pression | PI de 6 %/bar et 4,5 %/bar·s ; terme dérivé 0,75 %/(bar/s) sur la pente mesurée, actif à l'entrée d'une phase dont la pression visée dépasse la mesure de plus de 1 bar, jusqu'au premier sommet de pression |
+| Débit, Digmesa | anticipation de 1 % par 0,112 ml/s, Kp 3 %/(ml/s), intégrale de 2 s bornée à ± 30 % ; la mesure est ignorée pendant la première seconde où la pompe démarre depuis l'arrêt (retard du Digmesa) |
+| Débit, en tasse | la cascade de cette page, **en phases `ramp` et `brew` seulement**, et après la première goutte (0,3 g en tasse) ; avant, et dans les phases `filling` et `preinfusion`, le débit est celui du Digmesa. Sa consigne de pression va de 0 à la limite de pression de la phase |
+| Plancher de pompe | 15 % : une commande plus basse est ramenée là ; seules `off` et une consigne de débit nulle arrêtent la pompe |
+| Plafond de pompe | réglable, 60 % par défaut (`brew.pump_max_pct`, 15 à 100 par 5) |
+
+- Une boucle non retenue suit la commande appliquée, pour reprendre sans
+  à-coup. La boucle de limite de pression garde son intégrale au moins au
+  plancher de pompe ; ce point est à confirmer à l'infusion (voir
+  [profils.md](profils.md#régulation)).
+- Capteur de pression invalide : les boucles de pression se mettent au
+  plancher et le débit en tasse n'est pas calculable. Sans balance, il n'y a
+  pas d'infusion.
+- Une phase au débit en tasse est une phase `ramp` ou `brew` dont la consigne
+  est un débit, limitée en pression : c'est ainsi qu'un profil retrouve la
+  cible débit de 0.5.10, mais dans la phase où il la veut.
+
+## Décisions de 0.5.10 à 0.5.14 (historique)
 
 | Sujet | Décision |
 | --- | --- |
-| Architecture | **Cascade** : la boucle de débit déplace la consigne du PI de pression existant, entre un plancher (2/3 du plafond depuis 0.5.14, 1 bar avant) et `brew.target_pressure_bar`, qui devient le plafond |
-| Départ | **À la première goutte** (0,3 g en tasse) **et**, depuis 0.5.14, à 90 % de la cible pression ; avant, consigne à la cible pression, montée inchangée, Digmesa ignoré |
+| Architecture | **Cascade** : la boucle de débit déplace la consigne du PI de pression existant, entre un plancher (2/3 du plafond depuis 0.5.14, 1 bar avant) et `brew.target_pressure_bar`, qui devient le plafond. *Remplacé : le plancher est 0, le plafond est la limite de pression de la phase* |
+| Départ | **À la première goutte** (0,3 g en tasse) **et**, depuis 0.5.14, à 90 % de la cible pression ; avant, consigne à la cible pression, montée inchangée, Digmesa ignoré. *Remplacé : première goutte seulement, la prise en main à 90 % n'existe plus* |
 | Mesure | **Filtre complémentaire** : débit balance sur 1,5 s (2 s en 0.5.10), plus ce que le Digmesa a vu changer depuis (voir plus bas) |
 | Suivi | **Second ordre** (0.5.11) : la consigne suit la pression voulue en 2 s et apprend sa pente en 6 s ; une galette qui s'ouvre ne laisse plus la consigne en retard |
-| Désactivation | `brew.target_flow_g_s` à 0 : la consigne reste à la cible pression, comportement d'avant 0.5.10 |
-| Sans balance | Pas de première goutte : régulation à la pression seule |
-| Arrêt | Inchangé : poids cible moins `brew.stop_lead_g` |
-| Réglage | Tuile « cible débit » en page 1, à côté de la cible pression ; 0 s'affiche « aucune » |
+| Désactivation | `brew.target_flow_g_s` à 0 : la consigne reste à la cible pression, comportement d'avant 0.5.10. *Remplacé : le profil choisit, phase par phase* |
+| Sans balance | Pas de première goutte : régulation à la pression seule. *Remplacé : pas de balance, pas d'infusion* |
+| Arrêt | Inchangé : poids cible moins `brew.stop_lead_g`. *Aujourd'hui : poids cible et anticipation du profil* |
+| Réglage | Tuile « cible débit » en page 1, à côté de la cible pression ; 0 s'affiche « aucune ». *Remplacé : consigne de débit d'une phase du profil* |
+
+Les seuils de 0.5.14 sont supprimés : le plancher de pression aux 2/3 du
+plafond, la prise en main de la régulation au débit à 90 % de la cascade, la
+rampe de démarrage en pourcentage (pas de 5 % sur 2,5 s) et la prise en main
+du PI aux 2/3 de la consigne. Un profil qui veut compacter la galette avant
+de réguler au débit le déclare par une phase en pression.
 
 ## Pourquoi : la galette varie plus que la mouture
 
@@ -169,6 +207,9 @@ pente   += écart × dt / (τ × τ_pente)       bornée à ± 2 bar/s
 consigne += écart × dt / τ + pente × dt     bornée à [1 bar, plafond]
 ```
 
+(*remplacé pour les bornes* : le moteur borne la consigne à [0, limite de
+pression de la phase] ; τ, τ_pente et la borne de pente sont inchangés.)
+
 avec τ = 2 s et τ_pente = 6 s (amortissement ζ ≈ 0,87). En butée, la pente
 qui y pousse est remise à zéro. Sur une rampe, le retard s'annule.
 
@@ -225,7 +266,8 @@ baissé la pression dès le départ pour compenser une galette faible.
 - **La galette se comprime.** Sous une pression plus basse, sa résistance
   baisse : le 24/11, la consigne est descendue de 7 à 4,4 bar et la
   résistance de 4,4 à 3,3 bar·s/g. D'où le plancher à 2/3 du plafond
-  (0.5.14). Conséquence : la régulation **amplifie** l'écart entre deux
+  (0.5.14, *supprimé le 6 décembre* : la limite de pression de la phase
+  borne seule la consigne). Conséquence : la régulation **amplifie** l'écart entre deux
   galettes, et une résistance mesurée à 6 bar ne se compare pas à une
   résistance mesurée à 9 bar.
 - **Toutes les galettes s'érodent** : 12 à 37 % de résistance perdus entre
@@ -239,8 +281,8 @@ baissé la pression dès le départ pour compenser une galette faible.
   deux north stars (20/11 7 h 47, sans cible ; 1/12 9 h 38, cible sans
   effet) ont passé **toute l'infusion à ≥ 8 bar**. La note « très bon » du
   27/11 à 14 h 41, sans cible, aussi.
-- **Le seuil de prise en main se confond avec la montée.** La régulation
-  démarre à la goutte et à 90 % du plafond : avec une galette faible, ces
+- **Le seuil de prise en main se confond avec la montée** (*supprimé le
+  6 décembre*). La régulation démarre à la goutte et à 90 % du plafond : avec une galette faible, ces
   deux conditions tombent pendant la rampe, et la consigne descend avant
   qu'un plateau existe.
 
@@ -295,7 +337,8 @@ profil d'un levier, réglé par la galette elle-même.
   filtre complémentaire à cet instant, ou le débit à la résistance maximale
   sur fenêtre de 2 s (P / R_max).
 - **Suite** : la cascade actuelle, inchangée, avec ce débit pour cible. Le
-  plancher à 2/3 du plafond reste.
+  plancher à 2/3 du plafond est supprimé depuis le 6 décembre : la piste
+  se décrirait par une phase `brew` en débit, limitée en pression.
 - **Ce que la piste ne fait pas** : une galette faible donne un débit
   élevé au plafond, et elle le garde ; rien n'est compensé. C'est voulu :
   la préparation se lit dans la capture au lieu d'être masquée.

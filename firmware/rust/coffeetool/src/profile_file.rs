@@ -168,11 +168,7 @@ fn level(
     Some(Level::Value(snap(value, range, what, warnings)))
 }
 
-fn convert_pump(
-    pump: &Option<GPump>,
-    at: &str,
-    warnings: &mut Vec<String>,
-) -> Result<Pump> {
+fn convert_pump(pump: &Option<GPump>, at: &str, warnings: &mut Vec<String>) -> Result<Pump> {
     let pump = pump
         .as_ref()
         .ok_or_else(|| anyhow!("{at}, pump : absente"))?;
@@ -184,9 +180,9 @@ fn convert_pump(
                 flow_ml_s: None,
             });
         }
-        GPump::Percent(p) => bail!(
-            "{at}, pump : pourcentage fixe de {p} % : il n'a pas de sens sur notre pompe"
-        ),
+        GPump::Percent(p) => {
+            bail!("{at}, pump : pourcentage fixe de {p} % : il n'a pas de sens sur notre pompe")
+        }
         GPump::Object(o) => o,
     };
     let pressure_what = format!("{at}, pump.pressure");
@@ -194,7 +190,13 @@ fn convert_pump(
     match object.target.as_str() {
         "pressure" => Ok(Pump {
             control: Control::Pressure,
-            pressure_bar: level(object.pressure, PRESSURE_BAR, false, &pressure_what, warnings),
+            pressure_bar: level(
+                object.pressure,
+                PRESSURE_BAR,
+                false,
+                &pressure_what,
+                warnings,
+            ),
             flow_ml_s: level(object.flow, FLOW_ML_S, true, &flow_what, warnings),
         }),
         "flow" => {
@@ -210,7 +212,13 @@ fn convert_pump(
             }
             Ok(Pump {
                 control: Control::Flow,
-                pressure_bar: level(object.pressure, PRESSURE_BAR, true, &pressure_what, warnings),
+                pressure_bar: level(
+                    object.pressure,
+                    PRESSURE_BAR,
+                    true,
+                    &pressure_what,
+                    warnings,
+                ),
                 flow_ml_s: flow,
             })
         }
@@ -356,8 +364,7 @@ fn truncate_chars(text: &str, max: usize) -> String {
 
 /// Convertit un profil Gaggimate (texte JSON) vers notre format, validé.
 pub fn convert(text: &str, options: &ImportOptions) -> Result<Converted> {
-    let source: Gaggimate =
-        serde_json::from_str(text).context("lecture du profil Gaggimate")?;
+    let source: Gaggimate = serde_json::from_str(text).context("lecture du profil Gaggimate")?;
     let mut warnings = Vec::new();
 
     if source.utility {
@@ -399,7 +406,9 @@ pub fn convert(text: &str, options: &ImportOptions) -> Result<Converted> {
             ));
         }
         if g.valve == 0 {
-            warnings.push(format!("{at} : vanne fermée ignorée, phase jouée vanne ouverte"));
+            warnings.push(format!(
+                "{at} : vanne fermée ignorée, phase jouée vanne ouverte"
+            ));
         }
         let mut name = g.name.clone();
         if name.chars().count() > PHASE_NAME_CHARS.1 {
@@ -413,7 +422,12 @@ pub fn convert(text: &str, options: &ImportOptions) -> Result<Converted> {
             kind: Kind::Filling,
             pump: convert_pump(&g.pump, &at, &mut warnings)?,
             transition: convert_transition(&g.transition, &at, &mut warnings)?,
-            duration_s: snap(g.duration, DURATION_S, &format!("{at}, duration"), &mut warnings),
+            duration_s: snap(
+                g.duration,
+                DURATION_S,
+                &format!("{at}, duration"),
+                &mut warnings,
+            ),
             exits,
         });
         brew_marked.push(g.phase == "brew");
@@ -518,7 +532,10 @@ fn write_profile(path: &Path, profile: &Profile, force: bool) -> Result<()> {
     }
     let mut file = options.open(path).map_err(|e| {
         if e.kind() == std::io::ErrorKind::AlreadyExists {
-            anyhow!("le fichier existe déjà : {} (--force pour l'écraser)", path.display())
+            anyhow!(
+                "le fichier existe déjà : {} (--force pour l'écraser)",
+                path.display()
+            )
         } else {
             anyhow::Error::new(e).context(format!("écriture de {}", path.display()))
         }
@@ -528,12 +545,7 @@ fn write_profile(path: &Path, profile: &Profile, force: bool) -> Result<()> {
 }
 
 /// Importe `source` dans `dir` ; rend le texte à afficher.
-pub fn import(
-    source: &Path,
-    options: &ImportOptions,
-    force: bool,
-    dir: &Path,
-) -> Result<String> {
+pub fn import(source: &Path, options: &ImportOptions, force: bool, dir: &Path) -> Result<String> {
     let text = std::fs::read_to_string(source)
         .with_context(|| format!("lecture de {}", source.display()))?;
     let Converted { profile, warnings } = convert(&text, options)?;
@@ -552,8 +564,8 @@ pub fn import(
 }
 
 pub fn check(file: &Path) -> Result<String> {
-    let text = std::fs::read_to_string(file)
-        .with_context(|| format!("lecture de {}", file.display()))?;
+    let text =
+        std::fs::read_to_string(file).with_context(|| format!("lecture de {}", file.display()))?;
     let profile: Profile = serde_json::from_str(&text)
         .with_context(|| format!("{} : format illisible", file.display()))?;
     profile
@@ -791,7 +803,12 @@ mod tests {
             "Dark & Steady",
             vec![
                 phase("Stabilize", "preinfusion", json!(0), vec![]),
-                phase("Fill", "preinfusion", flow(5.0, 0.0), vec![target("pressure", 0.5)]),
+                phase(
+                    "Fill",
+                    "preinfusion",
+                    flow(5.0, 0.0),
+                    vec![target("pressure", 0.5)],
+                ),
                 phase("Saturate 3 bar", "preinfusion", pressure(3.0, 0.0), vec![]),
                 ramp,
                 phase(
@@ -845,7 +862,10 @@ mod tests {
             ["Start Saturate", "Stabilize Saturate"]
         );
         assert_eq!(names(&c, Kind::Ramp), ["Extraction Start"]);
-        assert_eq!(names(&c, Kind::Brew), ["Stabilize Extraction", "Extraction"]);
+        assert_eq!(
+            names(&c, Kind::Brew),
+            ["Stabilize Extraction", "Extraction"]
+        );
         assert_eq!(c.profile.target_weight_g(), Some(36.0));
         assert_eq!(c.profile.name, "Classic");
         assert_eq!(c.profile.temperature_c, 93.0);
@@ -865,8 +885,15 @@ mod tests {
         let pressurize = &c.profile.phases[4];
         assert_eq!(pressurize.pump.pressure_bar, Some(Level::Value(10.0)));
         let t = pressurize.transition.as_ref().unwrap();
-        assert_eq!((t.curve, t.over, t.length, t.from_measured), (Curve::EaseOut, Over::Time, 3.0, true));
-        assert!(c.warnings.iter().any(|w| w.contains("Pressurize") && w.contains("OPV")));
+        assert_eq!(
+            (t.curve, t.over, t.length, t.from_measured),
+            (Curve::EaseOut, Over::Time, 3.0, true)
+        );
+        assert!(
+            c.warnings
+                .iter()
+                .any(|w| w.contains("Pressurize") && w.contains("OPV"))
+        );
     }
 
     #[test]
@@ -893,7 +920,10 @@ mod tests {
         assert_eq!(names(&c, Kind::Ramp), ["ramp"]);
         assert_eq!(names(&c, Kind::Brew), ["ramp-down"]);
         // Limite de pression de 2 bar en mode débit.
-        assert_eq!(c.profile.phases[1].pump.pressure_bar, Some(Level::Value(2.0)));
+        assert_eq!(
+            c.profile.phases[1].pump.pressure_bar,
+            Some(Level::Value(2.0))
+        );
     }
 
     #[test]
@@ -901,10 +931,20 @@ mod tests {
         let v = profile(
             "Douce",
             vec![
-                phase("Fill", "preinfusion", flow(4.0, 0.0), vec![target("pressure", 0.8)]),
+                phase(
+                    "Fill",
+                    "preinfusion",
+                    flow(4.0, 0.0),
+                    vec![target("pressure", 0.8)],
+                ),
                 phase("Soak", "preinfusion", pressure(3.0, 0.0), vec![]),
                 phase("Pull", "brew", pressure(5.0, 0.0), vec![]),
-                phase("Late", "preinfusion", pressure(4.0, 0.0), vec![target("volumetric", 36.0)]),
+                phase(
+                    "Late",
+                    "preinfusion",
+                    pressure(4.0, 0.0),
+                    vec![target("volumetric", 36.0)],
+                ),
             ],
         );
         let c = conv(&v, &ImportOptions::default()).unwrap();
@@ -921,7 +961,12 @@ mod tests {
             vec![
                 phase("A", "preinfusion", flow(4.0, 0.0), vec![]),
                 phase("B", "preinfusion", flow(2.0, 0.0), vec![]),
-                phase("C", "brew", pressure(9.0, 0.0), vec![target("volumetric", 36.0)]),
+                phase(
+                    "C",
+                    "brew",
+                    pressure(9.0, 0.0),
+                    vec![target("volumetric", 36.0)],
+                ),
             ],
         );
         let c = conv(&v, &ImportOptions::default()).unwrap();
@@ -937,15 +982,28 @@ mod tests {
         v["phases"][2]["temperature"] = json!(95);
         v["phases"][3]["valve"] = json!(0);
         let c = conv(&v, &ImportOptions::default()).unwrap();
-        assert!(c.warnings.iter().any(|w| w.contains("Start Saturate") && w.contains("température")));
-        assert!(c.warnings.iter().any(|w| w.contains("Stabilize Saturate") && w.contains("vanne")));
+        assert!(
+            c.warnings
+                .iter()
+                .any(|w| w.contains("Start Saturate") && w.contains("température"))
+        );
+        assert!(
+            c.warnings
+                .iter()
+                .any(|w| w.contains("Stabilize Saturate") && w.contains("vanne"))
+        );
     }
 
     #[test]
     fn utility_profiles_are_refused() {
         let mut v = classic();
         v["utility"] = json!(true);
-        assert!(conv(&v, &ImportOptions::default()).unwrap_err().to_string().contains("utility"));
+        assert!(
+            conv(&v, &ImportOptions::default())
+                .unwrap_err()
+                .to_string()
+                .contains("utility")
+        );
     }
 
     #[test]
@@ -953,9 +1011,20 @@ mod tests {
         let mut v = classic();
         v["phases"][2]["pump"] = json!(40);
         let e = conv(&v, &ImportOptions::default()).unwrap_err().to_string();
-        assert!(e.contains("phase 3") && e.contains("pump") && e.contains("40"), "{e}");
+        assert!(
+            e.contains("phase 3") && e.contains("pump") && e.contains("40"),
+            "{e}"
+        );
         // 0 : pompe arrêtée (déjà le cas de Stabilize).
-        assert_eq!(conv(&classic(), &ImportOptions::default()).unwrap().profile.phases[0].pump.control, Control::Off);
+        assert_eq!(
+            conv(&classic(), &ImportOptions::default())
+                .unwrap()
+                .profile
+                .phases[0]
+                .pump
+                .control,
+            Control::Off
+        );
     }
 
     #[test]
@@ -988,7 +1057,10 @@ mod tests {
         let c = conv(&v, &ImportOptions::default()).unwrap();
         let exits = &c.profile.phases[2].exits;
         assert_eq!((exits[0].measure, exits[0].op), (Measure::Flow, Op::Lte));
-        assert_eq!((exits[1].measure, exits[1].op, exits[1].value), (Measure::Pumped, Op::Gte, 12.5));
+        assert_eq!(
+            (exits[1].measure, exits[1].op, exits[1].value),
+            (Measure::Pumped, Op::Gte, 12.5)
+        );
     }
 
     #[test]
@@ -1008,17 +1080,26 @@ mod tests {
         v["phases"][1]["targets"] = json!([target("pressure", 0.8)]);
         let e = conv(&v, &ImportOptions::default()).unwrap_err().to_string();
         assert!(e.contains("--weight"), "{e}");
-        let options = ImportOptions { weight: Some(38.0), ..Default::default() };
+        let options = ImportOptions {
+            weight: Some(38.0),
+            ..Default::default()
+        };
         let c = conv(&v, &options).unwrap();
         let last = c.profile.phases.last().unwrap();
         assert_eq!(last.exits.len(), 1);
-        assert_eq!((last.exits[0].measure, last.exits[0].value), (Measure::Weight, 38.0));
+        assert_eq!(
+            (last.exits[0].measure, last.exits[0].value),
+            (Measure::Weight, 38.0)
+        );
         assert_eq!(c.profile.target_weight_g(), Some(38.0));
     }
 
     #[test]
     fn weight_option_is_ignored_when_the_profile_has_a_weight() {
-        let options = ImportOptions { weight: Some(50.0), ..Default::default() };
+        let options = ImportOptions {
+            weight: Some(50.0),
+            ..Default::default()
+        };
         let c = conv(&classic(), &options).unwrap();
         assert_eq!(c.profile.target_weight_g(), Some(36.0));
         assert!(c.warnings.iter().any(|w| w.contains("--weight")));
@@ -1030,7 +1111,10 @@ mod tests {
         v.as_object_mut().unwrap().remove("dose");
         let e = conv(&v, &ImportOptions::default()).unwrap_err().to_string();
         assert!(e.contains("phase 5") && e.contains("dose_g"), "{e}");
-        let options = ImportOptions { dose: Some(16.0), ..Default::default() };
+        let options = ImportOptions {
+            dose: Some(16.0),
+            ..Default::default()
+        };
         let c = conv(&v, &options).unwrap();
         assert_eq!(c.profile.dose_g, Some(16.0));
         assert_eq!(c.profile.target_weight_g(), Some(32.0));
@@ -1051,8 +1135,14 @@ mod tests {
         v["phases"][4]["pump"] = pressure(12.0, 0.0);
         v["phases"][2]["pump"] = flow(2.0, 11.0);
         let c = conv(&v, &ImportOptions::default()).unwrap();
-        assert_eq!(c.profile.phases[4].pump.pressure_bar, Some(Level::Value(10.0)));
-        assert_eq!(c.profile.phases[2].pump.pressure_bar, Some(Level::Value(10.0)));
+        assert_eq!(
+            c.profile.phases[4].pump.pressure_bar,
+            Some(Level::Value(10.0))
+        );
+        assert_eq!(
+            c.profile.phases[2].pump.pressure_bar,
+            Some(Level::Value(10.0))
+        );
         assert_eq!(c.warnings.iter().filter(|w| w.contains("OPV")).count(), 2);
     }
 
@@ -1084,11 +1174,21 @@ mod tests {
         v["phases"][6]["pump"] = pressure(-1.0, 0.0);
         let c = conv(&v, &ImportOptions::default()).unwrap();
         let hold = &c.profile.phases[2].pump;
-        assert_eq!((hold.flow_ml_s, hold.pressure_bar), (Some(Level::Hold), Some(Level::Hold)));
+        assert_eq!(
+            (hold.flow_ml_s, hold.pressure_bar),
+            (Some(Level::Hold), Some(Level::Hold))
+        );
         let limited = &c.profile.phases[4].pump;
         assert_eq!(limited.flow_ml_s, Some(Level::Value(3.5)));
         let hold_setpoint = &c.profile.phases[6].pump;
-        assert_eq!((hold_setpoint.control, hold_setpoint.pressure_bar, hold_setpoint.flow_ml_s), (Control::Pressure, Some(Level::Hold), None));
+        assert_eq!(
+            (
+                hold_setpoint.control,
+                hold_setpoint.pressure_bar,
+                hold_setpoint.flow_ml_s
+            ),
+            (Control::Pressure, Some(Level::Hold), None)
+        );
         // Limite de pression à 0 : absente.
         assert_eq!(c.profile.phases[1].pump.pressure_bar, None);
     }
@@ -1096,15 +1196,28 @@ mod tests {
     #[test]
     fn transitions_are_converted() {
         let mut v = classic();
-        for (i, (kind, target)) in [("linear", "volumetric"), ("ease-in", "pumped"), ("instant", "time")].into_iter().enumerate() {
+        for (i, (kind, target)) in [
+            ("linear", "volumetric"),
+            ("ease-in", "pumped"),
+            ("instant", "time"),
+        ]
+        .into_iter()
+        .enumerate()
+        {
             v["phases"][2 + i]["transition"] =
                 json!({"type": kind, "target": target, "duration": 2.5, "adaptive": i == 1});
         }
         let c = conv(&v, &ImportOptions::default()).unwrap();
         let t = |i: usize| c.profile.phases[i].transition.clone();
         let (a, b) = (t(2).unwrap(), t(3).unwrap());
-        assert_eq!((a.curve, a.over, a.from_measured), (Curve::Linear, Over::Weight, false));
-        assert_eq!((b.curve, b.over, b.from_measured), (Curve::EaseIn, Over::Pumped, true));
+        assert_eq!(
+            (a.curve, a.over, a.from_measured),
+            (Curve::Linear, Over::Weight, false)
+        );
+        assert_eq!(
+            (b.curve, b.over, b.from_measured),
+            (Curve::EaseIn, Over::Pumped, true)
+        );
         assert_eq!(t(4), None);
     }
 
@@ -1114,7 +1227,11 @@ mod tests {
         v["phases"][2]["pump"] = flow(10.0, 0.0);
         v["phases"][4]["pump"] = flow(9.0, 9.0);
         let c = conv(&v, &ImportOptions::default()).unwrap();
-        let warnings: Vec<_> = c.warnings.iter().filter(|w| w.contains("plafond")).collect();
+        let warnings: Vec<_> = c
+            .warnings
+            .iter()
+            .filter(|w| w.contains("plafond"))
+            .collect();
         assert_eq!(warnings.len(), 1);
         assert!(warnings[0].contains("phase 3"));
     }
@@ -1125,12 +1242,25 @@ mod tests {
             "Un label vraiment trop long",
             classic()["phases"].as_array().unwrap().clone(),
         );
-        let e = conv(&long, &ImportOptions::default()).unwrap_err().to_string();
+        let e = conv(&long, &ImportOptions::default())
+            .unwrap_err()
+            .to_string();
         assert!(e.contains("--name"), "{e}");
-        let options = ImportOptions { name: Some("long".into()), ..Default::default() };
+        let options = ImportOptions {
+            name: Some("long".into()),
+            ..Default::default()
+        };
         assert_eq!(conv(&long, &options).unwrap().profile.name, "long");
-        let options = ImportOptions { name: Some("x".repeat(21)), ..Default::default() };
-        assert!(conv(&long, &options).unwrap_err().to_string().contains("name"));
+        let options = ImportOptions {
+            name: Some("x".repeat(21)),
+            ..Default::default()
+        };
+        assert!(
+            conv(&long, &options)
+                .unwrap_err()
+                .to_string()
+                .contains("name")
+        );
     }
 
     #[test]
@@ -1142,24 +1272,52 @@ mod tests {
             ..Default::default()
         };
         let c = conv(&classic(), &options).unwrap();
-        assert_eq!((c.profile.dose_g, c.profile.basket.as_str(), c.profile.stop_lead_g), (Some(17.5), "VST 18", 2.0));
+        assert_eq!(
+            (
+                c.profile.dose_g,
+                c.profile.basket.as_str(),
+                c.profile.stop_lead_g
+            ),
+            (Some(17.5), "VST 18", 2.0)
+        );
     }
 
     #[test]
     fn default_stop_lead_follows_the_ratio() {
         // 36 g pour 18 g : ratio 2.
-        assert_eq!(conv(&classic(), &ImportOptions::default()).unwrap().profile.stop_lead_g, 0.5);
+        assert_eq!(
+            conv(&classic(), &ImportOptions::default())
+                .unwrap()
+                .profile
+                .stop_lead_g,
+            0.5
+        );
         // 36 g pour 12 g : ratio 3.
-        let options = ImportOptions { dose: Some(12.0), ..Default::default() };
+        let options = ImportOptions {
+            dose: Some(12.0),
+            ..Default::default()
+        };
         assert_eq!(conv(&classic(), &options).unwrap().profile.stop_lead_g, 1.0);
         // Ratio condition 3 : ratio 3 aussi.
         let mut v = dark_and_steady();
         v["phases"][4]["targets"] = json!([target("ratio", 3.0)]);
-        assert_eq!(conv(&v, &ImportOptions::default()).unwrap().profile.stop_lead_g, 1.0);
+        assert_eq!(
+            conv(&v, &ImportOptions::default())
+                .unwrap()
+                .profile
+                .stop_lead_g,
+            1.0
+        );
         // Pas de dose : ratio indéterminable.
         let mut v = classic();
         v.as_object_mut().unwrap().remove("dose");
-        assert_eq!(conv(&v, &ImportOptions::default()).unwrap().profile.stop_lead_g, 0.5);
+        assert_eq!(
+            conv(&v, &ImportOptions::default())
+                .unwrap()
+                .profile
+                .stop_lead_g,
+            0.5
+        );
     }
 
     #[test]
@@ -1182,7 +1340,12 @@ mod tests {
         let text = std::fs::read_to_string(&written).unwrap();
         assert!(text.ends_with("}\n") && text.contains("\n  \"format\": 1,"));
         assert!(text.find("\"name\"").unwrap() < text.find("\"dose_g\"").unwrap());
-        assert!(import_to(&source, &out_dir, false).unwrap_err().to_string().contains("--force"));
+        assert!(
+            import_to(&source, &out_dir, false)
+                .unwrap_err()
+                .to_string()
+                .contains("--force")
+        );
         import_to(&source, &out_dir, true).unwrap();
         // Le fichier écrit passe `check`.
         assert!(check(&written).unwrap().contains("Classic"));
@@ -1203,7 +1366,11 @@ mod tests {
             check(&path).unwrap_or_else(|e| panic!("{e}"));
             let text = std::fs::read_to_string(&path).unwrap();
             let profile: Profile = serde_json::from_str(&text).unwrap();
-            assert_eq!(render(&profile).unwrap(), text, "{name} n'est pas au format canonique");
+            assert_eq!(
+                render(&profile).unwrap(),
+                text,
+                "{name} n'est pas au format canonique"
+            );
         }
     }
 
@@ -1218,8 +1385,14 @@ mod tests {
     fn turbo_shot_follows_the_table() {
         let text = std::fs::read_to_string(repo_profile("turbo-shot.json")).unwrap();
         let p: Profile = serde_json::from_str(&text).unwrap();
-        assert_eq!((p.name.as_str(), p.basket.as_str()), ("turbo shot", "58mm to 49mm step down"));
-        assert_eq!((p.dose_g, p.temperature_c, p.stop_lead_g), (Some(10.0), 88.0, 4.0));
+        assert_eq!(
+            (p.name.as_str(), p.basket.as_str()),
+            ("turbo shot", "58mm to 49mm step down")
+        );
+        assert_eq!(
+            (p.dose_g, p.temperature_c, p.stop_lead_g),
+            (Some(10.0), 88.0, 4.0)
+        );
         assert_eq!(p.target_weight_g(), Some(30.0));
         assert_eq!(p.phases.len(), 4);
         assert_eq!(p.phases[1].exits[0].measure, Measure::Weight);
@@ -1245,8 +1418,14 @@ mod tests {
     fn check_summary_lists_the_phases() {
         let out = check(&repo_profile("single-espresso.json")).unwrap();
         assert!(out.contains("poids cible 20 g"), "{out}");
-        assert!(out.contains("2. pré-infusion [preinfusion] débit 2,8 ml/s, ≤ 2,75 bar"), "{out}");
-        assert!(out.contains("3. montée [ramp]") && out.contains("→ en 2,5 s"), "{out}");
+        assert!(
+            out.contains("2. pré-infusion [preinfusion] débit 2,8 ml/s, ≤ 2,75 bar"),
+            "{out}"
+        );
+        assert!(
+            out.contains("3. montée [ramp]") && out.contains("→ en 2,5 s"),
+            "{out}"
+        );
         assert!(out.contains("fin : pression ≥ 0,8 bar · 10 s"), "{out}");
     }
 }

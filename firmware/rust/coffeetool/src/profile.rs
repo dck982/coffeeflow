@@ -73,7 +73,10 @@ pub enum ProfileAction {
 impl ProfileAction {
     /// Commandes qui travaillent sur des fichiers, sans l'écran.
     pub fn is_offline(&self) -> bool {
-        matches!(self, ProfileAction::Import { .. } | ProfileAction::Check { .. })
+        matches!(
+            self,
+            ProfileAction::Import { .. } | ProfileAction::Check { .. }
+        )
     }
 }
 

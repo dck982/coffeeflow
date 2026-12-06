@@ -22,6 +22,9 @@ pub enum ShotSampleMode {
     Preheat,
     Filling,
     Preinfusion,
+    /// Phases `ramp` du profil.
+    Ramp,
+    /// Phases `brew` du profil.
     Infusion,
     Cooldown,
     #[default]
@@ -39,8 +42,9 @@ pub struct ShotSummary {
     pub elapsed_s: f32,
     pub pump_start_s: f32,
     pub pump_stop_s: f32,
-    /// Infusion : de la consigne − 1 bar à l'arrêt de la pompe ; sans pression
-    /// atteinte, toute la phase d'infusion.
+    /// Temps d'infusion : du début de la première phase `brew` (à défaut
+    /// `ramp`) à l'arrêt de la pompe. NaN tant que la première phase `brew`
+    /// n'a pas commencé, sauf si la pompe s'arrête avant (profil sans `brew`).
     pub infusion_s: f32,
     pub infusion_cup_g_s: f32,
     pub infusion_ml_s: f32,
@@ -55,9 +59,10 @@ pub struct ShotSummary {
     pub max_temperature_c: f32,
     /// Résistance de la galette, en bar·s/g : pression moyenne du plateau
     /// divisée par le débit en tasse du plateau. Le plateau court de
-    /// `PLATEAU_SETTLE_S` après consigne − 1 bar au dernier échantillon
-    /// d'infusion ; en cours d'infusion, le dernier échantillon sert de fin
-    /// provisoire. NaN tant qu'elle est inconnue.
+    /// `PLATEAU_SETTLE_S` après le début de la première phase `brew` au dernier
+    /// échantillon d'infusion ; en cours d'infusion, le dernier échantillon
+    /// sert de fin provisoire. NaN tant qu'elle est inconnue (et sans phase
+    /// `brew`).
     pub resistance_bar_s_g: f32,
     /// Pression moyenne du plateau, en bar.
     pub plateau_pressure_bar: f32,
@@ -161,15 +166,15 @@ const WINDOW_CAPACITY: usize = 32;
 #[derive(Debug, Clone)]
 pub struct ShotSummaryBuilder {
     summary: ShotSummary,
-    pressure_threshold_bar: f32,
     expected_stop_s: f32,
-    pressure_reached: bool,
-    pressure_t_s: f32,
-    pressure_weight_g: f32,
-    pressure_volume_ml: f32,
-    infusion_start_s: f32,
-    infusion_weight_g: f32,
-    infusion_volume_ml: f32,
+    /// Début de la première phase `ramp`, repli du temps d'infusion.
+    ramp_start_s: f32,
+    ramp_weight_g: f32,
+    ramp_volume_ml: f32,
+    /// Début de la première phase `brew`.
+    brew_start_s: f32,
+    brew_weight_g: f32,
+    brew_volume_ml: f32,
     last_weight_g: f32,
     last_volume_ml: f32,
     stopped_flows_frozen: bool,
@@ -199,7 +204,6 @@ impl Default for ShotSummaryBuilder {
 }
 
 impl ShotSummaryBuilder {
-    pub const PRESSURE_BELOW_TARGET_BAR: f32 = 1.0;
     /// Débit en tasse sur 2 s, comme l'estimation de fin de la chauffe.
     pub const CUP_RATE_WINDOW_S: f32 = 2.0;
     /// Arrêt prévu : 30 s de pompe après son démarrage. La machine est
@@ -209,21 +213,20 @@ impl ShotSummaryBuilder {
     pub const AXIS_GROWTH_AT: f32 = 0.9;
     pub const AXIS_GROWTH_FACTOR: f32 = 1.25;
     pub const DRIP_RESERVE_S: f32 = 4.0;
-    /// Délai après consigne − 1 bar avant que le plateau ne commence.
+    /// Délai après le début de la première phase `brew` avant que le plateau
+    /// ne commence.
     pub const PLATEAU_SETTLE_S: f32 = 2.0;
 
     pub fn new() -> Self {
         Self {
             summary: ShotSummary::default(),
-            pressure_threshold_bar: 8.0,
             expected_stop_s: Self::EXPECTED_PUMP_RUN_S,
-            pressure_reached: false,
-            pressure_t_s: 0.0,
-            pressure_weight_g: 0.0,
-            pressure_volume_ml: 0.0,
-            infusion_start_s: 0.0,
-            infusion_weight_g: 0.0,
-            infusion_volume_ml: 0.0,
+            ramp_start_s: NAN,
+            ramp_weight_g: NAN,
+            ramp_volume_ml: NAN,
+            brew_start_s: NAN,
+            brew_weight_g: NAN,
+            brew_volume_ml: NAN,
             last_weight_g: NAN,
             last_volume_ml: 0.0,
             stopped_flows_frozen: false,
@@ -246,22 +249,20 @@ impl ShotSummaryBuilder {
         }
     }
 
-    pub fn reset(&mut self, target_pressure_bar: f32, preheat_s: f32) {
+    pub fn reset(&mut self, preheat_s: f32) {
         self.summary = ShotSummary {
             active: true,
             segment_start_s: [NAN; SHOT_SEGMENT_COUNT],
             segment_end_s: [NAN; SHOT_SEGMENT_COUNT],
             ..ShotSummary::default()
         };
-        self.pressure_threshold_bar = target_pressure_bar - Self::PRESSURE_BELOW_TARGET_BAR;
         self.expected_stop_s = preheat_s.max(0.0) + Self::EXPECTED_PUMP_RUN_S;
-        self.pressure_reached = false;
-        self.pressure_t_s = NAN;
-        self.pressure_weight_g = NAN;
-        self.pressure_volume_ml = NAN;
-        self.infusion_start_s = NAN;
-        self.infusion_weight_g = NAN;
-        self.infusion_volume_ml = NAN;
+        self.ramp_start_s = NAN;
+        self.ramp_weight_g = NAN;
+        self.ramp_volume_ml = NAN;
+        self.brew_start_s = NAN;
+        self.brew_weight_g = NAN;
+        self.brew_volume_ml = NAN;
         self.last_weight_g = NAN;
         self.last_volume_ml = 0.0;
         self.stopped_flows_frozen = false;
@@ -318,21 +319,23 @@ impl ShotSummaryBuilder {
     }
 
     /// Résistance de la galette. Le plateau commence `PLATEAU_SETTLE_S` après
-    /// consigne − 1 bar et finit au dernier échantillon d'infusion : la valeur
-    /// se fige dès que le mode quitte l'infusion.
+    /// le début de la première phase `brew` et finit au dernier échantillon
+    /// d'infusion : la valeur se fige dès que le mode quitte `ramp` et `brew`.
     fn track_plateau(&mut self, sample: &ShotSample, weight: f32) {
         if self.plateau_frozen {
             return;
         }
-        if sample.mode != ShotSampleMode::Infusion {
-            if self.infusion_start_s.is_finite() {
+        if !matches!(sample.mode, ShotSampleMode::Ramp | ShotSampleMode::Infusion) {
+            if self.ramp_start_s.is_finite() || self.brew_start_s.is_finite() {
                 self.plateau_frozen = true;
             }
             return;
         }
         let t = sample.t_s;
         if !self.plateau_started {
-            if !self.pressure_reached || t < self.pressure_t_s + Self::PLATEAU_SETTLE_S - 1e-3 {
+            if sample.mode != ShotSampleMode::Infusion
+                || t < self.brew_start_s + Self::PLATEAU_SETTLE_S - 1e-3
+            {
                 return;
             }
             self.plateau_started = true;
@@ -460,33 +463,23 @@ impl ShotSummaryBuilder {
             ShotSampleMode::Preheat => self.open(ShotSegment::Preheat, t),
             ShotSampleMode::Filling => self.open(ShotSegment::Filling, t),
             ShotSampleMode::Preinfusion => self.open(ShotSegment::Preinfusion, t),
+            ShotSampleMode::Ramp => {
+                if !self.ramp_start_s.is_finite() {
+                    self.ramp_start_s = t;
+                    self.ramp_weight_g = weight;
+                    self.ramp_volume_ml = sample.volume_ml;
+                }
+                self.open(ShotSegment::Ramp, t);
+                self.track_last(sample, weight);
+            }
             ShotSampleMode::Infusion => {
-                if !self.infusion_start_s.is_finite() {
-                    self.infusion_start_s = t;
-                    self.infusion_weight_g = weight;
-                    self.infusion_volume_ml = sample.volume_ml;
+                if !self.brew_start_s.is_finite() {
+                    self.brew_start_s = t;
+                    self.brew_weight_g = weight;
+                    self.brew_volume_ml = sample.volume_ml;
                 }
-                if !self.pressure_reached
-                    && sample.pressure_valid
-                    && sample.pressure_bar >= self.pressure_threshold_bar
-                {
-                    self.pressure_reached = true;
-                    self.pressure_t_s = t;
-                    self.pressure_weight_g = weight;
-                    self.pressure_volume_ml = sample.volume_ml;
-                }
-                self.open(
-                    if self.pressure_reached {
-                        ShotSegment::Infusion
-                    } else {
-                        ShotSegment::Ramp
-                    },
-                    t,
-                );
-                self.last_volume_ml = sample.volume_ml;
-                if weight.is_finite() {
-                    self.last_weight_g = weight;
-                }
+                self.open(ShotSegment::Infusion, t);
+                self.track_last(sample, weight);
             }
             ShotSampleMode::Cooldown => {
                 if !self.summary.drip_done {
@@ -500,18 +493,13 @@ impl ShotSummaryBuilder {
         {
             self.summary.segment_end_s[current as usize] = t;
         }
-        // Pression jamais atteinte : la montée devient l'infusion à l'arrêt.
-        if self.summary.pump_stopped()
-            && !self.pressure_reached
-            && self.summary.has(ShotSegment::Ramp)
-            && !self.summary.has(ShotSegment::Infusion)
-        {
-            let ramp = ShotSegment::Ramp as usize;
-            let infusion = ShotSegment::Infusion as usize;
-            self.summary.segment_start_s[infusion] = self.summary.segment_start_s[ramp];
-            self.summary.segment_end_s[infusion] = self.summary.segment_end_s[ramp];
-            self.summary.segment_start_s[ramp] = NAN;
-            self.summary.segment_end_s[ramp] = NAN;
+    }
+
+    /// Dernier poids et volume vus pendant `ramp` ou `brew`.
+    fn track_last(&mut self, sample: &ShotSample, weight: f32) {
+        self.last_volume_ml = sample.volume_ml;
+        if weight.is_finite() {
+            self.last_weight_g = weight;
         }
     }
 
@@ -543,18 +531,17 @@ impl ShotSummaryBuilder {
     }
 
     fn update_infusion(&mut self, t: f32) {
-        let reached = self.pressure_reached;
-        let start = if reached {
-            self.pressure_t_s
+        let has_brew = self.brew_start_s.is_finite();
+        let (start, start_weight, start_volume) = if has_brew {
+            (self.brew_start_s, self.brew_weight_g, self.brew_volume_ml)
         } else {
-            self.infusion_start_s
+            (self.ramp_start_s, self.ramp_weight_g, self.ramp_volume_ml)
         };
         if !start.is_finite() {
             return;
         }
-        // Sans pression atteinte, la durée n'est connue qu'à l'arrêt de la
-        // pompe.
-        if !reached && !self.summary.pump_stopped() {
+        // Sans phase `brew`, la durée n'est connue qu'à l'arrêt de la pompe.
+        if !has_brew && !self.summary.pump_stopped() {
             return;
         }
         let end = if self.summary.pump_stopped() {
@@ -567,16 +554,6 @@ impl ShotSummaryBuilder {
         if duration < 1.0 {
             return;
         }
-        let start_weight = if reached {
-            self.pressure_weight_g
-        } else {
-            self.infusion_weight_g
-        };
-        let start_volume = if reached {
-            self.pressure_volume_ml
-        } else {
-            self.infusion_volume_ml
-        };
         if !self.summary.pump_stopped() || !self.stopped_flows_frozen {
             if start_weight.is_finite() && self.last_weight_g.is_finite() {
                 self.summary.infusion_cup_g_s = (self.last_weight_g - start_weight) / duration;

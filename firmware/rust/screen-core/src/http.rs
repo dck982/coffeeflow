@@ -192,6 +192,8 @@ pub const TELEMETRY_KEYS: &[&str] = &[
     "brew.continuous_on_ms",
     "brew.state",
     "brew.elapsed_ms",
+    "brew.phase_index",
+    "brew.phase_name",
     "brew.weight_goal",
     "brew.capture_cooldown",
     "brew.last_shot.available",
@@ -376,6 +378,16 @@ pub fn encode_telemetry(
     brew.push_number("continuous_on_ms", f64::from(snapshot.continuous_on_ms));
     brew.push_str("state", snapshot.cycle_state.text());
     brew.push_number("elapsed_ms", u(snapshot.cycle_elapsed_ms));
+    match snapshot.phase_index {
+        Some(index) => {
+            brew.push_number("phase_index", f64::from(index));
+            brew.push_str("phase_name", snapshot.phase_name.as_str());
+        }
+        None => {
+            brew.push_null("phase_index");
+            brew.push_null("phase_name");
+        }
+    }
     brew.push_bool("weight_goal", snapshot.cycle_weight_goal);
     brew.push_bool("capture_cooldown", snapshot.capture_cooldown);
     let mut last_shot = Json::object();

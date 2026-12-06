@@ -8,8 +8,10 @@ fn near(a: f32, b: f32, tolerance: f32) -> bool {
     (a - b).abs() <= tolerance
 }
 
-// Précharge 5 s, remplissage 3 s, pause 4 s, montée de 4 s jusqu'à 8 bar,
-// infusion à 1 g/s et 1,5 ml/s jusqu'à 40 s, gouttes de 0,5 g en 2 s.
+// Précharge 5 s, remplissage 3 s, pause 4 s, montée de 4 s jusqu'à 8 bar
+// (phase `ramp`, qui finit à 8 bar), infusion (phase `brew`) à 1 g/s et
+// 1,5 ml/s jusqu'à 40 s, gouttes de 0,5 g en 2 s. Une pression maximale sous
+// 8 bar garde le profil dans la montée.
 fn sample(t: f32, scale: bool, pressure_max: f32, removed_at: f32) -> ShotSample {
     let mode = if t < 5.0 {
         ShotSampleMode::Preheat
@@ -18,7 +20,11 @@ fn sample(t: f32, scale: bool, pressure_max: f32, removed_at: f32) -> ShotSample
     } else if t < 12.0 {
         ShotSampleMode::Preinfusion
     } else if t < 40.0 {
-        ShotSampleMode::Infusion
+        if pressure_max.min(0.3 + (t - 12.0) * 2.0) < 8.0 {
+            ShotSampleMode::Ramp
+        } else {
+            ShotSampleMode::Infusion
+        }
     } else {
         ShotSampleMode::Cooldown
     };
@@ -56,7 +62,7 @@ fn sample(t: f32, scale: bool, pressure_max: f32, removed_at: f32) -> ShotSample
 
 fn run(until: f32, scale: bool, pressure_max: f32, removed_at: f32) -> ShotSummaryBuilder {
     let mut builder = ShotSummaryBuilder::new();
-    builder.reset(9.0, 5.0);
+    builder.reset(5.0);
     let mut i = 0;
     while i as f32 * 0.1 <= until + 1e-4 {
         builder.add(&sample(i as f32 * 0.1, scale, pressure_max, removed_at));
@@ -124,15 +130,17 @@ fn axis_scale() {
 }
 
 #[test]
-fn pressure_never_reached() {
-    // Pression jamais atteinte : la montée devient l'infusion à l'arrêt.
+fn profile_without_brew_phase() {
+    // Profil sans phase `brew` : la montée porte le temps d'infusion, connu à
+    // l'arrêt de la pompe.
     let running = run(30.0, true, 6.0, f32::INFINITY);
     let running = running.summary();
     assert!(running.has(ShotSegment::Ramp) && running.infusion_s.is_nan());
     let stopped = run(45.0, true, 6.0, f32::INFINITY);
     let s = stopped.summary();
-    assert!(!s.has(ShotSegment::Ramp) && s.has(ShotSegment::Infusion));
+    assert!(s.has(ShotSegment::Ramp) && !s.has(ShotSegment::Infusion));
     assert!(near(s.infusion_s, 28.0, 0.01));
+    assert!(s.resistance_bar_s_g.is_nan());
 }
 
 #[test]
@@ -169,7 +177,11 @@ fn plateau_sample(t: f32, max_bar: f32) -> ShotSample {
         mode: if t < 10.0 {
             ShotSampleMode::Preinfusion
         } else if t < 30.0 {
-            ShotSampleMode::Infusion
+            if max_bar.min(1.0 + (t - 10.0) * 2.0) < 8.0 {
+                ShotSampleMode::Ramp
+            } else {
+                ShotSampleMode::Infusion
+            }
         } else {
             ShotSampleMode::Other
         },
@@ -190,7 +202,7 @@ fn plateau_sample(t: f32, max_bar: f32) -> ShotSample {
 
 fn run_plateau(until_i: i32, max_bar: f32) -> ShotSummaryBuilder {
     let mut builder = ShotSummaryBuilder::new();
-    builder.reset(9.0, 0.0);
+    builder.reset(0.0);
     for i in 0..=until_i {
         builder.add(&plateau_sample(i as f32 / 10.0, max_bar));
     }
@@ -219,4 +231,39 @@ fn puck_resistance_is_live_during_the_plateau() {
 fn puck_resistance_stays_unknown_without_the_plateau_pressure() {
     let s = *run_plateau(350, 5.0).summary();
     assert!(s.resistance_bar_s_g.is_nan() && s.plateau_pressure_bar.is_nan());
+}
+
+#[test]
+fn segments_follow_the_kind_of_the_phases() {
+    // Plusieurs phases de même nature ne font qu'un segment : l'échantillon
+    // ne dit rien de leur nombre. Une montée en deux temps garde un segment.
+    let mut builder = ShotSummaryBuilder::new();
+    builder.reset(0.0);
+    for i in 0..=300 {
+        let t = i as f32 / 10.0;
+        let mode = if t < 5.0 {
+            ShotSampleMode::Filling
+        } else if t < 12.0 {
+            ShotSampleMode::Preinfusion
+        } else if t < 15.0 {
+            ShotSampleMode::Ramp
+        } else {
+            ShotSampleMode::Infusion
+        };
+        builder.add(&ShotSample {
+            t_s: t,
+            mode,
+            pump_pct: 50,
+            pressure_valid: true,
+            pressure_bar: 5.0,
+            ..ShotSample::default()
+        });
+    }
+    let s = builder.summary();
+    assert!(near(s.duration_s(ShotSegment::Filling), 5.0, 0.11));
+    assert!(near(s.duration_s(ShotSegment::Preinfusion), 7.0, 0.11));
+    assert!(near(s.duration_s(ShotSegment::Ramp), 3.0, 0.11));
+    assert!(near(s.segment_start_s[ShotSegment::Infusion as usize], 15.0, 0.01));
+    // Le temps d'infusion court du début de la phase `brew`, pas de la montée.
+    assert!(near(s.infusion_s, 15.0, 0.01));
 }

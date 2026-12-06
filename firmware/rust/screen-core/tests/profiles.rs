@@ -334,7 +334,7 @@ fn run_brew(rig: &mut Rig) {
 }
 
 #[test]
-fn hf_capture_v3_header_carries_firmware_and_the_starting_profile() {
+fn hf_capture_v4_header_carries_firmware_and_the_starting_profile() {
     let mut rig = prepared_rig();
     let mut profile = brew::default_profile();
     profile.name = "lungo".into();
@@ -350,7 +350,7 @@ fn hf_capture_v3_header_carries_firmware_and_the_starting_profile() {
     let root = header_of(&rig);
     assert_eq!(
         root.get("schema").and_then(Json::as_str),
-        Some("coffeeflow.hf_capture.v3")
+        Some("coffeeflow.hf_capture.v4")
     );
     let firmware = root.get("firmware").expect("firmware");
     let screen = format!(
@@ -391,6 +391,36 @@ fn hf_capture_v3_header_carries_firmware_and_the_starting_profile() {
             .iter()
             .any(|s| s.get("regulation").and_then(Json::as_str) != Some("off"))
     );
+    // Chaque échantillon porte l'indice de phase (null hors phases) et la
+    // consigne de débit (null sans).
+    assert!(samples.iter().all(|s| {
+        s.get("phase_index").is_some()
+            && s.get("flow_setpoint_ml_s").is_some()
+            && s.get("mode").and_then(Json::as_str).is_some()
+    }));
+    let phases: Vec<usize> = samples
+        .iter()
+        .filter_map(|s| s.get("phase_index").and_then(Json::as_f64))
+        .map(|i| i as usize)
+        .collect();
+    assert_eq!(phases.first(), Some(&0));
+    assert!(phases.windows(2).all(|w| w[0] <= w[1]));
+    assert!(phases.iter().all(|&i| i < 4));
+    // Le remplissage de la phase 0 se règle en débit : sa consigne est celle
+    // du profil.
+    let filling = samples
+        .iter()
+        .find(|s| s.get("phase_index").and_then(Json::as_f64) == Some(0.0))
+        .unwrap();
+    assert_eq!(filling.get("mode").and_then(Json::as_str), Some("filling"));
+    assert_eq!(
+        filling.get("flow_setpoint_ml_s").and_then(Json::as_f64),
+        Some(4.5)
+    );
+    // Les dernières gouttes sont hors phases.
+    let last = samples.last().unwrap();
+    assert_eq!(last.get("mode").and_then(Json::as_str), Some("cooldown"));
+    assert_eq!(last.get("phase_index"), Some(&Json::Null));
     // Le profil est celui du départ, dans le format de `/profile`.
     let captured = root.get("profile").expect("profile");
     assert_eq!(captured.get("name").and_then(Json::as_str), Some("lungo"));
@@ -642,5 +672,89 @@ fn hf_capture_sample_exports_the_regulation_and_the_cup_flow() {
     assert_eq!(
         hf_capture::cup_flow_centi_g_s(None),
         hf_capture::CUP_FLOW_ABSENT
+    );
+}
+
+/// Joue le profil par défaut avec une pression qui suit la phase en cours :
+/// 1 bar au remplissage, 2,7 bar en pré-infusion, montée à 9 bar, puis
+/// 1,5 g/s en tasse pendant l'infusion.
+fn play_default_profile(rig: &mut Rig) {
+    assert_eq!(
+        act(rig, Action::StartBrew, ActionSource::Ui),
+        ActionStatus::Ok
+    );
+    let mut in_brew_s = 0.0f32;
+    for _ in 0..600 {
+        let phase = rig.snapshot().phase_index;
+        match phase {
+            Some(0) => rig.pressure_bar = 1.2,
+            Some(1) => rig.pressure_bar = 2.7,
+            Some(2) => rig.pressure_bar = (rig.pressure_bar + 0.4).min(9.0),
+            Some(3) => {
+                rig.pressure_bar = 9.0;
+                in_brew_s += 0.1;
+                rig.scale_weight_g = Some(1.5 * in_brew_s);
+            }
+            _ => {}
+        }
+        rig.advance(100);
+        if rig.snapshot().cycle_state == screen_core::snapshot::CycleState::Finished {
+            break;
+        }
+    }
+    rig.advance(15_000);
+}
+
+#[test]
+fn the_shot_summary_of_the_default_profile_matches_the_pressure_definition() {
+    let mut rig = prepared_rig();
+    play_default_profile(&mut rig);
+    let s = rig.snapshot().shot;
+    let samples = rig.core.hf_capture_samples();
+    use hf_capture::SampleMode::{Infusion, Ramp};
+    let infusing = |m| m == Ramp || m == Infusion;
+    // Ancienne définition : de 8 bar (consigne − 1) à l'arrêt de la pompe,
+    // plateau 2 s plus tard au dernier échantillon d'infusion.
+    let t_of = |i: usize| samples[i].t_ms as f32 / 1000.0;
+    let reached = samples
+        .iter()
+        .position(|x| infusing(x.mode) && x.pressure_bar >= 8.0)
+        .expect("8 bar atteints");
+    let old_infusion_s = s.pump_stop_s - t_of(reached);
+    // Le moteur confirme la pression sur deux mesures : la phase `brew`
+    // commence un à deux échantillons après le premier à 8 bar.
+    assert!(
+        (s.infusion_s - old_infusion_s).abs() < 0.3,
+        "{} contre {}",
+        s.infusion_s,
+        old_infusion_s
+    );
+    let brew_start = samples.iter().position(|x| x.mode == Infusion).unwrap();
+    assert!((t_of(brew_start) - t_of(reached)).abs() < 0.3);
+    let first = samples
+        .iter()
+        .enumerate()
+        .find(|(i, x)| infusing(x.mode) && t_of(*i) >= t_of(reached) + 2.0)
+        .unwrap()
+        .0;
+    let last = samples.iter().rposition(|x| infusing(x.mode)).unwrap();
+    let pressure = samples[first..=last]
+        .iter()
+        .filter(|x| infusing(x.mode))
+        .map(|x| x.pressure_bar)
+        .sum::<f32>()
+        / samples[first..=last].iter().filter(|x| infusing(x.mode)).count() as f32;
+    let rate = (samples[last].weight_g - samples[first].weight_g) / (t_of(last) - t_of(first));
+    assert!(s.resistance_bar_s_g.is_finite() && s.plateau_pressure_bar.is_finite());
+    assert!(
+        (s.plateau_pressure_bar - pressure).abs() < 0.2,
+        "{} contre {pressure}",
+        s.plateau_pressure_bar
+    );
+    assert!(
+        (s.resistance_bar_s_g - pressure / rate).abs() < 0.5,
+        "{} contre {}",
+        s.resistance_bar_s_g,
+        pressure / rate
     );
 }

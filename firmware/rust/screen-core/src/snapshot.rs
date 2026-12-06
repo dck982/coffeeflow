@@ -67,6 +67,59 @@ impl CycleState {
     }
 }
 
+/// Nom d'une phase du profil, copié en place pour que [`Snapshot`] reste
+/// `Copy` : 24 caractères d'au plus 4 octets.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct PhaseName {
+    len: u8,
+    bytes: [u8; Self::CAPACITY],
+}
+
+impl PhaseName {
+    pub const CAPACITY: usize = 96;
+
+    pub const fn empty() -> Self {
+        Self {
+            len: 0,
+            bytes: [0; Self::CAPACITY],
+        }
+    }
+
+    /// Le texte est tronqué à une frontière de caractère s'il dépasse la
+    /// capacité.
+    pub fn new(text: &str) -> Self {
+        let mut end = text.len().min(Self::CAPACITY);
+        while !text.is_char_boundary(end) {
+            end -= 1;
+        }
+        let mut name = Self::empty();
+        name.bytes[..end].copy_from_slice(&text.as_bytes()[..end]);
+        name.len = end as u8;
+        name
+    }
+
+    pub fn as_str(&self) -> &str {
+        // Copié d'un `&str` coupé sur une frontière de caractère.
+        core::str::from_utf8(&self.bytes[..usize::from(self.len)]).unwrap_or("")
+    }
+
+    pub const fn is_empty(&self) -> bool {
+        self.len == 0
+    }
+}
+
+impl Default for PhaseName {
+    fn default() -> Self {
+        Self::empty()
+    }
+}
+
+impl core::fmt::Debug for PhaseName {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        core::fmt::Debug::fmt(self.as_str(), f)
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum NetworkState {
     #[default]
@@ -236,6 +289,11 @@ pub struct Snapshot {
     pub cycle_state: CycleState,
     pub cycle_elapsed_ms: u32,
     pub cycle_phase_elapsed_ms: u32,
+    /// Indice de la phase du profil en cours de jeu ; `None` en pré-chauffe,
+    /// une fois l'infusion finie et hors infusion.
+    pub phase_index: Option<u8>,
+    /// Nom de cette phase, vide quand `phase_index` est `None`.
+    pub phase_name: PhaseName,
     pub cycle_start_weight_g: f32,
     pub cycle_weight_goal: bool,
     pub capture_cooldown: bool,
@@ -385,6 +443,8 @@ impl Default for Snapshot {
             cycle_state: CycleState::Idle,
             cycle_elapsed_ms: 0,
             cycle_phase_elapsed_ms: 0,
+            phase_index: None,
+            phase_name: PhaseName::empty(),
             cycle_start_weight_g: 0.0,
             cycle_weight_goal: false,
             capture_cooldown: false,

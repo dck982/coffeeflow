@@ -1,5 +1,5 @@
 //! Capture haute fréquence : tampon d'échantillons à 10 Hz tenu en RAM
-//! volatile, et export JSON `coffeeflow.hf_capture.v3` de `/hf-capture`.
+//! volatile, et export JSON `coffeeflow.hf_capture.v4` de `/hf-capture`.
 //!
 //! Une capture commence au premier SET pompe > 0 émis par le cœur, quelle
 //! que soit sa porte d'entrée. Elle reste en RAM jusqu'à la session suivante
@@ -48,6 +48,9 @@ pub enum SampleMode {
     #[default]
     Purge,
     Preinfusion,
+    /// Phases `ramp` du profil.
+    Ramp,
+    /// Phases `brew` du profil.
     Infusion,
     Cooldown,
     Filling,
@@ -59,6 +62,7 @@ impl SampleMode {
         match self {
             Self::Purge => "purge",
             Self::Preinfusion => "preinfusion",
+            Self::Ramp => "ramp",
             Self::Infusion => "infusion",
             Self::Cooldown => "cooldown",
             Self::Filling => "filling",
@@ -135,12 +139,19 @@ pub struct Sample {
     /// Consigne de pression effective de la régulation d'infusion, en bar ;
     /// 0 hors infusion.
     pub pressure_setpoint_bar: f32,
+    /// Consigne ou limite de débit de la phase, ml/s ; `None` quand la phase
+    /// n'en a pas, et hors phases (exportée `null`).
+    pub flow_setpoint_ml_s: Option<f32>,
     /// Régulation qui tient la pompe.
     pub regulation: Regulation,
     /// Débit en tasse estimé par la régulation au débit, en centièmes de
     /// g/s ; [`CUP_FLOW_ABSENT`] quand il n'est pas calculé.
     pub cup_flow_centi_g_s: u16,
     pub mode: SampleMode,
+    /// Indice (à partir de 0) de la phase du profil jouée à l'échantillon ;
+    /// `None` hors des phases (pré-chauffe, dernières gouttes, autres
+    /// origines), exporté `null`.
+    pub phase_index: Option<u8>,
     pub flags: u8,
 }
 
@@ -172,9 +183,11 @@ impl Default for Sample {
             pump_rpm: 0,
             pump_displaced_ml: 0.0,
             pressure_setpoint_bar: 0.0,
+            flow_setpoint_ml_s: None,
             regulation: Regulation::Off,
             cup_flow_centi_g_s: CUP_FLOW_ABSENT,
             mode: SampleMode::Purge,
+            phase_index: None,
             flags: 0,
         }
     }
@@ -366,7 +379,7 @@ pub fn export_header(
         _ => String::new(),
     };
     format!(
-        "{{\"schema\":\"coffeeflow.hf_capture.v3\",\"origin\":\"{}\",\"view\":\"{}\",\
+        "{{\"schema\":\"coffeeflow.hf_capture.v4\",\"origin\":\"{}\",\"view\":\"{}\",\
 \"started_at_us\":{},\"ended_at_us\":{},\"started_at_unix_s\":{},\
 \"ended_at_unix_s\":{},\"sample_period_ms\":{},\"sample_count\":{},\
 \"dropped_samples\":{},{firmware}{enclosure}{profile}{session}\"samples\":[",
@@ -421,6 +434,12 @@ pub fn export_sample(sample: &Sample, view: View, first: bool) -> String {
         "false"
     };
     let mode = sample.mode.text();
+    let phase_index = sample
+        .phase_index
+        .map_or_else(|| "null".to_string(), |i| i.to_string());
+    let flow_setpoint = sample
+        .flow_setpoint_ml_s
+        .map_or_else(|| "null".to_string(), g6);
     let regulation = sample.regulation.text();
     let weight_stats = if sample.weight_conversions == 0 {
         ",\"weight_mean_g\":null,\"weight_std_g\":null,\"weight_conversions\":0".to_string()
@@ -443,8 +462,8 @@ pub fn export_sample(sample: &Sample, view: View, first: bool) -> String {
 \"xdb401_temperature_raw\":{},\"boiler_ntc_a0_raw\":{},\"boiler_ntc_a1_raw\":{},\
 \"boiler_temperature_age_ms\":{boiler_age},\"boiler_temperature_valid\":{boiler_valid},\
 \"flow_pulse_count\":{},\"flow_last_edge_age_ms\":{},\
-\"pump_pct_commanded\":{},\"pump_pct_reported\":{},\"pump_rpm\":{},\"pump_displaced_ml\":{},\"heating_power_pct\":{},\"pressure_setpoint_bar\":{},\"regulation\":\"{regulation}\",\"cup_flow_g_s\":{cup_flow},\
-\"heater_on\":{heater_on},\"mode\":\"{mode}\",\"flags\":{}}}",
+\"pump_pct_commanded\":{},\"pump_pct_reported\":{},\"pump_rpm\":{},\"pump_displaced_ml\":{},\"heating_power_pct\":{},\"pressure_setpoint_bar\":{},\"flow_setpoint_ml_s\":{flow_setpoint},\"regulation\":\"{regulation}\",\"cup_flow_g_s\":{cup_flow},\
+\"heater_on\":{heater_on},\"mode\":\"{mode}\",\"phase_index\":{phase_index},\"flags\":{}}}",
             sample.t_ms,
             sample.pressure_raw,
             sample.xdb401_temperature_raw,
@@ -465,8 +484,8 @@ pub fn export_sample(sample: &Sample, view: View, first: bool) -> String {
 \"boiler_temperature_c\":{boiler_temperature},\"boiler_temperature_age_ms\":{boiler_age},\
 \"boiler_temperature_valid\":{boiler_valid},\"scace_temperature_c\":{scace_temperature},\
 \"volume_ml\":{},\"flow_ml_s\":{},\"weight_g\":{}{weight_stats},\
-\"pump_pct_commanded\":{},\"pump_pct_reported\":{},\"pump_rpm\":{},\"pump_displaced_ml\":{},\"heating_power_pct\":{},\"pressure_setpoint_bar\":{},\"regulation\":\"{regulation}\",\"cup_flow_g_s\":{cup_flow},\
-\"heater_on\":{heater_on},\"mode\":\"{mode}\",\"flags\":{}}}",
+\"pump_pct_commanded\":{},\"pump_pct_reported\":{},\"pump_rpm\":{},\"pump_displaced_ml\":{},\"heating_power_pct\":{},\"pressure_setpoint_bar\":{},\"flow_setpoint_ml_s\":{flow_setpoint},\"regulation\":\"{regulation}\",\"cup_flow_g_s\":{cup_flow},\
+\"heater_on\":{heater_on},\"mode\":\"{mode}\",\"phase_index\":{phase_index},\"flags\":{}}}",
             sample.t_ms,
             g6(sample.pressure_bar),
             g6(sample.xdb401_temperature_c),
@@ -489,8 +508,8 @@ pub fn export_sample(sample: &Sample, view: View, first: bool) -> String {
 \"pressure_bar\":{},\"xdb401_temperature_c\":{},\
 \"boiler_temperature_c\":{boiler_temperature},\"scace_temperature_c\":{scace_temperature},\"volume_ml\":{},\
 \"flow_ml_s\":{},\"weight_g\":{}{weight_stats},\"pump_pct_commanded\":{},\
-\"pump_pct_reported\":{},\"pump_rpm\":{},\"pump_displaced_ml\":{},\"heating_power_pct\":{},\"pressure_setpoint_bar\":{},\"regulation\":\"{regulation}\",\"cup_flow_g_s\":{cup_flow},\"heater_on\":{heater_on},\
-\"mode\":\"{mode}\",\"flags\":{}}}",
+\"pump_pct_reported\":{},\"pump_rpm\":{},\"pump_displaced_ml\":{},\"heating_power_pct\":{},\"pressure_setpoint_bar\":{},\"flow_setpoint_ml_s\":{flow_setpoint},\"regulation\":\"{regulation}\",\"cup_flow_g_s\":{cup_flow},\"heater_on\":{heater_on},\
+\"mode\":\"{mode}\",\"phase_index\":{phase_index},\"flags\":{}}}",
             sample.t_ms,
             sample.pressure_raw,
             sample.xdb401_temperature_raw,

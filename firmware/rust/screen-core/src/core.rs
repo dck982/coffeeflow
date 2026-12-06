@@ -68,7 +68,7 @@ use crate::scale_cell::{
     Calibration, CalibrationNote, CalibrationStep, CellScale, Job, ScaleSource,
 };
 use crate::shot_summary::{ShotSample, ShotSampleMode, ShotSummaryBuilder};
-use crate::snapshot::{CycleState, FlashTarget, Freshness, NetworkState, Snapshot};
+use crate::snapshot::{CycleState, FlashTarget, Freshness, NetworkState, PhaseName, Snapshot};
 use crate::thermal::{self, Controller, Flow};
 
 // --- Constantes -----------------------------------------------------------------
@@ -500,29 +500,26 @@ fn cycle_state(machine: &Machine) -> CycleState {
     }
 }
 
+/// Indice de la phase du profil en cours de jeu ; `None` avant (pré-chauffe),
+/// après (résumé) et hors infusion.
+fn playing_phase(machine: &Machine) -> Option<u8> {
+    if machine.state() == machine::State::Phases {
+        machine.phase_index().map(|i| i as u8)
+    } else {
+        None
+    }
+}
+
 fn sample_mode(machine: &Machine) -> SampleMode {
     match machine.state() {
         machine::State::ThermalPreheat => SampleMode::ThermalPreheat,
         machine::State::Phases => match machine.kind() {
             Some(brew::Kind::Filling) => SampleMode::Filling,
             Some(brew::Kind::Preinfusion) => SampleMode::Preinfusion,
+            Some(brew::Kind::Ramp) => SampleMode::Ramp,
             _ => SampleMode::Infusion,
         },
         _ => SampleMode::Purge,
-    }
-}
-
-/// Pression de l'infusion pour le résumé du tir : consigne (ou limite) de la
-/// première phase `brew`, à défaut de la dernière phase.
-fn infusion_pressure_bar(profile: &brew::Profile) -> f32 {
-    let phase = profile
-        .phases
-        .iter()
-        .find(|p| p.kind == brew::Kind::Brew)
-        .or(profile.phases.last());
-    match phase.and_then(|p| p.pump.pressure_bar.as_ref()) {
-        Some(brew::Level::Value(bar)) => *bar,
-        _ => brew::OPV_LIMIT_BAR,
     }
 }
 
@@ -533,6 +530,7 @@ fn shot_sample(sample: &hf_capture::Sample) -> ShotSample {
             SampleMode::ThermalPreheat => ShotSampleMode::Preheat,
             SampleMode::Filling => ShotSampleMode::Filling,
             SampleMode::Preinfusion => ShotSampleMode::Preinfusion,
+            SampleMode::Ramp => ShotSampleMode::Ramp,
             SampleMode::Infusion => ShotSampleMode::Infusion,
             SampleMode::Cooldown => ShotSampleMode::Cooldown,
             SampleMode::Purge => ShotSampleMode::Other,
@@ -836,7 +834,6 @@ impl<S: ConfigStore> Core<S> {
     fn begin_hf_capture(&mut self, origin: Origin, pump_pct: u8) -> bool {
         let config = self.config.get();
         let profile = config.profile.clone();
-        let target_pressure_bar = infusion_pressure_bar(&profile);
         let preheat_s = if config.heating_enabled {
             config.brew_preheat_time_s
         } else {
@@ -889,7 +886,7 @@ impl<S: ConfigStore> Core<S> {
             // Seule une infusion a un résumé ; une purge ou une commande de
             // banc l'efface pour que l'écran ne montre pas un cycle étranger.
             if origin == Origin::Brew {
-                self.shot_builder.reset(target_pressure_bar, preheat_s);
+                self.shot_builder.reset(preheat_s);
             } else {
                 self.shot_builder.clear();
             }
@@ -1045,12 +1042,20 @@ impl<S: ConfigStore> Core<S> {
             pump_rpm: s.pump_rpm,
             pump_displaced_ml: s.pump_displaced_ml - self.hf.pump_displaced_ml_reference,
             pressure_setpoint_bar: self.machine.pressure_setpoint_bar(),
+            flow_setpoint_ml_s: self.machine.flow_setpoint_ml_s(),
             regulation: self.machine.regulation(),
             cup_flow_centi_g_s: hf_capture::cup_flow_centi_g_s(self.machine.cup_flow_g_s()),
             mode: if self.hf.cooldown {
                 SampleMode::Cooldown
             } else {
                 sample_mode(&self.machine)
+            },
+            // Les gouttes de la récupération sont hors phases, même si le
+            // moteur garde sa dernière phase.
+            phase_index: if self.hf.cooldown {
+                None
+            } else {
+                playing_phase(&self.machine)
             },
             flags,
         };
@@ -1108,6 +1113,13 @@ impl<S: ConfigStore> Core<S> {
     fn update_cycle_snapshot(&mut self) {
         let now_ms = self.now_ms();
         self.snapshot.cycle_state = cycle_state(&self.machine);
+        let playing = playing_phase(&self.machine);
+        self.snapshot.phase_index = playing;
+        self.snapshot.phase_name = PhaseName::new(if playing.is_some() {
+            self.machine.phase_name()
+        } else {
+            ""
+        });
         self.snapshot.cycle_elapsed_ms = self.machine.elapsed_ms(now_ms);
         self.snapshot.cycle_phase_elapsed_ms = self.machine.phase_elapsed_ms(now_ms);
         self.snapshot.cycle_start_weight_g = self.machine.starting_weight_g();
@@ -1344,7 +1356,7 @@ impl<S: ConfigStore> Core<S> {
             } else {
                 Flow::new(
                     if paused { 0.0 } else { s.flow_ml_s },
-                    flowmeter_live && (flow_recent || paused),
+                    (flowmeter_live && flow_recent) || paused,
                 )
             },
         );

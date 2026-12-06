@@ -1314,15 +1314,20 @@ impl<S: ConfigStore> Core<S> {
         self.last_thermal_step_us = now;
         let config = self.config.get();
         let s = self.snapshot_now();
-        let filling = matches!(s.cycle_state, CycleState::Filling | CycleState::Preinfusion);
-        let infusing = matches!(s.cycle_state, CycleState::Brew);
         let brew_temperature_c = config.brew_temperature_c();
+        // Le mode de chauffe suit la nature de la phase : l'eau de
+        // remplissage et de pré-infusion se chauffe au débit, celle de la
+        // montée et de l'infusion rembourse aussi la précharge.
+        let in_phase = self.machine.state() == machine::State::Phases;
         let mode = match s.cycle_state {
             CycleState::ThermalPreheat => thermal::Mode::ThermalPreheat,
             CycleState::Purge => thermal::Mode::Purge,
-            _ if infusing => thermal::Mode::Infusion,
-            _ if filling => thermal::Mode::Brew,
-            _ => thermal::Mode::Idle,
+            _ if !in_phase => thermal::Mode::Idle,
+            _ => match self.machine.kind() {
+                Some(brew::Kind::Filling | brew::Kind::Preinfusion) => thermal::Mode::Brew,
+                Some(brew::Kind::Ramp | brew::Kind::Brew) => thermal::Mode::Infusion,
+                None => thermal::Mode::Idle,
+            },
         };
         let can_heat = config.heating_enabled
             && !self.flash_active
@@ -1332,18 +1337,22 @@ impl<S: ConfigStore> Core<S> {
             && s.sensors_alive
             && s.heating_power_capable
             && s.heating_freshness == Freshness::Fresh;
-        let flowmeter_live = s.flow_valid
+        let flowmeter_fresh = s.flow_valid
             && s.flow_freshness == Freshness::Fresh
-            && s.actuators_freshness == Freshness::Fresh
-            && s.pump_pct > 0;
+            && s.actuators_freshness == Freshness::Fresh;
+        let flowmeter_live = flowmeter_fresh && s.pump_pct > 0;
         let flow_recent = s.flow_last_edge_age_ms <= 500;
-        // La pause de pré-infusion garde la pompe sous son seuil de débit :
-        // sans impulsion, le débit est nul et non inconnu. Ailleurs, le repli
-        // à 45 % couvre un débitmètre muet pendant l'écoulement.
-        let paused = s.cycle_state == CycleState::Preinfusion && flowmeter_live && !flow_recent;
+        // Une phase sans impulsion récente du Digmesa (pause de pré-infusion,
+        // phase pompe arrêtée) n'a pas de débit : il est nul et non inconnu,
+        // la chauffe ne s'avance pas dans de l'eau immobile. Hors des phases,
+        // le repli à 45 % couvre un débitmètre muet pendant l'écoulement.
+        let paused = in_phase && flowmeter_fresh && !flow_recent;
         // Au début du remplissage, tant que le débit n'est pas lu, l'eau entre
-        // déjà : la chauffe reste au plafond au lieu de tomber au repli.
-        let starting = s.cycle_state == CycleState::Filling && !self.flow_measured(now);
+        // déjà : la chauffe reste au plafond au lieu de tomber au repli. Une
+        // phase de remplissage pompe arrêtée n'en fait pas partie.
+        let starting = s.cycle_state == CycleState::Filling
+            && self.machine.regulation() != machine::Regulation::Off
+            && !self.flow_measured(now);
         let output = self.thermal.step(
             now_ms_of(now),
             s.boiler_temperature_c,

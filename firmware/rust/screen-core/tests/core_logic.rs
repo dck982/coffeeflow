@@ -564,6 +564,64 @@ fn filling_heats_at_the_cap_until_its_flow_is_measured() {
 }
 
 #[test]
+fn a_stopped_pump_phase_pauses_the_heating_advance() {
+    let mut rig = prepared_rig();
+    let mut profile = brew::default_profile();
+    profile.phases.insert(
+        0,
+        brew::Phase {
+            name: "stabilize".into(),
+            kind: brew::Kind::Filling,
+            pump: brew::Pump {
+                control: brew::Control::Off,
+                pressure_bar: None,
+                flow_ml_s: None,
+            },
+            transition: None,
+            duration_s: 4.0,
+            exits: Vec::new(),
+        },
+    );
+    let clock = rig.clock();
+    assert_eq!(
+        rig.core.put_profile(clock, &profile).status,
+        ConfigStatus::Ok
+    );
+    rig.advance(70_000);
+    assert_eq!(start(&mut rig, ActionSource::Ui), ActionStatus::Ok);
+    rig.advance(1500);
+    let s = rig.snapshot();
+    assert_eq!(s.cycle_state, CycleState::Filling);
+    assert_eq!((s.phase_index, s.phase_name.as_str()), (Some(0), "stabilize"));
+    assert_eq!(s.pump_pct, 0);
+    // L'eau est immobile : ni plafond de remplissage ni repli à 45 %.
+    assert!(s.heating_power_pct < 10.0, "{}", s.heating_power_pct);
+    // La phase suivante remplit : la chauffe repart au plafond.
+    rig.advance(3500);
+    let s = rig.snapshot();
+    assert_eq!(s.phase_index, Some(1));
+    assert!(s.pump_pct > 0);
+    assert_eq!(s.heating_power_pct, 90.0);
+}
+
+#[test]
+fn the_heating_mode_follows_the_kind_of_the_phase() {
+    use screen_core::snapshot::Snapshot;
+    let mut rig = prepared_rig();
+    assert_eq!(start(&mut rig, ActionSource::Ui), ActionStatus::Ok);
+    let seen = |s: &Snapshot| (s.cycle_state, s.phase_index);
+    assert_eq!(seen(&rig.snapshot()), (CycleState::Filling, Some(0)));
+    rig.pressure_bar = 1.2;
+    rig.advance(1500);
+    // Pré-infusion, puis (montée et) infusion : `brew` pour `ramp` et `brew`.
+    assert_eq!(seen(&rig.snapshot()), (CycleState::Preinfusion, Some(1)));
+    rig.pressure_bar = 8.5;
+    rig.advance(7000);
+    assert_eq!(seen(&rig.snapshot()), (CycleState::Brew, Some(3)));
+    assert_eq!(rig.snapshot().phase_name.as_str(), "infusion");
+}
+
+#[test]
 fn actuator_and_heating_status() {
     let mut rig = Rig::new();
     rig.pump_pct = 60;

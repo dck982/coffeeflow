@@ -746,10 +746,16 @@ sous-commande `capture` dans `main.rs`. Tests : une petite capture écrite à
 la main (bornes de temps, retrait de la pré-chauffe, séries, `state_change`,
 refus), puis la conversion de la dernière capture réelle relue à l'œil.
 
-`--format gaggimate` écrit à la place un journal binaire `.slog` de
-Gaggimate, version 8 (pour les sites qui reprennent leur historique, comme
-mybrewfolio.com). Le code est le nôtre, écrit d'après la description du
-format (même règle que pour l'import des profils, section « Licence ») :
+Deux formats de l'historique Gaggimate s'y ajoutent ; le code est le
+nôtre, écrit d'après la description des formats (même règle que pour
+l'import des profils, section « Licence »). `--format gaggimate` écrit
+l'export JSON d'une infusion (`<nom>.gaggimate.json`), le seul que
+mybrewfolio.com importe : les grandeurs du `.slog` en unités, une
+transition par phase, et la recette dans `notes` (`beanType` = marque et
+grain, `grindSetting` = moulin et réglage, `doseIn` = dose du profil,
+`doseOut` = poids final, `ratio`, `rating` = plaisir ÷ 20,
+`brewTemperature` = consigne ; sans champ TDS, TDS et extraction vont au
+texte libre). `--format slog` écrit le journal binaire `.slog`, version 8 :
 en-tête de 512 octets (nom du profil, poids final, début en secondes Unix,
 une transition par phase avec son nom), puis 30 octets par échantillon,
 little-endian, entiers mis à l'échelle (°C et bar × 10, ml/s et g/s × 100,
@@ -759,7 +765,7 @@ que pour Decent ; le débit à la galette est `cup_flow_g_s`, le poids estimé
 est le poids de la balance, la résistance `pr` reste à 0 (chez Gaggimate,
 sortie de leur modèle, dans une autre unité) et les raisons de fin de phase
 sont « inconnues ». Le `.slog` ne porte pas la recette : les options de
-recette sont ignorées, avec un avertissement.
+recette y sont ignorées, avec un avertissement.
 
 ### Angles morts relevés
 

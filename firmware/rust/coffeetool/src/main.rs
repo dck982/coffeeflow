@@ -11,6 +11,7 @@ mod capture;
 mod decoder;
 mod difluid;
 mod flash;
+mod gaggimate;
 mod http;
 mod paths;
 mod profile;
@@ -21,7 +22,6 @@ mod recorder;
 mod runtime;
 mod scace;
 mod settings;
-mod slog;
 mod transport;
 
 use std::io::Write;
@@ -70,13 +70,13 @@ struct Usb {
 #[derive(Subcommand)]
 enum CaptureAction {
     /// Convertit une capture HF d'infusion en fichier Decent JSON (visualizer.coffee)
-    /// ou en journal Gaggimate `.slog`
+    /// ou au format de l'historique Gaggimate (export JSON, ou journal `.slog`)
     Convert {
         capture: PathBuf,
         /// Format de sortie
         #[arg(long, value_enum, default_value = "decent")]
         format: CaptureFormat,
-        /// Fichier de sortie (défaut : <nom>.decent.json ou <nom>.slog à côté de l'entrée)
+        /// Fichier de sortie (défaut : <nom>.decent.json, <nom>.gaggimate.json ou <nom>.slog à côté de l'entrée)
         #[arg(short, long)]
         output: Option<PathBuf>,
         /// Écrase la sortie si elle existe
@@ -108,7 +108,10 @@ enum CaptureAction {
 #[derive(ValueEnum, Clone, Copy, Debug)]
 enum CaptureFormat {
     Decent,
+    /// Export JSON d'une infusion Gaggimate, recette dans les notes
     Gaggimate,
+    /// Journal binaire `.slog` de Gaggimate
+    Slog,
 }
 
 #[derive(Subcommand)]
@@ -681,13 +684,14 @@ fn run(cli: Cli) -> Result<bool> {
             };
             let format = match format {
                 CaptureFormat::Decent => capture::Format::Decent,
-                CaptureFormat::Gaggimate => {
+                CaptureFormat::Gaggimate => capture::Format::Gaggimate,
+                CaptureFormat::Slog => {
                     if recipe != capture::Recipe::default() {
                         eprintln!(
                             "avertissement : le .slog ne porte pas la recette (moulin, TDS, notes…) ; options ignorées"
                         );
                     }
-                    capture::Format::Gaggimate
+                    capture::Format::Slog
                 }
             };
             let path = capture::convert_file(&capture, output.as_deref(), force, &recipe, format)?;

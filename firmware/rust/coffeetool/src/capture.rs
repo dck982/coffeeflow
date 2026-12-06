@@ -36,7 +36,9 @@ pub struct Recipe {
 enum Version {
     V3,
     /// Nombre de phases du profil embarqué : les gouttes viennent après.
-    V4 { phases: u32 },
+    V4 {
+        phases: u32,
+    },
 }
 
 fn version_of(capture: &Value) -> Result<Version> {
@@ -424,10 +426,16 @@ mod tests {
     #[test]
     fn v4_goals_and_recipe_come_from_the_profile() {
         let shot = convert(&capture_v4(), &Recipe::default()).unwrap();
-        assert_eq!(shot["temperature"]["goal"], json!([92.5, 92.5, 92.5, 92.5, 92.5]));
+        assert_eq!(
+            shot["temperature"]["goal"],
+            json!([92.5, 92.5, 92.5, 92.5, 92.5])
+        );
         assert_eq!(shot["flow"]["goal"], json!([4.5, 0.0, 0.0, 2.0, 0.0]));
         assert_eq!(shot["profile"]["title"], json!("lungo"));
-        assert_eq!(shot["app"]["data"]["settings"]["bean_weight"], json!("14.5"));
+        assert_eq!(
+            shot["app"]["data"]["settings"]["bean_weight"],
+            json!("14.5")
+        );
         // v3 : pas de consigne de débit
         let v3 = convert(&capture(None), &Recipe::default()).unwrap();
         assert!(v3["flow"].get("goal").is_none());
@@ -436,8 +444,17 @@ mod tests {
     #[test]
     fn v4_series_have_the_length_of_elapsed() {
         let shot = convert(&capture_v4(), &Recipe::default()).unwrap();
-        for path in ["/flow/goal", "/pressure/goal", "/state_change", "/totals/weight"] {
-            assert_eq!(shot.pointer(path).unwrap().as_array().unwrap().len(), 5, "{path}");
+        for path in [
+            "/flow/goal",
+            "/pressure/goal",
+            "/state_change",
+            "/totals/weight",
+        ] {
+            assert_eq!(
+                shot.pointer(path).unwrap().as_array().unwrap().len(),
+                5,
+                "{path}"
+            );
         }
     }
 
@@ -447,11 +464,15 @@ mod tests {
         for s in capture["samples"].as_array_mut().unwrap() {
             s["phase_index"] = json!(null);
         }
-        let error = convert(&capture, &Recipe::default()).unwrap_err().to_string();
+        let error = convert(&capture, &Recipe::default())
+            .unwrap_err()
+            .to_string();
         assert!(error.contains("première phase"), "{error}");
         let mut capture = capture_v4();
         capture["profile"] = json!(null);
-        let error = convert(&capture, &Recipe::default()).unwrap_err().to_string();
+        let error = convert(&capture, &Recipe::default())
+            .unwrap_err()
+            .to_string();
         assert!(error.contains("profile.phases"), "{error}");
     }
 

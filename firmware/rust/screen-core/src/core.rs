@@ -2489,7 +2489,7 @@ impl<S: ConfigStore> Core<S> {
                     } else {
                         0
                     };
-                    self.guided.open(now, wall_s, &s, &config);
+                    self.guided.open(now, wall_s, &s, config);
                     let profile = self.capture_profile();
                     self.set_telemetry_profile(profile);
                 }
@@ -2503,7 +2503,7 @@ impl<S: ConfigStore> Core<S> {
                 if !self.guided.active() {
                     return result(St::NoCycle);
                 }
-                match self.guided.press(now, &s, &config) {
+                match self.guided.press(now, &s, config) {
                     Press::Ignored => result(if self.guided.purging() {
                         St::CycleActive
                     } else {
@@ -2622,7 +2622,7 @@ impl<S: ConfigStore> Core<S> {
         let clock = self.clock;
         let config = self.config.get();
         let s = self.snapshot_now();
-        match self.guided.tick(self.now(), &s, &config) {
+        match self.guided.tick(self.now(), &s, config) {
             Some(Request::Tare) => {
                 self.guided_tare(clock);
             }
@@ -2857,7 +2857,7 @@ impl<S: ConfigStore> Core<S> {
             result.sensors_uptime_s = result.sensors_uptime_s.saturating_add(elapsed_s);
         }
         result.screen_uptime_s = (now / 1_000_000) as u32;
-        result.guided = self.guided.view(now, &result, &self.config.get());
+        result.guided = self.guided.view(now, &result, self.config.get());
         result
     }
 

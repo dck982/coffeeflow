@@ -687,3 +687,51 @@ def test_v4_report_leaves_the_threshold_to_an_explicit_option():
     from describe_hf_capture import journal_measures
 
     assert journal_measures(_v4_capture(), 8.0)["threshold_bar"] == 7.0
+
+
+def test_v4_journal_counts_from_the_end_of_the_preinfusion_like_older_captures():
+    from describe_hf_capture import journal_measures, journal_rows
+
+    capture = _v4_capture()
+    for sample in capture["samples"]:
+        t = sample["t_ms"] / 1000
+        sample["boiler_temperature_c"] = 90.0 + t / 10
+        # Fin de montée au-dessus du seuil de 5 bar, avant la phase `brew` à 10 s.
+        if 9.0 <= t < 10.0:
+            sample["pressure_bar"] = 5.5
+        if 20.0 <= t < 21.0:
+            sample["regulation"] = "cup_flow"
+    measures = journal_measures(capture)
+    assert measures["infusion_start_s"] == 10.0 and measures["preinfusion_end_s"] == 8.0
+    assert abs(measures["preinfusion_end_to_stop_s"] - 22.0) < 1e-9
+    # Goutte à 12,2 s (poids = 2 × (t − 12)).
+    assert abs(measures["drop"]["since_s"] - 2.2) < 1e-9
+    assert abs(measures["drop"]["since_preinfusion_end_s"] - 4.2) < 1e-9
+    # Seuil cherché dès la montée, comme avant v4 quand la montée faisait partie de l'infusion.
+    assert measures["reached"]["t_s"] == 9.0
+    assert abs(measures["reached"]["since_preinfusion_end_s"] - 1.0) < 1e-9
+    assert abs(measures["reached"]["since_s"] + 1.0) < 1e-9
+    assert abs(measures["from_threshold"]["duration_s"] - 21.0) < 1e-9
+    assert abs(measures["time_above_s"] - 21.0) < 0.11
+    assert abs(measures["arrivals_since_preinfusion_end_s"][18] - (21.0 - 8.0)) < 1e-9
+    assert abs(measures["arrivals_s"][18] - (21.0 - 10.0)) < 1e-9
+    # Δ NTC de la pré-infusion : de 5 à 8 s, sans la montée ; la montée à part.
+    thermal = measures["thermal"]
+    assert abs(thermal["preinfusion_delta_c"] - 0.3) < 1e-9
+    assert abs(thermal["preinfusion_end_c"] - 90.8) < 1e-9
+    assert abs(thermal["ramp_delta_c"] - 0.2) < 1e-9
+    rows = {(group, label): value for group, label, value in journal_rows(measures)}
+    assert rows[("Repères", "fin de la pré-infusion (début de la montée)")] == "8.00 s"
+    assert rows[("Première goutte", "depuis la fin de la pré-infusion")] == "4.20 s"
+    assert rows[("Arrivée en tasse", "18 g, depuis la fin de la pré-infusion")] == "13.00 s"
+    assert rows[("Thermique", "Δ NTC pendant la montée")] == "+0.20 °C"
+    assert "débit en tasse 1.0 s" in rows[("Régulation", "durées en infusion")]
+
+
+def test_older_captures_have_no_preinfusion_end_lines():
+    from describe_hf_capture import journal_measures, journal_rows
+
+    measures = journal_measures(_journal_capture())
+    assert measures["preinfusion_end_s"] == measures["infusion_start_s"]
+    labels = {label for _, label, _ in journal_rows(measures)}
+    assert not any("fin de la pré-infusion" in label or label == "Δ NTC pendant la montée" for label in labels)

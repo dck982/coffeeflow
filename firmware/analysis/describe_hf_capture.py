@@ -1445,6 +1445,15 @@ def journal_measures(capture: dict[str, Any], target_pressure_bar: float | None 
     valides après l'arrêt. Temps « depuis l'infusion » : depuis le premier
     échantillon en mode infusion. Première goutte : premier poids ≥ 0,3 g à
     partir du remplissage ; avant, la balance revient encore de la tare.
+
+    Fin de la pré-infusion : premier échantillon de montée ou d'infusion (sans
+    pré-infusion, fin du remplissage). Avant v4, c'est le début de
+    l'infusion, qui comprenait la montée ; en v4, l'infusion commence à la
+    première phase `brew` et la montée est une phase à part. Les mesures qui
+    couvraient la montée avant v4 partent donc de la fin de la pré-infusion :
+    seuil, pression maximale, temps au-dessus du seuil, Δ NTC de la
+    pré-infusion. Les temps « depuis la fin de la pré-infusion » redonnent en
+    v4 les temps « depuis le début de l'infusion » des captures antérieures.
     """
     nan = float("nan")
     target_pressure_bar = resolve_target_pressure(capture, target_pressure_bar)
@@ -1465,12 +1474,22 @@ def journal_measures(capture: dict[str, Any], target_pressure_bar: float | None 
         last = next((index - 1 for index in range(first, len(samples)) if index not in infusion_set),
                     len(samples) - 1)
     stop = last + 1 if last is not None and last + 1 < len(samples) else None
+    phased = is_phased(samples)
+    preinfusion_end = first
+    if phased and first is not None:
+        preinfusion_end = next((index for index in range(first + 1)
+                                if samples[index].get("mode") in PHASED_INFUSION), first)
 
     def at(values: list[float], index: int | None) -> float:
         return values[index] if index is not None else nan
 
     def since(index: int | None) -> float:
         return times[index] - times[first] if index is not None and first is not None else nan
+
+    def since_preinfusion(index: int | None) -> float:
+        if index is None or preinfusion_end is None:
+            return nan
+        return times[index] - times[preinfusion_end]
 
     def first_mode(mode: str) -> int | None:
         return next((index for index, sample in enumerate(samples)
@@ -1492,15 +1511,15 @@ def journal_measures(capture: dict[str, Any], target_pressure_bar: float | None 
                        "pressure_max_bar": max(span) if span else nan})
 
     reached = None
-    if first is not None and last is not None:
-        reached = next((index for index in range(first, last + 1)
+    if preinfusion_end is not None and last is not None:
+        reached = next((index for index in range(preinfusion_end, last + 1)
                         if math.isfinite(pressures[index]) and pressures[index] >= threshold), None)
     pump_start = next((index for index, sample in enumerate(samples)
                        if SHOT_MODES.get(str(sample.get("mode"))) == "filling"), 0)
     drop = next((index for index in range(pump_start, len(weights)) if weights[index] >= 0.3), None)
     peak = None
-    if first is not None and last is not None:
-        valid_peak = [index for index in range(first, last + 1) if math.isfinite(pressures[index])]
+    if preinfusion_end is not None and last is not None:
+        valid_peak = [index for index in range(preinfusion_end, last + 1) if math.isfinite(pressures[index])]
         peak = max(valid_peak, key=lambda index: pressures[index], default=None)
     # Avant la première goutte, la cellule oscille autour de zéro et ses
     # lectures négatives sont masquées : le poids au seuil reprend alors la
@@ -1515,8 +1534,9 @@ def journal_measures(capture: dict[str, Any], target_pressure_bar: float | None 
     final_weight = max(after_stop, default=nan)
     pump_first = next((index for index, sample in enumerate(samples)
                        if number(sample.get("pump_pct_reported")) > 0), None)
-    arrivals = {grams: since(next((index for index, weight in enumerate(weights) if weight >= grams), None))
-                for grams in (1, 5, 10, 18)}
+    arrival_indices = {grams: next((index for index, weight in enumerate(weights) if weight >= grams), None)
+                       for grams in (1, 5, 10, 18)}
+    arrivals = {grams: since(index) for grams, index in arrival_indices.items()}
 
     filling, preinfusion = first_mode("filling"), first_mode("preinfusion")
     # Sans pré-infusion, le remplissage s'arrête au début de l'infusion.
@@ -1538,11 +1558,14 @@ def journal_measures(capture: dict[str, Any], target_pressure_bar: float | None 
     return {
         "phases": phases,
         "infusion_start_s": at(times, first),
+        "preinfusion_end_s": at(times, preinfusion_end),
         "stop_s": at(times, stop),
+        "preinfusion_end_to_stop_s": since_preinfusion(stop),
         "threshold_bar": threshold,
         "drop": {"t_s": at(times, drop), "since_s": since(drop), "pressure_bar": at(pressures, drop),
-                 "volume_ml": at(volumes, drop)},
-        "reached": {"t_s": at(times, reached), "since_s": since(reached), "weight_g": reached_weight},
+                 "volume_ml": at(volumes, drop), "since_preinfusion_end_s": since_preinfusion(drop)},
+        "reached": {"t_s": at(times, reached), "since_s": since(reached), "weight_g": reached_weight,
+                    "since_preinfusion_end_s": since_preinfusion(reached)},
         "peak": {"pressure_bar": at(pressures, peak), "t_s": at(times, peak), "since_s": since(peak)},
         "from_threshold": {"duration_s": span_s,
                            "cup_g_s": (stop_weight - reached_weight) / span_s if span_s > 0 else nan,
@@ -1553,12 +1576,16 @@ def journal_measures(capture: dict[str, Any], target_pressure_bar: float | None 
         "drop_to_stop_s": times[stop] - times[drop] if stop is not None and drop is not None else nan,
         "plateau": puck_resistance(samples, target_pressure_bar),
         "course": resistance_course(samples, target_pressure_bar),
-        "time_above_s": time_above_s(samples, first, stop, threshold),
+        "time_above_s": time_above_s(samples, preinfusion_end, stop, threshold),
         "arrivals_s": arrivals,
+        "arrivals_since_preinfusion_end_s": {grams: since_preinfusion(index)
+                                             for grams, index in arrival_indices.items()},
         "thermal": {
             "start_c": next((value for value in temperatures if math.isfinite(value)), nan),
             "filling_delta_c": at(temperatures, filling_end) - at(temperatures, filling),
-            "preinfusion_delta_c": at(temperatures, first) - at(temperatures, preinfusion),
+            "preinfusion_delta_c": at(temperatures, preinfusion_end) - at(temperatures, preinfusion),
+            "preinfusion_end_c": at(temperatures, preinfusion_end),
+            "ramp_delta_c": at(temperatures, first) - at(temperatures, preinfusion_end),
             "infusion_start_c": at(temperatures, first), "stop_c": at(temperatures, stop),
             "pump_drop_c": max(0.0, shot["start_temperature_c"] - shot["min_temperature_c"])
             if math.isfinite(shot["start_temperature_c"] - shot["min_temperature_c"]) else nan,
@@ -1573,7 +1600,7 @@ def journal_measures(capture: dict[str, Any], target_pressure_bar: float | None 
         "regulation": regulation_measures(samples, first, stop),
         "profile_name": str(profile.get("name", "")) if is_v4(capture) else None,
         "profile_phases": profile_phase_rows(capture) if is_v4(capture) else [],
-        "phased": is_phased(samples),
+        "phased": phased,
     }
 
 
@@ -1590,15 +1617,32 @@ def journal_rows(measures: dict[str, Any]) -> list[tuple[str, str, str]]:
 
     drop, reached, peak, span = m["drop"], m["reached"], m["peak"], m["from_threshold"]
     thermal, plateau = m["thermal"], m["plateau"]
-    rows = [
-        ("Repères", "début de l'infusion", sec(m["infusion_start_s"])),
-        ("Repères", "arrêt de la pompe", sec(m["stop_s"])),
+    # En v4, la montée sort de l'infusion : les temps comptés depuis la fin de
+    # la pré-infusion se comparent aux temps « depuis le début de
+    # l'infusion » des captures antérieures.
+    phased = bool(m.get("phased"))
+    after_preinfusion = "depuis la fin de la pré-infusion"
+    rows = [("Repères", "début de l'infusion", sec(m["infusion_start_s"]))]
+    if phased:
+        rows += [("Repères", "fin de la pré-infusion (début de la montée)", sec(m["preinfusion_end_s"]))]
+    rows += [("Repères", "arrêt de la pompe", sec(m["stop_s"]))]
+    if phased:
+        rows += [("Repères", "de la fin de la pré-infusion à l'arrêt", sec(m["preinfusion_end_to_stop_s"]))]
+    rows += [
         ("Première goutte", "instant (poids ≥ 0,3 g)", sec(drop["t_s"])),
         ("Première goutte", "depuis le début de l'infusion", sec(drop["since_s"])),
+    ]
+    if phased:
+        rows += [("Première goutte", after_preinfusion, sec(drop["since_preinfusion_end_s"]))]
+    rows += [
         ("Première goutte", "pression", fmt(drop["pressure_bar"], 2, " bar")),
         ("Première goutte", "volume amont", fmt(drop["volume_ml"], 1, " ml")),
         (f"Seuil {m['threshold_bar']:g} bar", "instant", sec(reached["t_s"])),
         (f"Seuil {m['threshold_bar']:g} bar", "depuis le début de l'infusion", sec(reached["since_s"])),
+    ]
+    if phased:
+        rows += [(f"Seuil {m['threshold_bar']:g} bar", after_preinfusion, sec(reached["since_preinfusion_end_s"]))]
+    rows += [
         (f"Seuil {m['threshold_bar']:g} bar", "poids en tasse", fmt(reached["weight_g"], 1, " g")),
         (f"Seuil {m['threshold_bar']:g} bar", "pression maximale en infusion", fmt(peak["pressure_bar"], 2, " bar")),
         (f"Seuil {m['threshold_bar']:g} bar", "instant de la pression maximale", sec(peak["t_s"])),
@@ -1630,10 +1674,18 @@ def journal_rows(measures: dict[str, Any]) -> list[tuple[str, str, str]]:
                  ("Plateau", "perte du maximum à la fin", fmt(course["loss_pct"], 0, " %"))]
     rows += [("Arrivée en tasse", f"{grams} g, depuis le début de l'infusion", sec(value))
              for grams, value in m["arrivals_s"].items()]
+    if phased:
+        rows += [("Arrivée en tasse", f"{grams} g, {after_preinfusion}", sec(value))
+                 for grams, value in m["arrivals_since_preinfusion_end_s"].items()]
     rows += [
         ("Thermique", "NTC au début de la capture", fmt(thermal["start_c"], 2, " °C")),
         ("Thermique", "Δ NTC pendant le remplissage", sign(thermal["filling_delta_c"])),
         ("Thermique", "Δ NTC pendant la préinfusion", sign(thermal["preinfusion_delta_c"])),
+    ]
+    if phased:
+        rows += [("Thermique", "NTC à la fin de la pré-infusion", fmt(thermal["preinfusion_end_c"], 2, " °C")),
+                 ("Thermique", "Δ NTC pendant la montée", sign(thermal["ramp_delta_c"]))]
+    rows += [
         ("Thermique", "NTC au début de l'infusion", fmt(thermal["infusion_start_c"], 2, " °C")),
         ("Thermique", "NTC à l'arrêt de la pompe", fmt(thermal["stop_c"], 2, " °C")),
         ("Thermique", "baisse pompe en marche", fmt(thermal["pump_drop_c"], 2, " °C")),
@@ -1654,7 +1706,9 @@ def journal_rows(measures: dict[str, Any]) -> list[tuple[str, str, str]]:
                      f"pression de fin {fmt(row['pressure_end_bar'], 2, ' bar')}, fin : {row['reason']}"))
     regulation = m.get("regulation")
     if regulation is not None:
-        labels = {"ramp": "rampe", "pressure": "pression", "flow": "débit", "flow_floor": "débit au plancher"}
+        labels = {"ramp": "rampe", "pressure": "pression", "flow": "débit", "flow_floor": "débit au plancher",
+                  "pressure_limit": "limite de pression", "pump_flow": "débit Digmesa",
+                  "pump_flow_limit": "limite de débit Digmesa", "cup_flow": "débit en tasse"}
         durations = regulation["durations_s"]
         rows.append(("Régulation", "durées en infusion",
                      ", ".join(f"{labels.get(name, name)} {fmt(durations[name], 1)} s"

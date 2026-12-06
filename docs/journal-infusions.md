@@ -29,7 +29,7 @@ L'historique des réglages avant le 4 novembre est dans
 
 | Réglage | Valeur | Depuis |
 | --- | --- | --- |
-| Firmware | **écran et sensors 1.0.0** le 2/12 après 14 h 00 (machine terminée ; l'écran accepte une majeure 1) ; écran et sensors 0.5.21 le 2/12 (consigne de la MPB015) ; écran et sensors 0.5.20 le 30/11 à 7 h 58 (poids de la cellule moyenné sur ses quatre dernières conversions) ; écran et sensors 0.5.19 le 28/11 à 8 h 02 (pile de l'écran, `DESK_WITHOUT_SENSORS`) ; écran 0.5.18 et sensors 0.5.17 depuis le 27/11 à 10 h 22, sensors laissé en 0.5.17 (0.5.18 corrige surtout la pile de l'écran) (départ du guide sur une balance stable à zéro, goutte de pré-infusion comptée depuis la pré-infusion) ; à 15 h 01 le 26/11, écran 0.5.16 et sensors 0.5.17, l'écran 0.5.17 flashé étant revenu à 0.5.16 | 26 novembre, 14 h 03 pour 0.5.16 (écran 0.5.15 et sensors 0.5.14 le 25 novembre à 14 h 12, écran 0.5.14 le 25 novembre à 9 h 07, 0.5.8 le 17 novembre à 14 h 30 ; écran 0.5.4 et sensors 0.5.3 le 14 novembre, écran 0.4.28 au 11 novembre) |
+| Firmware | **écran et sensors 1.1.1** (boucle de débit du Digmesa) à partir de l'infusion qui suit le 6/12 à 13 h 16 ; écran et sensors 1.1.0 (moteur de phases, profil `profiles/single-espresso.json`) le 6/12 à 13 h 16 ; écran et sensors 1.0.0 le 2/12 après 14 h 00 (machine terminée ; l'écran accepte une majeure 1) ; écran et sensors 0.5.21 le 2/12 (consigne de la MPB015) ; écran et sensors 0.5.20 le 30/11 à 7 h 58 (poids de la cellule moyenné sur ses quatre dernières conversions) ; écran et sensors 0.5.19 le 28/11 à 8 h 02 (pile de l'écran, `DESK_WITHOUT_SENSORS`) ; écran 0.5.18 et sensors 0.5.17 depuis le 27/11 à 10 h 22, sensors laissé en 0.5.17 (0.5.18 corrige surtout la pile de l'écran) (départ du guide sur une balance stable à zéro, goutte de pré-infusion comptée depuis la pré-infusion) ; à 15 h 01 le 26/11, écran 0.5.16 et sensors 0.5.17, l'écran 0.5.17 flashé étant revenu à 0.5.16 | 26 novembre, 14 h 03 pour 0.5.16 (écran 0.5.15 et sensors 0.5.14 le 25 novembre à 14 h 12, écran 0.5.14 le 25 novembre à 9 h 07, 0.5.8 le 17 novembre à 14 h 30 ; écran 0.5.4 et sensors 0.5.3 le 14 novembre, écran 0.4.28 au 11 novembre) |
 | Pompe | **à engrenage MPB015** (0,36 ml/tour, 100 % = 2 500 tr/min), fuite interne ≈ 5,5 ml/s à 9 bar, plateau de 9 bar vers 46 à 47 % pour ≈ 1,5 ml/s ; aspiration plafonnée vers 7,4 ml/s, d'où 50 % au plus à basse pression. MPB003 du 14/11 au 1/12 (fuite ≈ 3,2 ml/s à 9 bar, plateau vers 66 à 71 %). Digmesa à 2 490 imp/L. Voir [pompe-engrenage.md](pompe-engrenage.md) | 2 décembre (MPB003 depuis le 14 novembre, vibratoire OLAB avant) |
 | Balance | **cellule du bac** (NAU7802, 1 kg), voir [tray-with-scale.md](tray-with-scale.md) ; Acaia Lunar avant | 26 novembre, 14 h 03 |
 | Dose | **7,5 g**, pesée à chaque infusion | 30 octobre ; pesée depuis le 2 novembre |
@@ -38,11 +38,11 @@ L'historique des réglages avant le 4 novembre est dans
 | Sonde de pression | XDB401 lu sur J10 de la carte sensors avec la calibration de A2, loi de chauffe inchangée | 23 octobre (A2 de l'écran depuis le 7 octobre) |
 | Précharge | 8 s à 90 % | 4 octobre |
 | Consigne | **90 °C** à partir de l'infusion qui suit le 30/11 à 14 h 04 | 30 novembre (92 °C du 17 novembre ; 90 °C du 29 octobre ; 91 °C du 24 octobre ; 92 °C du 13 octobre ; 90 °C avant) |
-| Remplissage | pompe à **40 %** (MPB015), fin à 0,8 bar (10 s au plus) | 2 décembre (100 % avec la MPB003 depuis le 16 novembre, 15 h 02 (70 % du 24 octobre ; 75 % avant) |
-| Pré-infusion | pompe à **25 %** (MPB015, 50 % avec la MPB003 jusqu'au 1/12), **6 s**, fin au temps, sans fin sur le poids | 6 s à partir de l'infusion qui suit le 4/12 à 14 h 15 (désactivée, mode « aucun », à 14 h 15 ; 8 s du 3/12 à 13 h 38 au 4/12 à 9 h 43 ; 6 s depuis l'infusion qui suit le 29/11 à 13 h 19 ; fin à 4 s ou au premier poids en tasse depuis le 5 octobre, 7 h 59) |
-| Infusion | pompe jusqu'à **60 %** (MPB015, 100 % avec la MPB003 jusqu'au 1/12), cible 9 bar, arrêt à **20 g** ou 27 s, pompe arrêtée **0,5 g** avant la cible à partir de l'infusion qui suit le 29/11 à 13 h 19 (1,0 g depuis le 4 novembre après 9 h 44, 1,5 g du 31 octobre) ; **sans cible débit** à partir de l'infusion qui suit le 01/12 à 9 h 38 (1,30 g/s depuis l'infusion qui suit le 27/11 à 14 h 41 ; aucune du 24/11 à 14 h 18 au 27/11 à 14 h 41) | cible depuis le 1er novembre, 13 h 31 |
+| Remplissage | **profil : 4,5 ml/s au Digmesa**, fin à 0,8 bar (10 s au plus) à partir du 6/12 à 13 h 16 ; avant, pompe à 40 % (MPB015), fin à 0,8 bar (10 s au plus) | 2 décembre (100 % avec la MPB003 depuis le 16 novembre, 15 h 02 (70 % du 24 octobre ; 75 % avant) |
+| Pré-infusion | **profil : 2,8 ml/s limités à 2,75 bar, 6 s**, puis montée de 2,8 à 9 ml/s en 2,5 s limitée à 9 bar, finie à 8 bar, à partir du 6/12 à 13 h 16 ; avant, pompe à 25 % (MPB015, 50 % avec la MPB003 jusqu'au 1/12), **6 s**, fin au temps, sans fin sur le poids | 6 s à partir de l'infusion qui suit le 4/12 à 14 h 15 (désactivée, mode « aucun », à 14 h 15 ; 8 s du 3/12 à 13 h 38 au 4/12 à 9 h 43 ; 6 s depuis l'infusion qui suit le 29/11 à 13 h 19 ; fin à 4 s ou au premier poids en tasse depuis le 5 octobre, 7 h 59) |
+| Infusion | **profil : 9 bar limités à 9 ml/s, arrêt à 20 g** (60 s au plus), anticipation 0,5 g, plafond de pompe global 60 %, à partir du 6/12 à 13 h 16 ; avant, pompe jusqu'à 60 % (MPB015, 100 % avec la MPB003 jusqu'au 1/12), cible 9 bar, arrêt à **20 g** ou 27 s, pompe arrêtée **0,5 g** avant la cible à partir de l'infusion qui suit le 29/11 à 13 h 19 (1,0 g depuis le 4 novembre après 9 h 44, 1,5 g du 31 octobre) ; **sans cible débit** à partir de l'infusion qui suit le 01/12 à 9 h 38 (1,30 g/s depuis l'infusion qui suit le 27/11 à 14 h 41 ; aucune du 24/11 à 14 h 18 au 27/11 à 14 h 41) | cible depuis le 1er novembre, 13 h 31 |
 | Purge | pompe à **50 %** (MPB015), 10 s au plus (lu dans `configs/261202-104419.json`) | 2 décembre (100 % avec la MPB003) ; 15 s depuis la configuration du 25/11 ; 100 % et 30 s dans celle du 20/11 ; 80 % et 10 s au plus du 24 octobre, 10 h 22 |
-| Puck screen | **58 mm** posé sur la galette, **trous espacés face à la douche, mesh face au café** depuis le 5/12 à 10 h 24 (l'inverse le 4/12 à 14 h 15) | 4 décembre, 14 h 15 |
+| Puck screen | **aucun** à partir du 6/12 à 13 h 16 (oublié, puis laissé de côté) ; avant, **58 mm** posé sur la galette, **trous espacés face à la douche, mesh face au café** depuis le 5/12 à 10 h 24 (l'inverse le 4/12 à 14 h 15) | 4 décembre, 14 h 15 |
 | Machine | fermée (panneaux posés), filtre ECM Aqua Aroma Crema dans le réservoir ; état final. Remplissage à 70 % : 2,9 à 3,3 ml/s avec la vibratoire, 3,6 ml/s avec la MPB003 | 10 octobre |
 
 Depuis l'écran 0.4.22, la capture (schéma v3) enregistre les versions du
@@ -4493,3 +4493,280 @@ La résistance du moulin revenu à sa rétention se lit au regard de 6,45 à
 | Chauffe | tasse entre +2 et +3,8 °C sur 90 °C ; NTC au début de l'infusion et énergie de la pré-infusion notées |
 | Mesures | TDS et extraction si possible |
 | Tasse | au regard d'aujourd'hui (north star) et du 5/12 (très content) |
+
+### 6 décembre, 13 h 16 — `261206-131824`
+
+**Contexte.** Première infusion avec le **moteur de phases** : écran et
+sensors **1.1.0**, profil `profiles/single-espresso.json` @ `d44c9c7`. Le
+profil de l'en-tête de la capture est identique au fichier. `profile diff`
+n'a pas pu être lancé à l'analyse (machine injoignable). Profil :
+remplissage à 4,5 ml/s fini à 0,8 bar (10 s au plus) ; pré-infusion de 6 s
+à 2,8 ml/s limitée à 2,75 bar ; montée en débit de 2,8 à 9 ml/s en 2,5 s,
+limitée à 9 bar, finie à 8 bar ; infusion à 9 bar limitée à 9 ml/s jusqu'à
+20 g ; 90 °C, anticipation de 0,5 g ; précharge de 8 s. MPB015, ViCafé,
+Philos 27, **7,5 g de mouture**, **sans puck screen** (oublié, signalé par
+David après coup ; posé du 4/12 à 14 h 15 au 6/12 à 9 h 28). Deuxième
+café après le nettoyage du moulin du 6/12. **TDS 7,54 %** (indice 1,34640,
+prisme 23,7 °C, échantillon 25,1 °C), **extraction 20,9 %** (7,54 % ×
+20,8 g / 7,5 g).
+
+**Observé par David.** **Très bonne infusion au goût, très satisfait.**
+« Il semble que le profil ait fonctionné. » Rien d'autre de signalé.
+
+**Définitions avec la capture v4.** Pour les captures v4, « début de
+l'infusion » est le début de la phase `brew` (24,06 s), et non plus la fin
+de la pré-infusion comme dans les entrées précédentes : la montée (phase
+`ramp`, 3,24 s) est maintenant une phase à part. Le script donne aussi les
+temps **depuis la fin de la pré-infusion** (20,82 s), comparables aux
+entrées précédentes. Il cherche le seuil de 8 bar, la pression maximale et
+le temps à ≥ 8 bar dès la montée, et borne le Δ NTC de la pré-infusion à sa
+fin. C'est ce qui est repris ici.
+
+**Hydraulique.**
+
+| Phase | Début | Durée | Volume | Pression |
+| --- | ---: | ---: | ---: | --- |
+| Précharge | 0,00 s | 8,09 s | — | 0,44 → 0,49 bar |
+| Remplissage | 8,09 s | 6,71 s | 29,7 ml (4,43 ml/s) | 0,49 → 0,85 bar |
+| Pré-infusion | 14,80 s | 6,02 s, à l'échéance | **13,3 ml (2,20 ml/s)** | 0,85 → **2,28 bar** |
+| Montée | 20,82 s | 3,24 s, à 8 bar | 10,0 ml (3,10 ml/s) | 2,28 → 8,37 bar |
+| Infusion | 24,06 s | 11,87 s, au poids (anticipation) | 17,3 ml (1,45 ml/s) | 8,37 → 9,00 bar (9,04 max) |
+
+- **Départ** : 0,0 g au début de la capture, −0,1 g sur la précharge, 0,0 g
+  à la fin du remplissage.
+- **Remplissage** : commande à **40 % dès le départ**, 39 à 40 % ensuite.
+  Débit Digmesa entre 4,4 et 4,8 ml/s (4,79 ml/s au plus, à 9,49 s). Fin
+  sur `pressure >= 0.8` : 0,81 puis 0,82 bar, passage à 0,85 bar. Phase de
+  6,71 s, 29,7 ml (31,7 ml à 9 h 28).
+- **Pré-infusion** : commande à **19 %** au premier échantillon (au lieu
+  de ≈ 25 %), parce que le Digmesa lit encore 4,37 ml/s, le débit du
+  remplissage. Elle remonte à 26 % en 1,3 s, puis à **29 %** en fin de
+  phase. **Le débit ne rejoint pas la consigne** : 2,1 à 2,25 ml/s à partir
+  de 16,8 s pour 2,8 ml/s demandés, 2,20 ml/s en moyenne (1,76 ml/s à 25 %
+  fixes à 9 h 28). `pressure_limit` prend la main **à 2,00 bar** (20,06 s,
+  +5,26 s dans la phase ; un seul échantillon avant, à 1,74 bar, à
+  19,36 s). La commande reste alors à 29 %. Fin à l'échéance à **2,28 bar**
+  (2,94 bar à 9 h 28), **sans dépasser la limite**. Volume de **13,3 ml**
+  (10,8 ml à 9 h 28), 0,0 g en tasse à la fin (0,9 g à 9 h 28). Volume
+  d'amont à la fin de la pré-infusion : 43,0 ml (42,5 ml à 9 h 28).
+- **Première goutte (0,3 g) à 21,55 s**, **+0,74 s dans la montée**
+  (−2,50 s avant la phase infusion), **à 2,85 bar**, **45,0 ml** d'amont
+  (41,8 ml à 9 h 28, 41,0 ml le 5/12). Marge de remplissage de **15,3 ml**
+  (45,0 − 29,7). La table des repères donne 21,27 s et 43,8 ml : elle ne lit
+  pas le poids de la même façon. Le journal suit le bloc « mesures du
+  journal ».
+- **Montée** : la consigne de débit part de 2,8 ml/s. La commande monte
+  de 30 % à **52 % au plus**, sans jamais atteindre le plafond de 60 %. Dès
+  0,3 g en tasse (21,27 s), la mesure de débit passe à la tasse
+  (`cup_flow`, 1,61 s au total). `pressure_limit` prend la main à
+  **5,47 bar** (22,69 s), et la commande redescend de 52 à 46–47 %.
+  **8 bar à 23,94 s, +3,12 s** après la fin de la pré-infusion (+3,01 s à
+  9 h 28, +3,02 s le 5/12), **2,9 g en tasse**. Phase finie à 8,37 bar
+  (+3,24 s), sur deux mesures au-dessus de 8 bar.
+- **Infusion** : **8,98 ± 0,03 bar**, pompe à **44 à 46 %**, pic de
+  **9,04 bar à 28,16 s**. Régulation au script : pression 9,4 s, débit en
+  tasse 1,2 s. Ces 11 échantillons `cup_flow` ont un débit en tasse de 1,1
+  à 1,75 g/s et la même commande que leurs voisins : la limite de 9 ml/s
+  n'agit pas.
+- **Résistance de 6,33 bar·s/g** (même valeur ramenée à 7,5 g), de 26,07 à
+  35,74 s, à 8,98 ± 0,03 bar : 1,42 g/s, 1,45 ml/s au Digmesa, 1 145 tr/min,
+  6,83 ml/s refoulés, glissement de 5,38 ml/s.
+- **Tenue de la galette** : **6,67 bar·s/g** en première fenêtre, maximum
+  de **6,81 à 27,95 s**, **6,08** en dernière fenêtre ; **perte de 11 %**.
+  À 8,98 bar, le débit passe de ≈ 1,35 à ≈ 1,48 g/s, **+10 %**.
+- **Depuis 8 bar** : **11,99 s, 1,40 g/s** en tasse, 1,47 ml/s en amont ;
+  11,99 s à ≥ 8 bar. De la fin de la pré-infusion à l'arrêt, ancienne durée
+  de la phase « infusion » : **15,11 s** (12,13 s à 9 h 28, 18,30 s le
+  5/12).
+- **19,6 g à l'arrêt de la pompe** (35,93 s, `weight >= 20 (anticipation)`).
+  **20,8 g en poids final**, **1,1 g de gouttes**. **Ratio 2,77.**
+- Arrivée en tasse, depuis la fin de la pré-infusion (depuis la phase
+  infusion : −1,62, 1,64, 5,32 et 10,87 s) :
+
+  | Infusion | 1 g | 5 g | 10 g | 18 g |
+  | --- | ---: | ---: | ---: | ---: |
+  | **06/12 13 h 16, moteur de phases 1.1.0** | 1,6 s | 4,9 s | 8,6 s | **14,1 s** |
+  | 06/12 9 h 28, moulin nettoyé, 7,4 g | 0,0 s | 3,4 s | 6,5 s | 11,3 s |
+  | 05/12 10 h 24, puck screen retourné | 1,6 s | 5,8 s | 10,3 s | 17,1 s |
+  | 03/12 13 h 38, 6 s | 2,8 s | 7,2 s | 11,7 s | 18,2 s |
+  | 20/11 7 h 47, Philos 32 (north star) | 3,7 s | 7,0 s | 10,8 s | 16,2 s |
+
+**Thermique.** NTC à 90,06 °C au départ, +1,94 °C pendant le remplissage,
+−0,26 °C pendant la pré-infusion, **91,76 °C à la fin de la pré-infusion**
+(90,72 °C à 9 h 28, 91,86 °C le 5/12), +0,73 °C pendant la montée,
+92,48 °C au début de la phase infusion. Pompe en marche,
+90,07 à **92,85 °C** (93,80 et 94,63 °C aux deux précédentes) ; 91,27 °C à
+l'arrêt (92,86 et 92,79 °C). **Tasse : 92,21 °C, +2,21 °C sur la consigne de
+90 °C** (+2,93 et +3,78 °C). Énergie, commande / SSR : précharge 8,41 /
+8,20 kJ, remplissage 7,25 / 7,21 kJ, **pré-infusion 4,70 / 4,33 kJ**,
+montée 0,07 / 0,06 kJ, infusion 0 / 0 kJ.
+
+**Routine** : guide ouvert à 87,56 °C ; rinçage de 5,0 s, 30,1 ml,
+34,5 g, pression maximale 0,38 bar. **Retour à la consigne en 129,3 s**
+(51,7 s à 9 h 28), minimum de 82,2 °C. Porte-filtre en place
+**1 123,4 s** après la consigne ; préparation de 115,6 s. Tasse de
+117,7 g. Pas de perte de balance.
+
+**Points de la première infusion en 1.1.0** (liste de
+[profils.md](profils.md#points-à-vérifier-lors-de-la-première-infusion),
+lus dans la capture ; ce que David n'a pas signalé à l'écran s'est passé
+comme prévu) :
+
+| Point | Attendu | Mesuré |
+| --- | --- | --- |
+| Version | 1.1.0 écran et capteurs | 1.1.0 / 1.1.0 |
+| Profil | la machine porte le fichier | profil de la capture = fichier @ `d44c9c7` ; `diff` non lancé |
+| Remplissage | ≈ 40 % d'emblée, 4,3 à 4,6 ml/s, fin à ≥ 0,8 bar tenu, jamais la première seconde | 40 % ; 4,43 ml/s ; fin à 6,71 s sur 0,81 et 0,82 bar : atteint |
+| Pré-infusion | ≈ 25 % au départ ; prise de main de la limite et pic ≤ 3,05 bar ; 9 à 13 ml | **19 %** au départ ; limite à **2,00 bar** ; pic 2,28 bar ; **13,3 ml** : volume juste au-dessus ; **débit tenu à 2,1–2,25 ml/s, pas 2,8** |
+| Montée | commande au plafond de 60 % jusque vers 7 bar ; 8 bar entre +2,5 et +4 s ; pic sous 9,5 bar | **52 % au plus**, `cup_flow` dès 0,3 g, limite dès 5,47 bar ; +3,12 s ; 9,04 bar : délai et pic atteints, plafond jamais atteint |
+| Infusion | 9,0 ± 0,1 bar, 41 à 48 %, limite de 9 ml/s jamais en main | 8,98 ± 0,03 bar, 44 à 46 % ; **1,2 s marquée `cup_flow`** à commande égale |
+| Arrêt | au poids cible − anticipation (19,5 g) ; final 20,4 à 21,4 g | 19,6 g, `weight >= 20 (anticipation)` ; 20,8 g : atteint |
+| Capture | v4, profil dans l'en-tête, `phase_index` 0 à 3, null en précharge et en gouttes | atteint |
+| Rapport | fins `pressure >= 0.8`, `durée 6.0 s`, `pressure >= 8`, `weight >= 20 (anticipation)` | atteint |
+| Chauffe | pas plus d'écart qu'au 4 au 6/12 | +2,21 °C, le plus faible depuis le 2/12 : atteint |
+| Outils | `coffeetool tds` lit la capture v4 | atteint (TDS ci-dessus) |
+
+**Lecture.**
+
+- *Le moteur tient les points de la machine, mesuré.* Remplissage, montée,
+  régulation et arrêt sont dans les plages du niveau 1. La pré-infusion
+  dépasse de 0,3 ml la plage de 9 à 13 ml, ce que
+  [profils.md](profils.md#nos-deux-profils-convertis) prévoyait à 2,8 ml/s.
+  La montée prend le même temps qu'en réglages plats (+3,12 s contre
+  +3,01 s).
+- *La boucle de débit Digmesa ne rejoint pas 2,8 ml/s sous pression,
+  mesuré ; cause estimée.* Pendant 4 s, l'écart vaut −0,6 ml/s. La pression
+  monte de 1 à 2,3 bar et la pompe perd de la vitesse. L'intégrale de 2 s
+  ne fait monter la commande que d'environ 0,8 %/s (26 → 29 % en 3,5 s).
+  L'anticipation a été calée sous 1 bar (0,112 ml/s par %). Le départ à
+  19 % vient du Digmesa, qui lit encore le débit du remplissage : la garde
+  d'une seconde ne vaut qu'au démarrage depuis l'arrêt. La pré-infusion
+  livrée est donc à mi-chemin entre l'ancienne (1,76 ml/s) et le profil
+  (2,8 ml/s).
+- *Point ouvert de l'intégrale de la limite, mesuré.* Aucun des deux
+  critères de [profils.md](profils.md#pendant-linfusion) n'est rempli.
+  Pas de dépassement en pré-infusion (2,28 bar pour une limite de
+  2,75 bar), et les 8 bar arrivent avant +4 s. Le plafond de 60 % n'a jamais
+  été atteint en montée : le passage au débit en tasse à 0,3 g, puis la
+  limite à 5,47 bar, ont tenu la commande à 52 % au plus. La bande prévue
+  ((52 − 15) / 6 ≈ 6,2 bar sous les 9 bar) le permet. En pré-infusion, la
+  limite prend la main 0,75 bar sous sa valeur et fige la commande à 29 %,
+  alors que le débit est encore sous la consigne. C'est la bande qui
+  retient la pompe, sans effet mesurable sur la montée.
+- *Marque `cup_flow` en infusion, estimé.* Avec 1,1 à 1,75 g/s pour une
+  limite de 9 ml/s et une commande égale aux échantillons voisins, il
+  s'agit sans doute d'une égalité dans le choix du minimum : l'intégrale de
+  la limite suit la commande appliquée, et la régulation affichée bascule.
+  Cela n'agit pas sur la pompe, mais fausse la durée de « régulation en
+  pression » du rapport (9,4 s).
+- *Mouillage plus tardif, mesuré ; cause probable l'absence du puck
+  screen, estimée.* Volume d'amont à la fin de la pré-infusion presque égal
+  à celui de 9 h 28 (43,0 contre 42,5 ml), mais avec une pression plus basse
+  (2,28 contre 2,94 bar) et une goutte à 45,0 ml au lieu de 41,8 ml. Le
+  débit de pré-infusion était plus haut, mais le volume total est le même :
+  le débit n'explique pas l'écart. Sans puck screen, l'espace libre
+  au-dessus de la galette est plus grand. Les infusions sans disque du 2 et
+  du 3/12 gouttaient à 43,4 à 46,2 ml et finissaient la pré-infusion vers
+  1,8 à 2,1 bar ; avec le disque, 41,0 et 41,8 ml pour 2,74 et 2,94 bar.
+  L'infusion du jour retombe dans la plage sans disque, ce qui va avec
+  l'estimation du 5/12 : le disque occupe une partie de l'espace libre.
+- *Deux changements à la fois.* Firmware et profil d'un côté, puck screen
+  absent de l'autre. Le mouillage (goutte en volume, pression de fin de
+  pré-infusion) suit le disque ; la commande, la régulation et les débits
+  tenus suivent le moteur. La résistance et la perte ne se séparent pas :
+  rien ne dit si l'une ou l'autre tient au disque, au profil ou au moulin.
+- *Résistance revenue vers la série, mesuré.* 6,33 bar·s/g, entre le
+  premier café après le nettoyage (5,38) et la série du 2 au 5/12 (6,45 à
+  7,81). Cela va avec un moulin qui reprend sa rétention, mais un seul point
+  ne l'établit pas, et le profil a aussi changé.
+- *Pistes de David, mesuré.* Ajout au tableau du 6/12 à 9 h 28 :
+
+  | Infusion | Pré-infusion | Goutte | 1 g en tasse | Résistance | Perte | Goût |
+  | --- | --- | ---: | ---: | ---: | ---: | --- |
+  | **06/12 13 h 16** | profil, 6 s à 2,8 ml/s (2,20 tenus), sans puck screen | **+0,74 s** | 1,62 s | 6,33 | **11 %** | **très bonne, très satisfait** |
+
+  *Perte* : les cinq infusions à 14 % ou moins sont maintenant quatre
+  bonnes tasses sur cinq (exception : le 4/12 à 9 h 43), et les trois à
+  20 % ou plus sont moins bonnes. *Mouillage* : la goutte tombe juste après
+  la fin de la pré-infusion, comme le 5/12 (+0,56 s), avec une perte faible.
+  Le lien « goutte avant ou juste après la montée → perte faible » tient
+  sur quatre infusions sur quatre ; il n'est pas établi. *Puck screen* :
+  deuxième perte faible sans disque (9 % le 4/12 à 9 h 43, 11 % ici) ; le
+  disque n'est pas nécessaire à une perte faible.
+- *Extraction, mesuré.* 20,9 %, en bas de la plage du Philos (20,9 à
+  22,4 %, du 19 au 24/11), près de la north star du 20/11 (21,1 %). C'est le
+  premier TDS depuis le passage à la MPB015.
+- *Chauffe, mesuré ; cause probable estimée.* +2,21 °C, la tasse la moins
+  chaude depuis le 2/12. NTC à la fin de la pré-infusion comparable au 5/12
+  (91,76 contre 91,86 °C), mais maximum pompe en marche plus bas (92,85
+  contre 94,63 °C) pour une infusion plus courte de 3 s (15,11 contre
+  18,30 s). Plus d'énergie en pré-infusion (4,33 kJ au SSR, 3,87 à 4,44 kJ
+  aux deux précédentes), pour 2,5 ml de plus pompés.
+
+Bilan de cette infusion par rapport à l'attendu du 06/12 à 9 h 28 :
+
+| Point | Attendu | Mesuré |
+| --- | --- | --- |
+| Profil | fichier et commit notés ; `profile diff` sans écart ; version de l'écran notée | `profiles/single-espresso.json` @ `d44c9c7`, identique dans la capture ; **`diff` non lancé** (machine injoignable) ; 1.1.0 |
+| Moulin | chiffre 27 ; 7,5 g ; grains et poids sortis notés si donnés | 27 ; 7,5 g ; grains non donnés |
+| Préparation | WDT et puck screen comme le 5/12 | **puck screen oublié** |
+| Dose | 7,5 g ; ratio | 7,5 g ; ratio 2,77 |
+| Routine | NTC à l'ouverture, retour à la consigne, durée sur le groupe | 87,56 °C ; 129,3 s ; 1 123,4 s, préparation 115,6 s |
+| Départ | ±0,3 g | −0,1 à 0,0 g : atteint |
+| Remplissage | fin entre 0,8 et 0,95 bar, 4,3 à 4,6 ml/s, 25 à 35 ml | 0,82 / 0,85 bar, 4,43 ml/s, 29,7 ml : atteint |
+| Pré-infusion | 6 s à l'échéance, 9 à 13 ml, fin entre 2 et 2,8 bar ; prise de main de la limite notée | 6,02 s ; **13,3 ml** ; 2,28 bar ; limite à 20,06 s, 2,00 bar : volume juste au-dessus |
+| Mouillage | goutte pendant la pré-infusion ; poids en tasse au début de l'infusion | **+0,74 s dans la montée**, 45,0 ml : **non atteint** ; 0,0 g à la fin de la pré-infusion, 3,0 g au début de la phase infusion |
+| Montée | 8 bar entre +2,5 et +4 s ; pic sous 9,5 bar | +3,12 s ; 9,04 bar : atteint |
+| Régulation | 9,0 ± 0,1 bar, pompe entre 41 et 48 % | 8,98 ± 0,03 bar ; 44 à 46 % : atteint |
+| Résistance | au regard de 6,45 à 7,81 et de 5,38 | 6,33 bar·s/g, entre les deux |
+| Tenue | perte au regard de 8 à 14 % et 20 à 26 % | **11 %**, avec les bonnes tasses |
+| Arrêt | 19,5 à 19,8 g ; 20,4 à 21,4 g ; gouttes de 0,9 à 1,6 g | 19,6 g ; 20,8 g ; 1,1 g : atteint |
+| Arrivée | 18 g entre 15 et 19 s après le début de l'infusion | **14,11 s** depuis la fin de la pré-infusion (10,87 s depuis la phase infusion) : un peu tôt |
+| Chauffe | tasse entre +2 et +3,8 °C ; NTC au début de l'infusion, énergie de la pré-infusion | +2,21 °C : atteint ; 91,76 °C à la fin de la pré-infusion ; 4,70 / 4,33 kJ |
+| Mesures | TDS et extraction | **7,54 %, 20,9 %** |
+| Tasse | au regard de la north star et du 5/12 | **très bonne, très satisfait** |
+
+**Décision** (David). **Firmware 1.1.1**, le reste inchangé : profil
+`profiles/single-espresso.json` @ `d44c9c7` (vérifié par `profile diff`
+après le flash), MPB015, ViCafé, Philos 27, 7,5 g, **sans puck screen**
+(comme à cette infusion), TDS après l'infusion. 1.1.1 change la boucle de
+débit du Digmesa : anticipation corrigée de la fuite de la pompe (0,4 ml/s
+par bar), intégrale de 1 s, mesure ignorée la première seconde de chaque
+phase ; et l'égalité des deux boucles laisse la main à la consigne
+([profils.md](profils.md#régulation)).
+
+*Attendus estimés.* Un seul changement face à cette infusion, le firmware :
+la galette et la préparation sont les mêmes. À l'entrée en pré-infusion, la
+commande part vers 28 % (2,8 ml/s plus la fuite à ≈ 0,85 bar, sur
+l'intégrale du remplissage proche de 0) au lieu de 19 %. Le débit tenu se
+rapproche de 2,8 ml/s ; au simulateur, la limite de pression prend la main
+bien avant 2,75 bar dès que la pression monte, ce qui le borne : le gain se
+lit sur le débit avant cette prise de main et sur l'instant où elle arrive.
+Plus de débit en pré-infusion donne plus de volume (13,3 ml aujourd'hui,
+au-dessus de la plage de 9 à 13 ml) et une goutte plus tôt dans le temps,
+au même volume d'amont (vers 45 ml sans disque). Montée, régulation et
+arrêt ne changent pas. Plus d'échantillon `cup_flow` dans la phase
+infusion.
+
+**Prochaine infusion** : 1.1.1, même profil, sans puck screen, avec TDS.
+
+| Point | Attendu (prochaine infusion, MPB015, écran et sensors 1.1.1, `profiles/single-espresso.json` @ `d44c9c7`, sans puck screen, ViCafé, Philos 27, 7,5 g) |
+| --- | --- |
+| Profil | version 1.1.1 notée ; profil de la capture identique au fichier |
+| Moulin | chiffre 27 ; 7,5 g en panier ; grains et poids sortis notés si donnés |
+| Préparation | WDT, sans puck screen |
+| Dose | 7,5 g ; ratio = poids final / dose |
+| Routine | NTC à l'ouverture du guide, retour à la consigne et durée sur le groupe notés |
+| Départ | ±0,3 g au début de la capture et jusqu'à la fin du remplissage |
+| Remplissage | fin entre 0,8 et 0,95 bar, 4,3 à 4,6 ml/s, 25 à 35 ml |
+| Pré-infusion | commande vers 28 % au premier échantillon (19 % aujourd'hui) ; débit Digmesa à 2,8 ± 0,3 ml/s de +1,5 s jusqu'à la prise de main de la limite ; pression et instant de cette prise de main notés (2,00 bar à +5,26 s aujourd'hui) ; 6 s à l'échéance ; volume noté au regard de 9 à 13 ml (13,3 ml aujourd'hui) ; fin sous 3,05 bar |
+| Mouillage | goutte vers 43 à 47 ml d'amont ; instant depuis la fin de la pré-infusion noté (+0,74 s aujourd'hui) |
+| Montée | 8 bar entre +2,5 et +4 s après la fin de la pré-infusion ; pic sous 9,5 bar |
+| Régulation | 9,0 ± 0,1 bar, pompe entre 41 et 48 % ; **aucun échantillon `cup_flow`** en phase infusion |
+| Résistance | au regard de 6,33 aujourd'hui et de 7,42 à 7,78 (sans disque, 3/12) |
+| Tenue | perte au regard de 8 à 14 % (bonnes tasses) et 20 à 26 % (moins bonnes) ; 11 % aujourd'hui |
+| Arrêt | 19,5 à 19,8 g à l'arrêt, 20,4 à 21,4 g au final ; gouttes de 0,9 à 1,6 g |
+| Arrivée | 18 g entre 14 et 19 s depuis la fin de la pré-infusion (14,11 s aujourd'hui) |
+| Chauffe | tasse entre +2 et +3,8 °C sur 90 °C ; NTC à la fin de la pré-infusion et énergie de la pré-infusion notées |
+| Mesures | TDS et extraction |
+| Tasse | au regard d'aujourd'hui (très bonne, très satisfait) et de la north star |

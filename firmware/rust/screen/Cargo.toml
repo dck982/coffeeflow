@@ -6,6 +6,7 @@ version      = "1.0.0"
 
 [dependencies]
 screen-core = { path = "../screen-core" }
+brew = { path = "../brew" }
 bt-hci = "0.9.0"
 trouble-host = { version = "0.7.0", features = ["scan"] }
 heapless = "0.9.1"

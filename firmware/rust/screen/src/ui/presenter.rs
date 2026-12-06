@@ -3,8 +3,9 @@
 
 use super::{AppWindow, Segment, Tile};
 use alloc::{format, rc::Rc, string::String, vec::Vec};
+use brew::{Control, Exit, Kind, Level, Measure, Op, Over, Phase, Profile};
 use screen_core::{
-    config::{self, Config, PreinfusionMode, Profile},
+    config::{self, Config},
     core::{Action, ActionCommand, ActionSource, ActionStatus, Input, Reply},
     guided::{self, Hint, Screen},
     scale_cell::{CalibrationNote, ScaleSource},
@@ -50,7 +51,8 @@ pub struct Presenter {
     editor_value: String,
     editor_error: String,
     editor_fresh: bool,
-    choice: usize,
+    /// Le pavé vient de l'accueil (poids cible), pas des réglages.
+    editor_home: bool,
     menu: usize,
     confirm: bool,
     /// Fenêtre de choix entre l'infusion directe et l'infusion guidée.
@@ -94,6 +96,8 @@ fn brew_warning(s: &Snapshot, c: &Config) -> &'static str {
         } else {
             "pompe pas prête"
         }
+    } else if !s.scale_present {
+        "balance absente"
     } else if !c.heating_enabled {
         "chauffage désactivé"
     } else if !s.brew_temperature_ready {
@@ -108,6 +112,8 @@ fn refusal_text(status: ActionStatus) -> &'static str {
         ActionStatus::PumpNotReady => "pompe pas prête",
         ActionStatus::BusLost | ActionStatus::Unavailable => "module interne injoignable",
         ActionStatus::CycleActive => "un cycle est en cours",
+        ActionStatus::NoScale => "balance absente",
+        ActionStatus::InvalidValue => "valeur hors limites",
         _ => "commande refusée",
     }
 }
@@ -119,19 +125,129 @@ fn degrees(v: f32) -> String {
         number(v, 1, "")
     }
 }
-/// Ligne de recette d'un profil : « 8 g → 22 g · LM1 41 mm ». Sans dose, la
-/// dose et sa flèche se réduisent à « → 22 g » ; sans panier, le suffixe saute.
+/// Ligne de recette : « 7,5 g → 20 g · LM1 41 mm · 90 °C ». Sans dose, elle
+/// commence au poids ; sans panier, ce segment saute.
 fn recipe(p: &Profile) -> String {
-    let mut text = if p.dose_g > 0.0 {
-        format!("{} g → {} g", degrees(p.dose_g), degrees(p.target_weight_g))
-    } else {
-        format!("→ {} g", degrees(p.target_weight_g))
+    let weight = p.target_weight_g().map_or_else(|| "-".into(), degrees);
+    let mut text = match p.dose_g {
+        Some(dose) => format!("{} g → {} g", degrees(dose), weight),
+        None => format!("{weight} g"),
     };
-    if !p.basket().is_empty() {
+    if !p.basket.is_empty() {
         text.push_str(" · ");
-        text.push_str(p.basket());
+        text.push_str(&p.basket);
+    }
+    text.push_str(&format!(" · {} °C", degrees(p.temperature_c)));
+    text
+}
+/// Nombre à deux décimales au plus, sans zéro final : « 9 », « 2,8 », « 2,75 ».
+fn trimmed(v: f32) -> String {
+    let mut text = format!("{v:.2}");
+    while text.ends_with('0') {
+        text.pop();
+    }
+    if text.ends_with('.') {
+        text.pop();
+    }
+    text.replace('.', ",")
+}
+/// Pression avec une décimale au moins, deux si le pas l'exige : « 9,0 », « 2,75 ».
+fn pressure_text(v: f32) -> String {
+    let text = trimmed(v);
+    if text.contains(',') {
+        text
+    } else {
+        format!("{text},0")
+    }
+}
+fn pressure_level(level: Level) -> String {
+    match level {
+        Level::Hold => "tenue".into(),
+        Level::Value(v) => format!("{} bar", pressure_text(v)),
+    }
+}
+fn flow_level(level: Level) -> String {
+    match level {
+        Level::Hold => "tenue".into(),
+        Level::Value(v) => format!("{} ml/s", trimmed(v)),
+    }
+}
+/// Consigne d'une phase : « 9,0 bar · ≤ 9 ml/s », « 2,8 ml/s · ≤ 2,75 bar »,
+/// « pompe arrêtée », suivie de « → en 2,5 s » quand une transition la rejoint.
+fn setpoint_text(phase: &Phase) -> String {
+    let pump = &phase.pump;
+    let mut text = match pump.control {
+        Control::Off => return "pompe arrêtée".into(),
+        Control::Pressure => {
+            let mut t = pump.pressure_bar.map_or_else(String::new, pressure_level);
+            if let Some(limit) = pump.flow_ml_s {
+                t.push_str(" · ≤ ");
+                t.push_str(&flow_level(limit));
+            }
+            t
+        }
+        Control::Flow => {
+            let mut t = pump.flow_ml_s.map_or_else(String::new, flow_level);
+            if let Some(limit) = pump.pressure_bar {
+                t.push_str(" · ≤ ");
+                t.push_str(&pressure_level(limit));
+            }
+            t
+        }
+    };
+    if let Some(t) = &phase.transition {
+        let unit = match t.over {
+            Over::Time => " s",
+            Over::Weight => " g",
+            Over::Pumped => " ml",
+        };
+        if t.length > 0.0 {
+            text.push_str(&format!(" → en {}{unit}", trimmed(t.length)));
+        } else {
+            text.push_str(" → sur la phase");
+        }
     }
     text
+}
+fn exit_text(e: &Exit) -> String {
+    let op = match e.op {
+        Op::Gte => "≥",
+        Op::Lte => "≤",
+    };
+    match e.measure {
+        Measure::Weight => format!("{op} {} g", trimmed(e.value)),
+        Measure::Ratio => format!("{op} × {}", trimmed(e.value)),
+        Measure::Pressure => format!("{op} {} bar", pressure_text(e.value)),
+        Measure::Flow => format!("{op} {} ml/s", trimmed(e.value)),
+        Measure::Pumped => format!("{op} {} ml", trimmed(e.value)),
+    }
+}
+/// Conditions de fin, la durée en dernier : « ≥ 0,8 bar · 10 s ».
+fn exits_text(phase: &Phase) -> String {
+    let mut text = String::new();
+    for e in &phase.exits {
+        text.push_str(&exit_text(e));
+        text.push_str(" · ");
+    }
+    text.push_str(&format!("{} s", trimmed(phase.duration_s)));
+    text
+}
+/// Teinte de la frise (0 pré-chauffe, 5 gouttes) d'un type de phase.
+fn kind_tone(kind: Kind) -> i32 {
+    match kind {
+        Kind::Filling => 1,
+        Kind::Preinfusion => 2,
+        Kind::Ramp => 3,
+        Kind::Brew => 4,
+    }
+}
+/// Titre d'une phase du profil, ou le nom de son type si le nom manque.
+fn kind_title(state: CycleState) -> &'static str {
+    match state {
+        CycleState::Filling => "remplissage",
+        CycleState::Preinfusion => "pré-infusion",
+        _ => "infusion",
+    }
 }
 /// Texte de la consigne ; `ConnectScale` change de verbe selon que la
 /// balance est attendue pour la première fois ou qu'elle a été perdue.
@@ -139,7 +255,7 @@ fn hint_text(hint: Hint, screen: Screen, c: &Config) -> String {
     match hint {
         Hint::ConnectScale if screen == Screen::Rinse => "connectez la balance".into(),
         Hint::ConnectScale => "reconnectez la balance".into(),
-        Hint::WaitRinseTemp => format!("attendez {} °C", degrees(c.brew_temperature_c - 5.0)),
+        Hint::WaitRinseTemp => format!("attendez {} °C", degrees(c.brew_temperature_c() - 5.0)),
         Hint::PlaceCup => "installez le porte-filtre et placez une tasse pour le rinçage".into(),
         Hint::PressNextRinse => "appuyez sur suivant pour le rinçage du porte-filtre".into(),
         Hint::CupRemovedEarly => "avez-vous enlevé la tasse ? replacez-la pour continuer".into(),
@@ -155,7 +271,7 @@ fn hint_text(hint: Hint, screen: Screen, c: &Config) -> String {
 /// « → 92° ». Vide ailleurs.
 fn guided_target(v: &guided::View, c: &Config) -> String {
     if !v.purging && matches!(v.hint, Hint::WaitSetpoint | Hint::WaitBrewTemp) {
-        format!("→ {}°", degrees(c.brew_temperature_c))
+        format!("→ {}°", degrees(c.brew_temperature_c()))
     } else {
         String::new()
     }
@@ -247,116 +363,62 @@ fn memory_size(bytes: u32) -> String {
     }
 }
 
-/// Valeur de `choice` pour le choix du profil, hors des numéros de réglage.
-const CHOICE_PROFILE: usize = 200;
-
-/// Sorties de pré-infusion dans l'ordre des choix affichés. Les bits ne se
-/// suivent pas (le poids est le bit 2), d'où l'indirection.
-const PREINFUSION_CHOICES: [(&str, PreinfusionMode); 2] = [
-    ("temps", PreinfusionMode::TIME),
-    ("poids", PreinfusionMode::WEIGHT),
-];
-
-/// Critères actifs joints par « + », « aucune » si aucun.
-fn preinfusion_label(mode: PreinfusionMode) -> String {
-    let names: Vec<&str> = PREINFUSION_CHOICES
-        .iter()
-        .filter(|&&(_, m)| mode.has(m))
-        .map(|&(n, _)| n)
-        .collect();
-    if names.is_empty() {
-        "aucune".into()
-    } else {
-        names.join(" + ")
-    }
-}
-
-// L'ordre est celui des six tuiles par page, pas celui du document HTTP.
-const EDITS: [[usize; 6]; 4] = [
-    [0, 2, 10, 9, 4, 14],
-    [6, 100, 7, 8, 999, 999],
-    [1, 3, 5, 13, 999, 999],
-    [102, 103, 104, 105, 11, 12],
-];
-const NAMES: [&str; 15] = [
-    "cible temps",
-    "pompe remplissage",
-    "cible poids",
-    "pompe pré-inf.",
-    "cible pression",
-    "pompe infusion",
-    "pression remplissage",
-    "durée remplissage",
-    "échéance pré-inf.",
-    "cible chaudière",
+// Réglages modifiables au pavé : les numéros indexent `NAMES` et `UNITS`.
+const PREHEAT: usize = 0;
+const STOP_LEAD: usize = 1;
+const PUMP_MAX: usize = 2;
+const PURGE_PUMP: usize = 3;
+const PURGE_MAX: usize = 4;
+const TARGET_WEIGHT: usize = 5;
+const NAMES: [&str; 6] = [
+    "précharge chauffe",
     "anticipation d'arrêt",
+    "plafond de pompe",
     "pompe purge",
     "purge max",
-    "précharge chauffe",
-    "cible débit",
+    "poids cible",
 ];
-const UNITS: [&str; 15] = [
-    "s", "%", "g", "%", "bar", "%", "bar", "s", "s", "°C", "g", "%", "s", "s", "g/s",
+const UNITS: [&str; 6] = ["s", "g", "%", "%", "s", "g"];
+// Six tuiles par onglet : « infusion », puis « machine » (100 et plus : actions
+// de la page, 999 : case vide).
+const EDITS: [[usize; 6]; 2] = [
+    [PREHEAT, STOP_LEAD, PUMP_MAX, 999, 999, 999],
+    [102, 103, 104, 105, PURGE_PUMP, PURGE_MAX],
 ];
 fn decimal(e: usize) -> bool {
-    matches!(e, 2 | 4 | 6 | 9 | 10 | 13 | 14)
+    matches!(e, PREHEAT | STOP_LEAD | TARGET_WEIGHT)
 }
-/// Décimales affichées : deux pour le débit (pas de 0,05), une pour les
-/// autres réglages décimaux.
 fn digits(e: usize) -> usize {
-    match e {
-        14 => 2,
-        _ if decimal(e) => 1,
-        _ => 0,
-    }
+    usize::from(decimal(e))
 }
-/// Valeur d'une tuile : « aucune » pour un débit nul (pas de régulation au
-/// débit). Inter n'a pas le glyphe « ∞ ».
 fn tile_value(c: &Config, e: usize) -> String {
-    if e == 14 && c.target_flow_g_s == 0.0 {
-        return "aucune".into();
-    }
     number(value(c, e), digits(e), &format!(" {}", UNITS[e]))
 }
 fn value(c: &Config, e: usize) -> f32 {
     match e {
-        0 => c.target_time_s as f32,
-        1 => c.filling_pump_pct as f32,
-        2 => c.target_weight_g,
-        3 => c.preinfusion_pump_pct as f32,
-        4 => c.target_pressure_bar,
-        5 => c.brew_pump_pct as f32,
-        6 => c.filling_pressure_bar,
-        7 => c.filling_time_s as f32,
-        8 => c.preinfusion_time_s as f32,
-        9 => c.brew_temperature_c,
-        10 => c.stop_lead_g,
-        11 => c.purge_pump_pct as f32,
-        12 => c.purge_max_s as f32,
-        13 => c.brew_preheat_time_s,
-        14 => c.target_flow_g_s,
+        PREHEAT => c.brew_preheat_time_s,
+        STOP_LEAD => c.profile.stop_lead_g,
+        PUMP_MAX => c.brew_pump_max_pct as f32,
+        PURGE_PUMP => c.purge_pump_pct as f32,
+        PURGE_MAX => c.purge_max_s as f32,
+        TARGET_WEIGHT => c.profile.target_weight_g().unwrap_or(f32::NAN),
         _ => 0.0,
     }
 }
+/// Réglages globaux : le profil (anticipation, poids cible) passe par une
+/// action du cœur, pas par la configuration.
 fn set_value(c: &mut Config, e: usize, v: f32) {
     match e {
-        0 => c.target_time_s = v as u16,
-        1 => c.filling_pump_pct = v as u8,
-        2 => c.target_weight_g = v,
-        3 => c.preinfusion_pump_pct = v as u8,
-        4 => c.target_pressure_bar = v,
-        5 => c.brew_pump_pct = v as u8,
-        6 => c.filling_pressure_bar = v,
-        7 => c.filling_time_s = v as u16,
-        8 => c.preinfusion_time_s = v as u16,
-        9 => c.brew_temperature_c = v,
-        10 => c.stop_lead_g = v,
-        11 => c.purge_pump_pct = v as u8,
-        12 => c.purge_max_s = v as u16,
-        13 => c.brew_preheat_time_s = v,
-        14 => c.target_flow_g_s = v,
+        PREHEAT => c.brew_preheat_time_s = v,
+        PUMP_MAX => c.brew_pump_max_pct = v as u8,
+        PURGE_PUMP => c.purge_pump_pct = v as u8,
+        PURGE_MAX => c.purge_max_s = v as u16,
         _ => {}
     }
+}
+/// Plus proche multiple de 0,5 g.
+fn half_gram(v: f32) -> f32 {
+    ((v * 2.0 + 0.5) as i32) as f32 / 2.0
 }
 
 // Le fuseau de la machine suit les règles CET/CEST : dernier dimanche de
@@ -470,18 +532,16 @@ impl Presenter {
                 None
             }
             5 => {
-                self.edit(if s.scale_present { 2 } else { 0 }, c);
+                self.editor_home = true;
+                self.edit(TARGET_WEIGHT, c);
                 None
             }
             6 | 7 => {
-                let mut c = c.clone();
-                let d = if id == 6 { -1.0 } else { 1.0 };
-                if s.scale_present {
-                    c.target_weight_g = (c.target_weight_g + d * 0.5).clamp(10.0, 100.0);
-                } else {
-                    c.target_time_s = (c.target_time_s as f32 + d).clamp(5.0, 60.0) as u16;
-                }
-                Some(UiRequest::Core(Input::PutConfig(c)))
+                let grams = c.profile.target_weight_g()?;
+                let d = if id == 6 { -0.5 } else { 0.5 };
+                let (min, max, _) = config::bounds::TARGET_WEIGHT_G;
+                let next = half_gram(grams + d).clamp(min, max);
+                Some(core_action(Action::SetTargetWeight(next)))
             }
             8 => {
                 self.page = 3;
@@ -493,10 +553,10 @@ impl Presenter {
                 Action::StopBrew
             })),
             10 => {
-                self.page = if self.page == 6 && self.choice == CHOICE_PROFILE {
-                    0
-                } else if matches!(self.page, 5 | 6) {
+                self.page = if self.page == 5 && !self.editor_home {
                     3
+                } else if matches!(self.page, 5 | 9) {
+                    0
                 } else if self.page == 7 {
                     4
                 } else {
@@ -507,16 +567,15 @@ impl Presenter {
             }
             11 => Some(UiRequest::Core(Input::WifiEnabled(!s.wifi_enabled))),
             12 => {
-                self.settings_page = i.min(3);
+                self.settings_page = i.min(1);
                 None
             }
             13 if i < 6 => {
                 let e = EDITS[self.settings_page][i];
                 match e {
-                    0..=14 => self.edit(e, c),
-                    100 => {
-                        self.choice = e;
-                        self.page = 6;
+                    0..=4 => {
+                        self.editor_home = false;
+                        self.edit(e, c);
                     }
                     102 => self.confirm = true,
                     104 => return Some(UiRequest::RestartLcd),
@@ -530,14 +589,18 @@ impl Presenter {
                         self.editor_value.pop();
                         self.editor_fresh = false;
                     } else if payload == "," {
-                        if decimal(e) && !self.editor_value.contains(',') {
+                        if decimal(e) {
+                            // La virgule remplace aussi la valeur initiale,
+                            // qui porte déjà la sienne : « 20,0 ».
                             if self.editor_fresh {
                                 self.editor_value.clear();
                             }
-                            if self.editor_value.is_empty() {
-                                self.editor_value.push('0');
+                            if !self.editor_value.contains(',') {
+                                if self.editor_value.is_empty() {
+                                    self.editor_value.push('0');
+                                }
+                                self.editor_value.push(',');
                             }
-                            self.editor_value.push(',');
                             self.editor_fresh = false;
                         }
                     } else if payload.len() == 1 && payload.as_bytes()[0].is_ascii_digit() {
@@ -567,6 +630,22 @@ impl Presenter {
                     self.editor_error = "valeur hors limites".into();
                     return None;
                 }
+                if matches!(e, STOP_LEAD | TARGET_WEIGHT) {
+                    let valid = if e == STOP_LEAD {
+                        config::profile_with_stop_lead(&c.profile, v).is_some()
+                    } else {
+                        config::profile_with_target_weight(&c.profile, v).is_some()
+                    };
+                    if !valid {
+                        self.editor_error = "valeur hors limites".into();
+                        return None;
+                    }
+                    return Some(core_action(if e == STOP_LEAD {
+                        Action::SetStopLead(v)
+                    } else {
+                        Action::SetTargetWeight(v)
+                    }));
+                }
                 let mut candidate = c.clone();
                 set_value(&mut candidate, e, v);
                 if config::validate(&candidate).is_some() {
@@ -579,21 +658,6 @@ impl Presenter {
                 self.menu = i;
                 self.page = 7;
                 None
-            }
-            17 if self.choice == CHOICE_PROFILE => {
-                self.editor_error.clear();
-                if i < c.profiles().len() {
-                    Some(UiRequest::Core(Input::SelectProfile(i as u8)))
-                } else {
-                    None
-                }
-            }
-            17 => {
-                let mut c = c.clone();
-                if let Some(&(_, mode)) = PREINFUSION_CHOICES.get(i) {
-                    c.preinfusion_mode = PreinfusionMode(c.preinfusion_mode.0 ^ mode.0);
-                }
-                Some(UiRequest::Core(Input::PutConfig(c)))
             }
             18 => match self.menu {
                 4 => Some(core_action(if i == 0 {
@@ -623,7 +687,7 @@ impl Presenter {
             }
             20 => None,
             21 => {
-                self.brew_choice = purge_ready(s);
+                self.brew_choice = purge_ready(s) && s.scale_present;
                 None
             }
             22 => {
@@ -637,9 +701,7 @@ impl Presenter {
             24 => Some(core_action(Action::GuidedNext)),
             25 => Some(core_action(Action::GuidedQuit)),
             26 => {
-                self.choice = CHOICE_PROFILE;
-                self.editor_error.clear();
-                self.page = 6;
+                self.page = 9;
                 None
             }
             _ => None,
@@ -649,10 +711,8 @@ impl Presenter {
     pub fn feedback(&mut self, reply: Reply) {
         match reply {
             Reply::Config(r) if r.status == config::ConfigStatus::Ok => {
-                if self.page == 6 && self.choice == CHOICE_PROFILE {
-                    self.page = 0;
-                } else if self.page == 5 {
-                    self.page = 3;
+                if self.page == 5 {
+                    self.page = if self.editor_home { 0 } else { 3 };
                     self.editor = None;
                 } else if self.page == 7 {
                     self.page = 4;
@@ -666,8 +726,19 @@ impl Presenter {
                 }
                 .into()
             }
-            Reply::Action(r) if r.status != screen_core::core::ActionStatus::Ok => {
-                self.editor_error = "commande indisponible".into()
+            Reply::Action(r) if r.status == ActionStatus::Ok => {
+                if self.page == 5 {
+                    self.page = if self.editor_home { 0 } else { 3 };
+                    self.editor = None;
+                }
+            }
+            Reply::Action(r) => {
+                self.editor_error = if self.page == 5 && r.status == ActionStatus::Unavailable {
+                    "enregistrement impossible"
+                } else {
+                    refusal_text(r.status)
+                }
+                .into()
             }
             _ => {}
         }
@@ -825,11 +896,11 @@ impl Presenter {
             0x6B615A
         } else if cold {
             0xA485D0
-        } else if s.boiler_temperature_c > c.brew_temperature_c + 1.0 {
+        } else if s.boiler_temperature_c > c.brew_temperature_c() + 1.0 {
             0xB9412F
         } else if s.brew_temperature_ready {
             0x4CAF50
-        } else if s.boiler_temperature_c >= c.brew_temperature_c - 5.0 {
+        } else if s.boiler_temperature_c >= c.brew_temperature_c() - 5.0 {
             0x849B82
         } else {
             0x4A9BB5
@@ -910,46 +981,37 @@ impl Presenter {
         reason = "documents Slint et instantanés temporaires, moins de 4 Ko par appel sur une pile d’au moins 16 Ko"
     )]
     fn content(&self, app: &AppWindow, s: &Snapshot, c: &Config) {
-        app.set_target(if s.scale_present {
-            number(c.target_weight_g, 1, " g").into()
-        } else {
-            format!("{} s", c.target_time_s).into()
-        });
-        app.set_brew_label(if s.scale_present {
-            format!("infuser · {:.0} g", c.target_weight_g).into()
-        } else {
-            format!("infuser · {} s", c.target_time_s).into()
-        });
-        app.set_brew_enabled(purge_ready(s));
-        app.set_brew_direct_enabled(brew_ready(s, c));
-        app.set_brew_direct_reason(brew_warning(s, c).into());
-        app.set_profile_name(c.active().name().into());
-        app.set_brew_recipe(
-            format!(
-                "{} · {} bar · {} °C",
-                recipe(c.active()),
-                degrees(c.target_pressure_bar),
-                degrees(c.brew_temperature_c)
-            )
-            .into(),
+        let weight = c.profile.target_weight_g();
+        let (min, max, _) = config::bounds::TARGET_WEIGHT_G;
+        app.set_target(number(weight.unwrap_or(f32::NAN), 1, " g").into());
+        app.set_brew_label(
+            format!("infuser · {} g", weight.map_or_else(|| "-".into(), degrees)).into(),
         );
+        app.set_brew_enabled(purge_ready(s) && s.scale_present);
+        app.set_brew_direct_enabled(brew_ready(s, c) && s.scale_present);
+        app.set_brew_direct_reason(brew_warning(s, c).into());
+        app.set_profile_name(c.profile.name.as_str().into());
+        app.set_brew_recipe(recipe(&c.profile).into());
         self.guided(app, s, c);
-        app.set_minus_enabled(if s.scale_present {
-            c.target_weight_g > 10.0
-        } else {
-            c.target_time_s > 5
-        });
-        app.set_plus_enabled(if s.scale_present {
-            c.target_weight_g < 100.0
-        } else {
-            c.target_time_s < 60
-        });
+        app.set_minus_enabled(weight.is_some_and(|w| w > min));
+        app.set_plus_enabled(weight.is_some_and(|w| w < max));
         app.set_warning(brew_warning(s, c).into());
-        app.set_detail(if s.scale_present {
-            format!("cible · pré-infusion {} s · rampe", c.preinfusion_time_s).into()
-        } else {
-            "cible temps · balance absente".into()
-        });
+        app.set_detail(recipe(&c.profile).into());
+        let rows = c
+            .profile
+            .phases
+            .iter()
+            .map(|p| {
+                tile(
+                    &p.name,
+                    setpoint_text(p),
+                    &exits_text(p),
+                    true,
+                    kind_tone(p.kind),
+                )
+            })
+            .collect();
+        sync(app.get_phases(), rows, |m| app.set_phases(m));
         app.set_finished(s.cycle_state == CycleState::Finished);
         app.set_close_enabled(!s.capture_cooldown);
         app.set_close_label(if s.capture_cooldown {
@@ -963,8 +1025,12 @@ impl Presenter {
         });
         let phase = match s.cycle_state {
             CycleState::ThermalPreheat => "pré-chauffe",
-            CycleState::Filling => "remplissage",
-            CycleState::Preinfusion => "pré-infusion",
+            CycleState::Filling | CycleState::Preinfusion | CycleState::Brew
+                if !s.phase_name.is_empty() =>
+            {
+                s.phase_name.as_str()
+            }
+            CycleState::Filling | CycleState::Preinfusion => kind_title(s.cycle_state),
             CycleState::Finished if s.capture_cooldown => {
                 if s.shot.drip_done {
                     "écoulement"
@@ -975,6 +1041,7 @@ impl Presenter {
             CycleState::Finished => "terminé",
             _ => "infusion",
         };
+        app.set_purge_active(s.cycle_state == CycleState::Purge);
         app.set_phase(if s.cycle_state == CycleState::Purge {
             "purge".into()
         } else {
@@ -1012,12 +1079,15 @@ impl Presenter {
         }
         if !s.shot.active && s.cycle_state != CycleState::Idle && s.cycle_state != CycleState::Purge
         {
+            let target = weight.unwrap_or(0.0).max(1.0);
             let progress = if s.cycle_state == CycleState::Finished {
                 1.0
+            } else if s.cycle_state == CycleState::ThermalPreheat {
+                s.cycle_elapsed_ms as f32 / (c.brew_preheat_time_s.max(0.1) * 1000.0)
             } else if s.cycle_weight_goal {
-                (s.weight_g - s.cycle_start_weight_g) / c.target_weight_g
+                (s.weight_g - s.cycle_start_weight_g) / target
             } else {
-                s.cycle_elapsed_ms as f32 / (c.target_time_s.max(1) as f32 * 1000.0)
+                0.0
             };
             app.set_progress(progress.clamp(0.0, 1.0));
         }
@@ -1060,7 +1130,7 @@ impl Presenter {
             )
         ];
         if shot.cup_mean_c.is_finite() {
-            brew_tiles[2].detail = format!("cible {:.0}°", c.brew_temperature_c).into();
+            brew_tiles[2].detail = format!("cible {:.0}°", c.brew_temperature_c()).into();
         }
         if shot.pump_start_s.is_finite() {
             brew_tiles[3].aside =
@@ -1411,14 +1481,7 @@ impl Presenter {
         let mut tiles = Vec::new();
         for &e in &EDITS[self.settings_page] {
             let t = match e {
-                0..=14 => tile(NAMES[e], tile_value(c, e), "", true, 0),
-                100 => tile(
-                    "critères pré-inf.",
-                    preinfusion_label(c.preinfusion_mode),
-                    "",
-                    true,
-                    0,
-                ),
+                0..=4 => tile(NAMES[e], tile_value(c, e), "", true, 0),
                 102 => tile("réinitialiser réseau", "effacer".into(), "", true, 2),
                 103 => tile("calibrations", "depuis /config".into(), "", false, 0),
                 104 => tile("réinitialiser LCD", "redémarrer".into(), "", true, 0),
@@ -1428,10 +1491,10 @@ impl Presenter {
             tiles.push(t);
         }
         sync(app.get_settings(), tiles, |m| app.set_settings(m));
-        app.set_settings_title(if self.settings_page == 3 {
-            "machine".into()
+        app.set_settings_title(if self.settings_page == 0 {
+            "infusion".into()
         } else {
-            c.active().name().into()
+            "machine".into()
         });
         if let Some(e) = self.editor {
             app.set_editor_title(NAMES[e].into());
@@ -1439,41 +1502,6 @@ impl Presenter {
             app.set_editor_decimal(decimal(e));
             app.set_editor_value(self.editor_value.clone().into());
             app.set_editor_error(self.editor_error.clone().into());
-        }
-        app.set_choice_profile(self.page == 6 && self.choice == CHOICE_PROFILE);
-        if self.page == 6 && self.choice == CHOICE_PROFILE {
-            app.set_editor_title("profil".into());
-            app.set_editor_error(self.editor_error.clone().into());
-            let choices = c
-                .profiles()
-                .iter()
-                .enumerate()
-                .map(|(i, p)| {
-                    tile(
-                        p.name(),
-                        recipe(p),
-                        "",
-                        true,
-                        i32::from(i == usize::from(c.active_profile)),
-                    )
-                })
-                .collect();
-            sync(app.get_choices(), choices, |m| app.set_choices(m));
-        } else if self.page == 6 {
-            app.set_editor_title("pré-infusion".into());
-            let choices = PREINFUSION_CHOICES
-                .iter()
-                .map(|&(n, mode)| {
-                    tile(
-                        n,
-                        String::new(),
-                        "",
-                        true,
-                        i32::from(c.preinfusion_mode.has(mode)),
-                    )
-                })
-                .collect();
-            sync(app.get_choices(), choices, |m| app.set_choices(m));
         }
     }
 }
@@ -1484,6 +1512,7 @@ mod tests {
     fn ready() -> Snapshot {
         Snapshot {
             sensors_alive: true,
+            scale_present: true,
             screen_uptime_s: 5,
             ..Snapshot::default()
         }
@@ -1499,49 +1528,98 @@ mod tests {
         assert_eq!(r.due(562_500), Some(3));
         assert_eq!(r.due(625_000), Some(0));
     }
+    fn config_at(temperature_c: f32) -> Config {
+        let mut profile = brew::default_profile();
+        profile.temperature_c = temperature_c;
+        Config {
+            profile: alloc::sync::Arc::new(profile),
+            ..Config::default()
+        }
+    }
     #[test]
-    fn keypad_replaces_initial_value_and_validates_bounds() {
+    fn keypad_replaces_initial_value_and_sends_the_target_weight() {
         let mut p = Presenter::default();
         let s = ready();
         let c = Config::default();
         p.command(5, "", 0, &s, &c);
+        assert_eq!(p.editor_value, "20,0");
         p.command(14, ",", 0, &s, &c);
-        assert_eq!(p.editor_value, "28");
-        p.command(14, "9", 0, &s, &c);
+        assert_eq!(p.editor_value, "0,");
         p.command(14, "9", 0, &s, &c);
         assert!(p.command(15, "", 0, &s, &c).is_none());
         assert_eq!(p.editor_error, "valeur hors limites");
         p.command(14, "back", 0, &s, &c);
-        assert!(matches!(
+        p.command(14, "back", 0, &s, &c);
+        p.command(14, "back", 0, &s, &c);
+        for d in ["3", "2", ",", "5"] {
+            p.command(14, d, 0, &s, &c);
+        }
+        assert_eq!(p.editor_value, "32,5");
+        assert_eq!(
             p.command(15, "", 0, &s, &c),
-            Some(UiRequest::Core(Input::PutConfig(Config {
-                target_time_s: 9,
-                ..
-            })))
-        ));
+            Some(core_action(Action::SetTargetWeight(32.5)))
+        );
+        p.feedback(Reply::Action(screen_core::core::ActionResult::of(
+            ActionStatus::Ok,
+        )));
+        assert_eq!(p.page, 0);
     }
     #[test]
-    fn preinfusion_choices_follow_mode_bits() {
-        assert_eq!(preinfusion_label(PreinfusionMode::NONE), "aucune");
-        assert_eq!(preinfusion_label(PreinfusionMode::WEIGHT), "poids");
-        assert_eq!(
-            preinfusion_label(PreinfusionMode::TIME | PreinfusionMode::WEIGHT),
-            "temps + poids"
-        );
+    fn target_weight_buttons_step_by_half_a_gram_within_bounds() {
         let mut p = Presenter::default();
         let s = ready();
         let c = Config::default();
-        assert_eq!(c.preinfusion_mode, PreinfusionMode::TIME);
-        p.settings_page = 1;
-        p.command(13, "1", 0, &s, &c);
-        let Some(UiRequest::Core(Input::PutConfig(next))) = p.command(17, "1", 0, &s, &c) else {
-            panic!("le choix « poids » doit produire une configuration");
-        };
         assert_eq!(
-            next.preinfusion_mode,
-            PreinfusionMode::TIME | PreinfusionMode::WEIGHT
+            p.command(7, "", 0, &s, &c),
+            Some(core_action(Action::SetTargetWeight(20.5)))
         );
+        assert_eq!(
+            p.command(6, "", 0, &s, &c),
+            Some(core_action(Action::SetTargetWeight(19.5)))
+        );
+        assert_eq!(half_gram(20.25 + 0.5), 21.0);
+        assert_eq!(half_gram(20.25 - 0.5), 20.0);
+    }
+    #[test]
+    fn stop_lead_goes_through_its_action_and_refusals_show() {
+        let mut p = Presenter::default();
+        let s = ready();
+        let c = Config::default();
+        p.command(13, "1", 0, &s, &c);
+        assert_eq!(p.editor_value, "0,5");
+        p.command(14, "2", 0, &s, &c);
+        assert_eq!(
+            p.command(15, "", 0, &s, &c),
+            Some(core_action(Action::SetStopLead(2.0)))
+        );
+        p.feedback(Reply::Action(screen_core::core::ActionResult::of(
+            ActionStatus::CycleActive,
+        )));
+        assert_eq!((p.page, p.editor_error.as_str()), (5, "un cycle est en cours"));
+        p.command(10, "", 0, &s, &c);
+        assert_eq!(p.page, 3);
+    }
+    #[test]
+    fn global_settings_use_the_config_path() {
+        let mut p = Presenter::default();
+        let s = ready();
+        let c = Config::default();
+        p.command(13, "2", 0, &s, &c);
+        for d in ["8", "0"] {
+            p.command(14, d, 0, &s, &c);
+        }
+        let Some(UiRequest::Core(Input::PutConfig(next))) = p.command(15, "", 0, &s, &c) else {
+            panic!("le plafond de pompe passe par la configuration");
+        };
+        assert_eq!(next.brew_pump_max_pct, 80);
         assert_eq!(config::validate(&next), None);
+        // Pas de 5 % : 82 est refusé.
+        p.command(13, "2", 0, &s, &c);
+        for d in ["8", "2"] {
+            p.command(14, d, 0, &s, &c);
+        }
+        assert!(p.command(15, "", 0, &s, &c).is_none());
+        assert_eq!(p.editor_error, "valeur hors limites");
     }
     #[test]
     fn integer_overflow_cannot_wrap_to_valid_pump() {
@@ -1549,7 +1627,7 @@ mod tests {
         let s = ready();
         let c = Config::default();
         p.settings_page = 0;
-        p.command(13, "1", 0, &s, &c);
+        p.command(13, "2", 0, &s, &c);
         for d in ["3", "5", "6"] {
             p.command(14, d, 0, &s, &c);
         }
@@ -1603,10 +1681,7 @@ mod tests {
     }
     #[test]
     fn rinse_threshold_text_follows_the_setpoint() {
-        let c = Config {
-            brew_temperature_c: 92.0,
-            ..Config::default()
-        };
+        let c = config_at(92.0);
         assert_eq!(
             hint_text(Hint::WaitRinseTemp, Screen::Rinse, &c),
             "attendez 87 °C"
@@ -1622,10 +1697,7 @@ mod tests {
     }
     #[test]
     fn guided_target_shows_the_setpoint_while_waiting() {
-        let c = Config {
-            brew_temperature_c: 91.5,
-            ..Config::default()
-        };
+        let c = config_at(91.5);
         let mut v = guided::View {
             hint: Hint::WaitSetpoint,
             ..guided::View::default()
@@ -1638,33 +1710,85 @@ mod tests {
     }
     #[test]
     fn recipe_line_drops_missing_dose_and_basket() {
-        let c = Config::default();
-        let mut p = Profile::from_flat(&c, "x", 8.0, "LM1 41 mm");
-        p.target_weight_g = 22.0;
-        assert_eq!(recipe(&p), "8 g → 22 g · LM1 41 mm");
-        p.dose_g = 16.5;
-        p.set_basket("");
-        assert_eq!(recipe(&p), "16,5 g → 22 g");
-        p.dose_g = 0.0;
-        assert_eq!(recipe(&p), "→ 22 g");
+        let mut p = brew::default_profile();
+        assert_eq!(recipe(&p), "7,5 g → 20 g · LM1 41 mm · 90 °C");
+        p.dose_g = Some(16.5);
+        p.basket.clear();
+        p.temperature_c = 93.5;
+        assert_eq!(recipe(&p), "16,5 g → 20 g · 93,5 °C");
+        p.dose_g = None;
+        assert_eq!(recipe(&p), "20 g · 93,5 °C");
     }
     #[test]
-    fn profile_choice_selects_and_goes_back_home() {
+    fn default_profile_rows_read_like_the_phase_table() {
+        let p = brew::default_profile();
+        let rows: Vec<(String, String)> = p
+            .phases
+            .iter()
+            .map(|ph| (setpoint_text(ph), exits_text(ph)))
+            .collect();
+        assert_eq!(rows[0], ("4,5 ml/s".into(), "≥ 0,8 bar · 10 s".into()));
+        assert_eq!(rows[1], ("2,8 ml/s · ≤ 2,75 bar".into(), "6 s".into()));
+        assert_eq!(
+            rows[2],
+            ("9 ml/s · ≤ 9,0 bar → en 2,5 s".into(), "≥ 8,0 bar · 15 s".into())
+        );
+        assert_eq!(rows[3], ("9,0 bar · ≤ 9 ml/s".into(), "≥ 20 g · 60 s".into()));
+    }
+    #[test]
+    fn rows_cover_off_hold_units_and_operators() {
+        use brew::{Curve, Exit, Pump, Transition};
+        let mut ph = brew::default_profile().phases[1].clone();
+        ph.pump = Pump {
+            control: Control::Off,
+            pressure_bar: None,
+            flow_ml_s: None,
+        };
+        assert_eq!(setpoint_text(&ph), "pompe arrêtée");
+        ph.pump = Pump {
+            control: Control::Pressure,
+            pressure_bar: Some(Level::Hold),
+            flow_ml_s: None,
+        };
+        ph.transition = Some(Transition {
+            curve: Curve::Linear,
+            over: Over::Weight,
+            length: 3.0,
+            from_measured: false,
+        });
+        assert_eq!(setpoint_text(&ph), "tenue → en 3 g");
+        ph.transition.as_mut().unwrap().over = Over::Pumped;
+        ph.transition.as_mut().unwrap().length = 0.0;
+        assert_eq!(setpoint_text(&ph), "tenue → sur la phase");
+        let exit = |measure, op, value| Exit { measure, op, value };
+        ph.exits = alloc::vec![
+            exit(Measure::Ratio, Op::Gte, 2.7),
+            exit(Measure::Pumped, Op::Gte, 12.5),
+            exit(Measure::Flow, Op::Lte, 1.0),
+        ];
+        assert_eq!(exits_text(&ph), "≥ × 2,7 · ≥ 12,5 ml · ≤ 1 ml/s · 6 s");
+    }
+    #[test]
+    fn profile_page_opens_from_the_pill_and_goes_back_home() {
         let mut p = Presenter::default();
         let s = ready();
         let c = Config::default();
         assert!(p.command(26, "", 0, &s, &c).is_none());
-        assert_eq!(p.page, 6);
-        assert_eq!(
-            p.command(17, "0", 0, &s, &c),
-            Some(UiRequest::Core(Input::SelectProfile(0)))
-        );
-        assert!(p.command(17, "3", 0, &s, &c).is_none());
-        p.feedback(Reply::Config(config::ConfigResult::OK));
-        assert_eq!(p.page, 0);
-        p.command(26, "", 0, &s, &c);
+        assert_eq!(p.page, 9);
         p.command(10, "", 0, &s, &c);
         assert_eq!(p.page, 0);
+    }
+    #[test]
+    fn brew_needs_a_scale_and_says_why() {
+        let mut p = Presenter::default();
+        let mut s = ready();
+        s.pump_ready = true;
+        s.scale_present = false;
+        let c = Config::default();
+        assert!(p.command(21, "", 0, &s, &c).is_none());
+        assert!(!p.brew_choice);
+        assert_eq!(brew_warning(&s, &c), "balance absente");
+        assert_eq!(refusal_text(ActionStatus::NoScale), "balance absente");
     }
     #[test]
     fn wifi_is_session_input_and_never_navigation() {

@@ -42,8 +42,8 @@ export component AppWindow inherits Window {
     // exister dans les glyphes embarqués, même sans libellé Slint statique.
     // L'ASCII imprimable, les accents admis dans les noms de profil, la flèche
     // et le point médian de la recette, aux deux tailles du texte libre.
-    Text { x: -200px; y: -200px; width: 1px; height: 1px; opacity: 0; text: " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~°µéèêëàâäçîïôöùûüÿœæÉÈÀÇŒ→·"; font-size: 18px; }
-    Text { x: -200px; y: -200px; width: 1px; height: 1px; opacity: 0; text: " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~°µéèêëàâäçîïôöùûüÿœæÉÈÀÇŒ→·"; font-size: 26px; }
+    Text { x: -200px; y: -200px; width: 1px; height: 1px; opacity: 0; text: " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~°µéèêëàâäçîïôöùûüÿœæÉÈÀÇŒ→·≥≤×"; font-size: 18px; }
+    Text { x: -200px; y: -200px; width: 1px; height: 1px; opacity: 0; text: " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~°µéèêëàâäçîïôöùûüÿœæÉÈÀÇŒ→·≥≤×"; font-size: 26px; }
     // La présentation n'envoie jamais de commande matérielle directement.
     callback command(int, string);
     in property <int> page: 0;
@@ -53,7 +53,6 @@ export component AppWindow inherits Window {
     in property <string> profile-name;
     in property <string> brew-recipe;
     in property <string> settings-title;
-    in property <bool> choice-profile: false;
     in property <bool> brew-enabled: false;
     in property <bool> minus-enabled: true;
     in property <bool> plus-enabled: true;
@@ -92,7 +91,8 @@ export component AppWindow inherits Window {
     in property <string> editor-unit;
     in property <bool> editor-decimal: true;
     in property <string> editor-error;
-    in property <[Tile]> choices;
+    in property <[Tile]> phases;
+    in property <bool> purge-active: false;
     in property <string> menu-title;
     in property <string> menu-body;
     in property <string> menu-hint;
@@ -192,7 +192,7 @@ export component AppWindow inherits Window {
         if root.legacy-split: Rectangle { x: 399px; y: 170px; width: 2px; height: 104px; background: Theme.faint; }
         Rectangle { x: 190px; y: 282px; width: 420px; height: 2px; background: Theme.hairline; Rectangle { width: parent.width * root.progress; height: 2px; background: Theme.accent; } }
         Label { y: 304px; height: 48px; width: 800px; text: root.purge-detail; color: Theme.dim; font-size: 40px; horizontal-alignment: center; }
-        Key { x: 240px; y: 368px; width: 320px; height: 88px; primary: true; label: root.finished ? root.close-label : "arrêter"; enabled: !root.finished || root.close-enabled; clicked => { root.command(root.phase == "purge" ? 3 : 9, ""); } }
+        Key { x: 240px; y: 368px; width: 320px; height: 88px; primary: true; label: root.finished ? root.close-label : "arrêter"; enabled: !root.finished || root.close-enabled; clicked => { root.command(root.purge-active ? 3 : 9, ""); } }
     }
     if root.page == 8: Rectangle {
         background: transparent;
@@ -214,17 +214,16 @@ export component AppWindow inherits Window {
         Key { x: 32px; y: 376px; width: 216px; height: 88px; label: root.guided-purging ? "arrêter" : "quitter"; clicked => { root.command(25, ""); } }
         Key { x: 464px; y: 376px; width: 304px; height: 88px; primary: true; label: root.guided-step == 1 ? "démarrer" : "suivant"; enabled: root.guided-enabled && !root.guided-purging; clicked => { root.command(24, ""); } }
     }
-    if root.page >= 3 && root.page <= 6: Rectangle {
+    if root.page >= 3 && root.page <= 5: Rectangle {
         background: transparent;
         Rectangle { y: 0px; height: 88px; background: Theme.raised;
             Back { x: 16px; y: 4px; width: 80px; height: 80px; clicked => { root.command(10, ""); } }
             Label { x: 112px; width: root.page == 3 ? 240px : 310px; text: root.page == 3 ? root.settings-title : root.page == 4 ? "diagnostic" : root.editor-title; color: root.page == 3 ? Theme.accent : Theme.text; }
-            if root.page == 6 && root.choice-profile: Label { x: 432px; width: 352px; text: "créer, renommer : coffeetool"; font-size: 18px; color: Theme.faint; horizontal-alignment: right; }
             if root.page == 4: Label { x: 432px; width: 352px; height: 88px; text: root.enclosure; horizontal-alignment: right; vertical-alignment: center; font-size: 22px; color: Theme.dim; }
             if root.page == 3: Rectangle { background: transparent;
                 Key { x: 360px; y: 4px; width: 80px; height: 80px; label: ""; primary: root.wifi-enabled; clicked => { root.command(11, ""); }
                     Image { x: 24px; y: 26px; width: 32px; height: 28px; source: @image-url("icons/wifi.svg"); colorize: root.wifi-enabled ? Theme.text : Theme.faint; } }
-                for i in 4: Key { x: 536px + i * 64px; y: 12px; width: 56px; height: 64px; label: "" + (i + 1); primary: root.settings-page == i; clicked => { root.command(12, "" + i); } }
+                for i in 2: Key { x: 664px + i * 64px; y: 12px; width: 56px; height: 64px; label: "" + (i + 1); primary: root.settings-page == i; clicked => { root.command(12, "" + i); } }
             }
             if root.page == 5: Key { x: 640px; y: 4px; width: 160px; height: 80px; primary: true; label: "valider"; clicked => { root.command(15, ""); } }
         }
@@ -257,18 +256,21 @@ export component AppWindow inherits Window {
                 if i == 9: Image { x: 58px; y: 26px; width: 42px; height: 28px; source: @image-url("icons/erase.svg"); colorize: Theme.text; }
             }
         }
-        if root.page == 6: Rectangle { background: transparent;
-            if root.choice-profile: Label { x: 32px; y: 344px; width: 736px; height: 24px; text: root.editor-error; font-size: 18px; color: Theme.fault; }
-            if root.choice-profile: Rectangle { background: transparent;
-            for tile[i] in root.choices: Rectangle { x: mod(i, 2) == 0 ? 32px : 408px; y: 120px + floor(i / 2) * 112px; width: 360px; height: 88px; border-radius: 8px; background: profile-touch.pressed ? Theme.high : tile.tone == 1 ? Theme.primary : Theme.surface;
-                Label { x: 16px; y: 8px; width: 328px; height: 36px; text: tile.name; color: tile.tone == 1 ? Theme.accent : Theme.text; }
-                Label { x: 16px; y: 50px; width: 328px; height: 26px; text: tile.value; font-size: 18px; color: Theme.dim; }
-                profile-touch := TouchArea { clicked => { root.command(17, "" + i); } }
-            }
-            }
-            if !root.choice-profile: Rectangle { background: transparent;
-            for tile[i] in root.choices: Key { x: mod(i, 2) == 0 ? 32px : 408px; y: 120px + floor(i / 2) * 112px; width: 360px; height: 88px; label: tile.name; primary: tile.tone == 1; selected-toggle: root.editor-title == "pré-infusion" && tile.tone == 1; clicked => { root.command(17, "" + i); } } }
+    }
+    if root.page == 9: Rectangle {
+        background: transparent;
+        Rectangle { y: 0px; height: 88px; background: Theme.raised;
+            Back { x: 16px; y: 4px; width: 80px; height: 80px; clicked => { root.command(10, ""); } }
+            Label { x: 112px; width: 672px; text: root.profile-name; color: Theme.accent; }
         }
+        for phase[i] in root.phases: Rectangle { x: 32px; y: 100px + i * 32px; width: 736px; height: 32px; background: transparent;
+            Rectangle { x: 0px; y: 10px; width: 12px; height: 12px; border-radius: 6px;
+                background: phase.tone == 1 ? Theme.thermal : phase.tone == 2 ? Theme.high : phase.tone == 3 ? Theme.low : Theme.accent; }
+            Label { x: 24px; width: 180px; text: phase.name; font-size: 18px; }
+            Label { x: 212px; width: 300px; text: phase.value; font-size: 18px; color: Theme.dim; }
+            Label { x: 520px; width: 216px; text: phase.detail; font-size: 18px; color: Theme.dim; horizontal-alignment: right; }
+        }
+        Label { x: 32px; y: 440px; width: 736px; height: 24px; text: "modifier : coffeetool profile"; font-size: 18px; color: Theme.faint; }
     }
     if root.page == 7: Rectangle { background: Theme.bg;
         Label { x: 32px; y: 64px; height: 50px; width: 736px; text: root.menu-title; font-size: 40px; color: Theme.accent; }

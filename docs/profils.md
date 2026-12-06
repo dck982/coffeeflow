@@ -297,6 +297,21 @@ finit à consigne − 1 bar, là où le résumé coupait déjà montée et infus
 
 Dose 7,5 g, panier « LM1 41 mm », 90 °C, anticipation 0,5 g.
 
+**La pré-infusion convertie ne reproduit pas tout à fait celle d'avant**
+(estimé sur l'infusion du 6/12 à 9 h 28). À 25 % fixes, le débit baissait
+à mesure que la pression montait : 1,76 ml/s en moyenne sur 6,15 s,
+10,8 ml, 2,94 bar à la fin. Tenus à 2,8 ml/s, et au même rapport
+volume–pression (2,75 bar après 10,4 ml de pré-infusion), les 2,75 bar
+sont atteints vers 3,7 s ; la phase finit ensuite ≈ 2 s sous la limite, plus
+longtemps sous pression qu'avant. La limite elle-même n'aurait presque
+rien retiré le 6/12 : la pression ne l'a dépassée que la dernière
+demi-seconde. La goutte tombe donc pendant la pré-infusion, au moins aussi
+tôt qu'avant, mais le volume peut sortir de la plage de 9 à 13 ml du
+niveau 1. Pour retrouver le débit moyen d'avant, la consigne serait plutôt
+vers 1,8 ml/s ; sinon, la plage de volume s'élargit. Le journal lie
+mouillage complet et faible perte de résistance (6/12 à 9 h 28) : la
+pré-infusion n'est pas un détail de conversion.
+
 `profiles/turbo-shot.json` :
 
 | Phase | kind | Pompe | Transition | Fin |

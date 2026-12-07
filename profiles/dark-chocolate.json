@@ -1,0 +1,67 @@
+{
+  "format": 1,
+  "name": "Dark Chocolate",
+  "basket": "LM1 41mm",
+  "dose_g": 7.5,
+  "temperature_c": 90.0,
+  "stop_lead_g": 0.5,
+  "phases": [
+    {
+      "name": "Soft Soak",
+      "kind": "filling",
+      "pump": {
+        "control": "flow",
+        "pressure_bar": 3.0,
+        "flow_ml_s": 4.0
+      },
+      "duration_s": 10.0,
+      "exits": [
+        {
+          "measure": "weight",
+          "op": ">=",
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "name": "Cocoa Peak",
+      "kind": "ramp",
+      "pump": {
+        "control": "pressure",
+        "pressure_bar": 8.8,
+        "flow_ml_s": 5.0
+      },
+      "duration_s": 30.0,
+      "exits": [
+        {
+          "measure": "weight",
+          "op": ">=",
+          "value": 8.0
+        }
+      ]
+    },
+    {
+      "name": "Lever Decline",
+      "kind": "brew",
+      "pump": {
+        "control": "pressure",
+        "pressure_bar": 5.5,
+        "flow_ml_s": 3.0
+      },
+      "transition": {
+        "curve": "linear",
+        "over": "time",
+        "length": 6.0,
+        "from_measured": false
+      },
+      "duration_s": 30.0,
+      "exits": [
+        {
+          "measure": "weight",
+          "op": ">=",
+          "value": 20.0
+        }
+      ]
+    }
+  ]
+}

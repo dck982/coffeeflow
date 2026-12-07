@@ -4992,7 +4992,8 @@ le débit en tasse.
 à l'identique : `profiles/dark-chocolate.json` @ `f0a8d87`, profil de
 l'en-tête de la capture identique au fichier. Écran et sensors **1.2.1**.
 MPB015, ViCafé, Philos 27, **7,5 g de mouture**, sans puck screen.
-**TDS non lu** : R2 introuvable en BLE au téléchargement. Boîtier de
+**Pas de TDS** : pas d'échantillon gardé. Pour David, le TDS ne semble
+pas indiquer grand-chose en général. Boîtier de
 l'écran à 34,3 °C et 34,7 %.
 
 **Observé par David.** « Très bon résultat, le goût est vraiment très
@@ -5074,7 +5075,7 @@ de 115,6 g.
 | Infusion | phase de 8 à 12 s | 9,40 s : atteint |
 | Arrêt | 19,5 g ; gouttes sous 1,1 g ; final 20,0 à 20,6 g | 19,5 g ; 0,7 g ; 20,2 g : atteint |
 | Chauffe | tasse entre +3 et +4,2 °C sur 90 °C (+3,69 °C) | +3,15 °C : atteint |
-| Mesures | TDS et extraction, au regard de 7,65 % et 20,5 % | **non mesurés** (R2 introuvable) |
+| Mesures | TDS et extraction, au regard de 7,65 % et 20,5 % | pas d'échantillon : non mesurés |
 | Tasse | au regard de cette infusion (meilleur goût, amertume disparue) | très bon, très peu d'amertume, notes chocolatées mieux marquées |
 
 **Lecture.**
@@ -5118,7 +5119,9 @@ de 115,6 g.
 pré-infusion et montée du 6/12 à 13 h 16 ; la phase à 9 bar est scindée
 en un plateau à 9 bar jusqu'à 8 g, puis un déclin linéaire de 9 à
 5,5 bar en 6 s jusqu'à 20 g. 1.2.1, MPB015, ViCafé, Philos 27, 7,5 g,
-sans puck screen, TDS après l'infusion.
+sans puck screen. Le goût de Dark Chocolate convient parfaitement à
+David ; cette infusion doit dire ce que le déclin apporte au goût. TDS
+seulement si David garde un échantillon.
 
 *Deux changements face au 6/12.* Le déclin, et le firmware : 1.1.0 le
 6/12, 1.2.1 maintenant, dont la boucle de débit du Digmesa (1.1.1) agit
@@ -5137,7 +5140,7 @@ résistance comme avec Dark Chocolate (6,1 → 4,6 bar·s/g), ≈ 1,2 g/s à
 plus long. Durée du remplissage à l'arrêt : 27,84 s le 6/12, plus 1 à
 3 s.
 
-**Prochaine infusion** : single espresso avec déclin, avec TDS.
+**Prochaine infusion** : single espresso avec déclin.
 
 | Point | Attendu (prochaine infusion, MPB015, écran et sensors 1.2.1, `profiles/single-espresso.json` @ `f0e6956`, sans puck screen, ViCafé, Philos 27, 7,5 g) |
 | --- | --- |
@@ -5154,5 +5157,5 @@ plus long. Durée du remplissage à l'arrêt : 27,84 s le 6/12, plus 1 à
 | Durée | du remplissage à l'arrêt : 28,5 à 31 s |
 | Arrêt | 19,5 g ; gouttes sous 1,2 g ; final 20,0 à 20,8 g |
 | Chauffe | tasse entre +1,5 et +3,0 °C sur 90 °C (+2,21 °C le 6/12) |
-| Mesures | TDS et extraction, au regard de 7,54 % et 20,9 % (6/12) et de 7,65 % et 20,5 % (Dark Chocolate) |
-| Tasse | au regard du 6/12 (très bonne) et de Dark Chocolate (très peu d'amertume, chocolat marqué) |
+| Mesures | si échantillon : TDS et extraction, au regard de 7,54 % et 20,9 % (6/12) et de 7,65 % et 20,5 % (Dark Chocolate) |
+| Tasse | au regard du 6/12 (très bonne) et de Dark Chocolate (très peu d'amertume, chocolat marqué, goût qui convient parfaitement à David) : ce que le déclin apporte |

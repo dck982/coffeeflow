@@ -19,7 +19,7 @@ Les fichiers `captures/` sont locaux et ignorés par Git.
 
 ## Réglages en cours
 
-Profil actif « single espresso » : **ViCafé neuf** à partir de l'infusion qui suit le 25 novembre à 9 h 07 (Cozy Chocolate du 15 au 25 novembre,
+Profil actif **« Dark Chocolate »** (`profiles/dark-chocolate.json` @ `f0a8d87`) à partir de l'infusion qui suit le 6/12 à 13 h 16, « single espresso » avant. **ViCafé neuf** à partir de l'infusion qui suit le 25 novembre à 9 h 07 (Cozy Chocolate du 15 au 25 novembre,
 ViCafé du 29 octobre au 11 novembre), panier LM1 41 mm, **porte-filtre
 sans fond**. Dernière configuration sauvegardée : `configs/261202-104419.json`
 (schéma 14 ; `configs/261201-102721.json` et `configs/261129-133741.json` avant) ; les changements suivants sont lus dans les captures. Le profil
@@ -29,7 +29,7 @@ L'historique des réglages avant le 4 novembre est dans
 
 | Réglage | Valeur | Depuis |
 | --- | --- | --- |
-| Firmware | **écran et sensors 1.1.1** (boucle de débit du Digmesa) à partir de l'infusion qui suit le 6/12 à 13 h 16 ; écran et sensors 1.1.0 (moteur de phases, profil `profiles/single-espresso.json`) le 6/12 à 13 h 16 ; écran et sensors 1.0.0 le 2/12 après 14 h 00 (machine terminée ; l'écran accepte une majeure 1) ; écran et sensors 0.5.21 le 2/12 (consigne de la MPB015) ; écran et sensors 0.5.20 le 30/11 à 7 h 58 (poids de la cellule moyenné sur ses quatre dernières conversions) ; écran et sensors 0.5.19 le 28/11 à 8 h 02 (pile de l'écran, `DESK_WITHOUT_SENSORS`) ; écran 0.5.18 et sensors 0.5.17 depuis le 27/11 à 10 h 22, sensors laissé en 0.5.17 (0.5.18 corrige surtout la pile de l'écran) (départ du guide sur une balance stable à zéro, goutte de pré-infusion comptée depuis la pré-infusion) ; à 15 h 01 le 26/11, écran 0.5.16 et sensors 0.5.17, l'écran 0.5.17 flashé étant revenu à 0.5.16 | 26 novembre, 14 h 03 pour 0.5.16 (écran 0.5.15 et sensors 0.5.14 le 25 novembre à 14 h 12, écran 0.5.14 le 25 novembre à 9 h 07, 0.5.8 le 17 novembre à 14 h 30 ; écran 0.5.4 et sensors 0.5.3 le 14 novembre, écran 0.4.28 au 11 novembre) |
+| Firmware | **écran et sensors 1.2.1** (boucle de débit du Digmesa de 1.1.1, plus le mode vapeur) à partir de l'infusion qui suit le 6/12 à 13 h 16 ; écran et sensors 1.1.0 (moteur de phases, profil `profiles/single-espresso.json`) le 6/12 à 13 h 16 ; écran et sensors 1.0.0 le 2/12 après 14 h 00 (machine terminée ; l'écran accepte une majeure 1) ; écran et sensors 0.5.21 le 2/12 (consigne de la MPB015) ; écran et sensors 0.5.20 le 30/11 à 7 h 58 (poids de la cellule moyenné sur ses quatre dernières conversions) ; écran et sensors 0.5.19 le 28/11 à 8 h 02 (pile de l'écran, `DESK_WITHOUT_SENSORS`) ; écran 0.5.18 et sensors 0.5.17 depuis le 27/11 à 10 h 22, sensors laissé en 0.5.17 (0.5.18 corrige surtout la pile de l'écran) (départ du guide sur une balance stable à zéro, goutte de pré-infusion comptée depuis la pré-infusion) ; à 15 h 01 le 26/11, écran 0.5.16 et sensors 0.5.17, l'écran 0.5.17 flashé étant revenu à 0.5.16 | 26 novembre, 14 h 03 pour 0.5.16 (écran 0.5.15 et sensors 0.5.14 le 25 novembre à 14 h 12, écran 0.5.14 le 25 novembre à 9 h 07, 0.5.8 le 17 novembre à 14 h 30 ; écran 0.5.4 et sensors 0.5.3 le 14 novembre, écran 0.4.28 au 11 novembre) |
 | Pompe | **à engrenage MPB015** (0,36 ml/tour, 100 % = 2 500 tr/min), fuite interne ≈ 5,5 ml/s à 9 bar, plateau de 9 bar vers 46 à 47 % pour ≈ 1,5 ml/s ; aspiration plafonnée vers 7,4 ml/s, d'où 50 % au plus à basse pression. MPB003 du 14/11 au 1/12 (fuite ≈ 3,2 ml/s à 9 bar, plateau vers 66 à 71 %). Digmesa à 2 490 imp/L. Voir [pompe-engrenage.md](pompe-engrenage.md) | 2 décembre (MPB003 depuis le 14 novembre, vibratoire OLAB avant) |
 | Balance | **cellule du bac** (NAU7802, 1 kg), voir [tray-with-scale.md](tray-with-scale.md) ; Acaia Lunar avant | 26 novembre, 14 h 03 |
 | Dose | **7,5 g**, pesée à chaque infusion | 30 octobre ; pesée depuis le 2 novembre |
@@ -38,9 +38,9 @@ L'historique des réglages avant le 4 novembre est dans
 | Sonde de pression | XDB401 lu sur J10 de la carte sensors avec la calibration de A2, loi de chauffe inchangée | 23 octobre (A2 de l'écran depuis le 7 octobre) |
 | Précharge | 8 s à 90 % | 4 octobre |
 | Consigne | **90 °C** à partir de l'infusion qui suit le 30/11 à 14 h 04 | 30 novembre (92 °C du 17 novembre ; 90 °C du 29 octobre ; 91 °C du 24 octobre ; 92 °C du 13 octobre ; 90 °C avant) |
-| Remplissage | **profil : 4,5 ml/s au Digmesa**, fin à 0,8 bar (10 s au plus) à partir du 6/12 à 13 h 16 ; avant, pompe à 40 % (MPB015), fin à 0,8 bar (10 s au plus) | 2 décembre (100 % avec la MPB003 depuis le 16 novembre, 15 h 02 (70 % du 24 octobre ; 75 % avant) |
-| Pré-infusion | **profil : 2,8 ml/s limités à 2,75 bar, 6 s**, puis montée de 2,8 à 9 ml/s en 2,5 s limitée à 9 bar, finie à 8 bar, à partir du 6/12 à 13 h 16 ; avant, pompe à 25 % (MPB015, 50 % avec la MPB003 jusqu'au 1/12), **6 s**, fin au temps, sans fin sur le poids | 6 s à partir de l'infusion qui suit le 4/12 à 14 h 15 (désactivée, mode « aucun », à 14 h 15 ; 8 s du 3/12 à 13 h 38 au 4/12 à 9 h 43 ; 6 s depuis l'infusion qui suit le 29/11 à 13 h 19 ; fin à 4 s ou au premier poids en tasse depuis le 5 octobre, 7 h 59) |
-| Infusion | **profil : 9 bar limités à 9 ml/s, arrêt à 20 g** (60 s au plus), anticipation 0,5 g, plafond de pompe global 60 %, à partir du 6/12 à 13 h 16 ; avant, pompe jusqu'à 60 % (MPB015, 100 % avec la MPB003 jusqu'au 1/12), cible 9 bar, arrêt à **20 g** ou 27 s, pompe arrêtée **0,5 g** avant la cible à partir de l'infusion qui suit le 29/11 à 13 h 19 (1,0 g depuis le 4 novembre après 9 h 44, 1,5 g du 31 octobre) ; **sans cible débit** à partir de l'infusion qui suit le 01/12 à 9 h 38 (1,30 g/s depuis l'infusion qui suit le 27/11 à 14 h 41 ; aucune du 24/11 à 14 h 18 au 27/11 à 14 h 41) | cible depuis le 1er novembre, 13 h 31 |
+| Remplissage | **profil Dark Chocolate : 4 ml/s au Digmesa limités à 3 bar, fin à 1 g en tasse (10 s au plus)** à partir de l'infusion qui suit le 6/12 à 13 h 16 ; single espresso : 4,5 ml/s, fin à 0,8 bar (10 s au plus) le 6/12 à 13 h 16 ; avant, pompe à 40 % (MPB015), fin à 0,8 bar (10 s au plus) | 2 décembre (100 % avec la MPB003 depuis le 16 novembre, 15 h 02 (70 % du 24 octobre ; 75 % avant) |
+| Pré-infusion | **profil Dark Chocolate : aucune** ; montée à la pression, 8,8 bar sans rampe, limitée à 5 ml/s, finie à 8 g en tasse (30 s au plus), à partir de l'infusion qui suit le 6/12 à 13 h 16 ; single espresso : 2,8 ml/s limités à 2,75 bar, 6 s, puis montée de 2,8 à 9 ml/s en 2,5 s limitée à 9 bar, finie à 8 bar, le 6/12 à 13 h 16 ; avant, pompe à 25 % (MPB015, 50 % avec la MPB003 jusqu'au 1/12), **6 s**, fin au temps, sans fin sur le poids | 6 s à partir de l'infusion qui suit le 4/12 à 14 h 15 (désactivée, mode « aucun », à 14 h 15 ; 8 s du 3/12 à 13 h 38 au 4/12 à 9 h 43 ; 6 s depuis l'infusion qui suit le 29/11 à 13 h 19 ; fin à 4 s ou au premier poids en tasse depuis le 5 octobre, 7 h 59) |
+| Infusion | **profil Dark Chocolate : de 8,8 à 5,5 bar en 6 s, linéaire, limitée à 3 ml/s, arrêt à 20 g** (30 s au plus), anticipation 0,5 g, à partir de l'infusion qui suit le 6/12 à 13 h 16 ; single espresso : 9 bar limités à 9 ml/s, arrêt à 20 g (60 s au plus), anticipation 0,5 g, plafond de pompe global 60 %, le 6/12 à 13 h 16 ; avant, pompe jusqu'à 60 % (MPB015, 100 % avec la MPB003 jusqu'au 1/12), cible 9 bar, arrêt à **20 g** ou 27 s, pompe arrêtée **0,5 g** avant la cible à partir de l'infusion qui suit le 29/11 à 13 h 19 (1,0 g depuis le 4 novembre après 9 h 44, 1,5 g du 31 octobre) ; **sans cible débit** à partir de l'infusion qui suit le 01/12 à 9 h 38 (1,30 g/s depuis l'infusion qui suit le 27/11 à 14 h 41 ; aucune du 24/11 à 14 h 18 au 27/11 à 14 h 41) | cible depuis le 1er novembre, 13 h 31 |
 | Purge | pompe à **50 %** (MPB015), 10 s au plus (lu dans `configs/261202-104419.json`) | 2 décembre (100 % avec la MPB003) ; 15 s depuis la configuration du 25/11 ; 100 % et 30 s dans celle du 20/11 ; 80 % et 10 s au plus du 24 octobre, 10 h 22 |
 | Puck screen | **aucun** à partir du 6/12 à 13 h 16 (oublié, puis laissé de côté) ; avant, **58 mm** posé sur la galette, **trous espacés face à la douche, mesh face au café** depuis le 5/12 à 10 h 24 (l'inverse le 4/12 à 14 h 15) | 4 décembre, 14 h 15 |
 | Machine | fermée (panneaux posés), filtre ECM Aqua Aroma Crema dans le réservoir ; état final. Remplissage à 70 % : 2,9 à 3,3 ml/s avec la vibratoire, 3,6 ml/s avec la MPB003 | 10 octobre |
@@ -4770,3 +4770,65 @@ infusion.
 | Chauffe | tasse entre +2 et +3,8 °C sur 90 °C ; NTC à la fin de la pré-infusion et énergie de la pré-infusion notées |
 | Mesures | TDS et extraction |
 | Tasse | au regard d'aujourd'hui (très bonne, très satisfait) et de la north star |
+
+**Décision révisée** (David, 7/12). **Profil `profiles/dark-chocolate.json`
+@ `f0a8d87`**, écran et sensors **1.2.1**, le reste inchangé : MPB015,
+ViCafé, Philos 27, 7,5 g, sans puck screen, TDS après l'infusion. David veut
+tester l'effet d'une **phase arrière à plus faible pression**. Le profil
+vient de paniers de 58 mm à très peu de headspace : David a passé son
+remplissage de 2,2 ml/s pendant 5 s à **4 ml/s pendant 10 s**, pour le
+headspace du LM1, sans toucher au reste. Profil : remplissage à 4 ml/s
+limité à 3 bar, fini à 1 g en tasse (10 s au plus) ; **pas de
+pré-infusion** ; montée **à la pression**, 8,8 bar sans rampe, limitée à
+5 ml/s, finie à **8 g** en tasse (30 s au plus) ; infusion **de 8,8 à
+5,5 bar** en 6 s, linéaire, limitée à 3 ml/s, arrêt à 20 g (30 s au plus) ;
+90 °C, anticipation de 0,5 g. Chargé avec `profile load`, relu identique au
+fichier. 1.2.1 est 1.1.1 plus le mode vapeur, qui ne touche pas aux phases
+d'infusion : la boucle de débit du Digmesa est celle de 1.1.1.
+
+*Changements groupés.* Face au 6/12 à 13 h 16, le firmware (boucle de débit
+de 1.1.1) et quatre points du profil changent à la fois : remplissage,
+pré-infusion supprimée, montée à la pression jusqu'à 8 g, déclin. Aucune
+mesure ne sépare l'effet de la phase arrière de celui du début : la tasse
+juge le profil entier. Seule la boucle de débit se lit à part, sur le
+débit du remplissage.
+
+*Attendus estimés.* Au remplissage de single-espresso, 0,8 bar arrive vers
+30 ml et la goutte vers 45 ml d'amont. À 4 ml/s, la phase apporte au plus
+40 ml : la pression passe 0,8 bar vers 7,5 s, puis monte vers 2 à 3 bar
+avant l'échéance ; la limite de 3 bar peut prendre la main dans la dernière
+seconde. La goutte ne vient pas avant l'échéance : fin à 10 s. La montée
+mouille la fin de la galette à 5 ml/s au plus, avec la goutte dans ses
+premières secondes. À la résistance du 6/12 (6,33 bar·s/g), 8,8 bar
+donnent ≈ 1,4 g/s : 8 g vers 6 à 9 s après le début de la montée. Le
+déclin, à 7,15 bar en moyenne, apporte ≈ 6 à 7 g : fin vers 14 à 15 g, puis
+≈ 0,85 g/s à 5,5 bar jusqu'à 19,5 g, soit une phase infusion de 9 à 14 s.
+Moins de débit à l'arrêt, donc moins de gouttes. La limite de 3 ml/s ne
+devrait pas agir (≈ 1,45 ml/s d'amont à 9 bar le 6/12).
+
+*Mesures du script.* La résistance au plateau et la tenue partent du début
+de la phase `brew`, ici le déclin : la pression y baisse par construction,
+elles ne se comparent pas aux entrées précédentes. Sans pré-infusion, les
+temps « depuis la fin de la pré-infusion » ne se comparent pas non plus.
+
+**Prochaine infusion** : `profiles/dark-chocolate.json` @ `f0a8d87`, 1.2.1,
+sans puck screen, avec TDS.
+
+| Point | Attendu (prochaine infusion, MPB015, écran et sensors 1.2.1, `profiles/dark-chocolate.json` @ `f0a8d87`, sans puck screen, ViCafé, Philos 27, 7,5 g) |
+| --- | --- |
+| Profil | version 1.2.1 notée ; profil de la capture identique au fichier |
+| Moulin | chiffre 27 ; 7,5 g en panier ; grains et poids sortis notés si donnés |
+| Préparation | WDT, sans puck screen |
+| Dose | 7,5 g ; ratio = poids final / dose |
+| Routine | NTC à l'ouverture du guide, retour à la consigne et durée sur le groupe notés |
+| Départ | ±0,3 g au début de la capture et jusqu'à la fin du remplissage |
+| Remplissage | 4,0 ± 0,3 ml/s au Digmesa jusqu'à la prise de main de la limite, si elle vient ; fin à l'échéance de 10 s, 37 à 41 ml ; pression de fin entre 1,5 et 3,05 bar ; instant du passage à 0,8 bar noté |
+| Mouillage | goutte vers 43 à 47 ml d'amont, dans les 3 premières secondes de la montée |
+| Montée | 8 bar entre +2 et +4 s ; pic sous 9,5 bar (consigne en échelon) ; 8,8 ± 0,1 bar ensuite ; fin à 8 g entre 6 et 9 s ; débit en tasse à 8,8 bar noté (≈ 1,4 g/s le 6/12 à 9 bar) |
+| Déclin | pression qui suit la consigne de 8,8 à 5,5 bar en 6 s, à ± 0,2 bar ; poids à la fin du déclin vers 14 à 15 g ; limite de 3 ml/s jamais en main |
+| Infusion à 5,5 bar | 5,5 ± 0,1 bar ; débit en tasse vers 0,7 à 1,0 g/s, noté ; durée de la phase infusion de 9 à 14 s |
+| Arrêt | 19,5 g à l'arrêt, `weight >= 20 (anticipation)` ; gouttes sous 1,1 g ; final 20,0 à 20,6 g |
+| Durée | du début du remplissage à l'arrêt, au regard de 27,8 s le 6/12 |
+| Chauffe | tasse entre +1,5 et +3,8 °C sur 90 °C ; NTC à la fin du remplissage et énergie du remplissage notées |
+| Mesures | TDS et extraction, au regard de 7,54 % et 20,9 % le 6/12 |
+| Tasse | au regard du 6/12 (très bonne) et de la north star ; ce que change la fin à basse pression, selon David |

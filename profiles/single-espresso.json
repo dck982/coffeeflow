@@ -56,14 +56,37 @@
       ]
     },
     {
-      "name": "infusion",
+      "name": "plateau",
       "kind": "brew",
       "pump": {
         "control": "pressure",
         "pressure_bar": 9.0,
         "flow_ml_s": 9.0
       },
-      "duration_s": 60.0,
+      "duration_s": 30.0,
+      "exits": [
+        {
+          "measure": "weight",
+          "op": ">=",
+          "value": 8.0
+        }
+      ]
+    },
+    {
+      "name": "déclin",
+      "kind": "brew",
+      "pump": {
+        "control": "pressure",
+        "pressure_bar": 5.5,
+        "flow_ml_s": 9.0
+      },
+      "transition": {
+        "curve": "linear",
+        "over": "time",
+        "length": 6.0,
+        "from_measured": false
+      },
+      "duration_s": 30.0,
       "exits": [
         {
           "measure": "weight",

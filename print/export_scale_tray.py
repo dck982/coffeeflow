@@ -4,6 +4,9 @@ By default this writes build/scale_tray.3mf with nurb's own settings
 (gyroid 10 %, 3 walls, the brim `warp_risk` asks for) on the P2S's stock PETG
 profiles: the same file as `nurb export scale_tray`.
 
+With --sheet it builds the `scale_tray_sheet` variant, for the 1 mm stainless
+outer grille, and the file name takes `_sheet`.
+
 With --watertight it writes build/scale_tray_watertight.3mf and lays these
 over them as well:
 
@@ -15,7 +18,7 @@ over them as well:
 - 255 °C instead of 250 and the part fan at 20-40 % instead of 30-60 %: the
   layers fuse better, which is what closes the walls.
 
-Run from print/: uv run --with nurb python export_scale_tray.py [--watertight]
+Run from print/: uv run --with nurb python export_scale_tray.py [--sheet] [--watertight]
 """
 
 import argparse
@@ -46,10 +49,12 @@ FILAMENT = {
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--sheet", action="store_true", help="the variant for the stainless outer grille")
     parser.add_argument("--watertight", action="store_true", help="solid walls and floor, ironing, hotter and less fan")
-    watertight = parser.parse_args().watertight
+    args = parser.parse_args()
+    watertight = args.watertight
 
-    shape, _, _ = builder.build(PART)
+    shape, _, _ = builder.build(PART, overrides={"sheet_grille": True} if args.sheet else None)
     process_settings, notes = slicing.tuned(shape, checks.from_card(PART))
     if watertight:
         process_settings.update(PROCESS)
@@ -59,7 +64,8 @@ def main():
         raise SystemExit("no slicer installed")
     machine = slicing.machine(slicing.vendors(exe), MACHINE)
     process, stock_filament = slicing.profiles_for(machine, filament="PETG")
-    target = BUILD / ("scale_tray_watertight.3mf" if watertight else "scale_tray.3mf")
+    target = BUILD / ("scale_tray" + ("_sheet" if args.sheet else "")
+                      + ("_watertight" if watertight else "") + ".3mf")
 
     BUILD.mkdir(exist_ok=True)
     builder.write_3mf(shape, target)

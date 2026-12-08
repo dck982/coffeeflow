@@ -1048,12 +1048,15 @@ def _scale_plate_holes(axis):
     return holes
 
 
-def scale_layout():
+def scale_layout(outer_sheet=False):
     """Positions and levels shared by the scale_* parts, machine frame, in mm.
 
     Measured values come from measurements.toml; the rest are the design
     levels of docs/tray-with-scale.md, « Design decisions ». A part reads what it mates
-    with from here, so two parts cannot drift apart."""
+    with from here, so two parts cannot drift apart.
+
+    outer_sheet: the outer grille is the 1 mm 304 sheet JLCCNC made, not the
+    printed one; the tray's rim, flanges, cheeks and tabs follow it."""
     plate_width = measured("scale_tole_largeur")
     # The frame's Y runs from the machine face. The plate and everything that
     # stands on it (holes, base, box, cell) were measured from the plate's
@@ -1209,9 +1212,12 @@ def scale_layout():
     # a millimetre (it stood 0.5 mm further out than drawn, 2026-11-26).
     cutout_gap = 2.0
     cutout_gap_y = 3.0
-    # 3 mm thick for stiffness; its top, and the tray's rim with it, stays
-    # 2 mm under the mouth's ceiling so the tray goes in easily.
-    grille_outer = SimpleNamespace(top=49.0, thickness=3.0,
+    # Printed, 3 mm thick for stiffness; its top, and the tray's rim with it,
+    # stays 2 mm under the mouth's ceiling so the tray goes in easily. In 1 mm
+    # 304 sheet it lies on the same rails, so its fold reaches the tray's
+    # underside as cut, and its top stands under the rim.
+    grille_outer = SimpleNamespace(top=47.0 if outer_sheet else 49.0,
+                                   thickness=1.0 if outer_sheet else 3.0,
                                    cutout_width=grille_inner.width + 2.0 * cutout_gap,
                                    cutout_length=grille_inner.length + 2.0 * cutout_gap_y,
                                    purge_diameter=16.0, purge_y=-8.0,
@@ -1220,7 +1226,7 @@ def scale_layout():
                                    # wall in front of the base plate's front lip,
                                    # to the tray's underside, against the tray's
                                    # front wall: it hides the tray's front.
-                                   front_wall_thickness=2.0,
+                                   front_wall_thickness=1.0 if outer_sheet else 2.0,
                                    # A notch in each side edge, level with the
                                    # pull hole, drops over a tab standing on the
                                    # tray's rail: it keeps the grille from being
@@ -1228,7 +1234,21 @@ def scale_layout():
                                    # A sheet grille takes it as well as a
                                    # printed one, which lugs under it did not.
                                    notch_depth=3.0, notch_length=5.0,
-                                   tab_height=1.0, tab_play=0.3)
+                                   tab_height=1.0, tab_play=0.3,
+                                   # Play at the tab's machine end, the one
+                                   # that stops the grille pulled toward the
+                                   # user: with the fold against the tray's
+                                   # front wall the grille cannot go the other
+                                   # way, so this end alone decides whether the
+                                   # notch drops over the tab or grips it.
+                                   tab_stop_play=0.4 if outer_sheet else 0.3)
+    # The laser cut the sheet's notch shorter than drawn: its machine-side
+    # edge stands this far from the fold's inside face, 0.3 short of the
+    # drawing's 24.5, which left no play at the tab's stop (2026-12-08).
+    # None: the notch is where it is drawn.
+    grille_outer.notch_stop_from_fold = (measured("scale_grille_tole_encoche_pli")
+                                         + measured("scale_grille_tole_encoche_longueur")
+                                         if outer_sheet else None)
     # The cup grille in 1 mm 304 sheet (to be made by JLCCNC): its top where
     # the printed grille's is, four FHS-M3 studs flush in it, their
     # shanks down through a printed mount under it that carries the drip
@@ -1258,6 +1278,12 @@ def scale_layout():
     # The tray is drawn pushed home, its rear wall against the west bumper
     # touched without pressure.
     y_rear = measured("scale_taquet_saillie") - measured("scale_bouche_profondeur")
+    # The flanges rest on the plate's side walls and their top is the rim:
+    # flush with a printed grille's top; over a sheet grille, 1.2 mm thick
+    # (six 0.2 layers over the wall) so the rim stands as little above the
+    # grille as the bridge allows.
+    wall_top = measured("scale_tole_paroi_hauteur")
+    rim_top = wall_top + 1.2 if outer_sheet else grille_outer.top
     tray = SimpleNamespace(
         wall=tray_wall, floor=2.5,
         # Inside the mouth the tray stands 2.5 mm off each cheek: the screws'
@@ -1280,8 +1306,12 @@ def scale_layout():
         # One flat floor over the whole tray: it prints floor on the bed, and
         # its underside clears the highest part of the scale under it.
         underside=20.0,
-        rim_top=grille_outer.top,
+        rim_top=rim_top,
         rail_top=grille_outer.top - grille_outer.thickness, rail_width=3.0,
+        # Over a sheet grille the rim stands above the grille's top: a 45°
+        # chamfer along each guide face's top edge runs from the grille's top
+        # to the rim, on to the cheeks' front, instead of a step.
+        guide_chamfer=rim_top - grille_outer.top,
         # A sheet grille's fold is rounded inside: a 45° chamfer of this size
         # on the front wall's top front edge clears a fold of inside radius up
         # to 1.7 times it, so no bend tooling lifts the grille off the rails.
@@ -1312,15 +1342,15 @@ def scale_layout():
         # down 0.1 below the flanges' underside at corner_y0, so the flanges'
         # rear ends rest on it.
         corner_y0=0.5,
-        corner_platform=grille_outer.top - measured("scale_tole_paroi_hauteur") + 0.1,
+        corner_platform=rim_top - wall_top + 0.1,
         # The shoulders bridge the plate's side walls and a skirt comes down
         # outside each wall to the floor's underside, hiding it: the flange
         # prints as a bridge between two walls instead of an overhang. The
         # skirt is open at the machine's end so the tray slides over the walls,
         # closed at the user's end by the cheeks.
         # The flange's top is flush with the rim.
-        shoulder_underside=measured("scale_tole_paroi_hauteur"),
-        shoulder_thickness=grille_outer.top - measured("scale_tole_paroi_hauteur"),
+        shoulder_underside=wall_top,
+        shoulder_thickness=rim_top - wall_top,
         skirt_x1=-measured("scale_tole_epaisseur") - 1.0,
         shoulder_x0=-measured("scale_tole_epaisseur") - 1.0 - 2.0,
         # The rear is a 45° slope across the mouth's width, falling toward
@@ -1511,12 +1541,15 @@ def scale_grille_outer_edge_notches(layout):
 
 def scale_tray_rail_tabs(layout):
     """[(x0, x1, y0, y1)] of the tab on each rail, against its guide face:
-    tab_play short of each notch's ends, and of its bottom with the grille
-    pushed hard against that side."""
+    tab_play short of the notch's fold end and of its bottom with the grille
+    pushed hard against that side, tab_stop_play short of its machine end
+    as cut, with the grille's fold against the tray's front wall."""
     grille, tray = layout.grille_outer, layout.tray
     (_, west_bottom, y0, y1), (east_bottom, _, _, _) = scale_grille_outer_edge_notches(layout)
+    if grille.notch_stop_from_fold is not None:
+        y0 = tray.y_front - grille.notch_stop_from_fold
     reach = grille.play + grille.tab_play
-    y0, y1 = y0 + grille.tab_play, y1 - grille.tab_play
+    y0, y1 = y0 + grille.tab_stop_play, y1 - grille.tab_play
     return [(tray.guide_x0, west_bottom - reach, y0, y1), (east_bottom + reach, tray.guide_x1, y0, y1)]
 
 

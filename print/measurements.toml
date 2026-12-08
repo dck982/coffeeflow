@@ -1684,3 +1684,13 @@ how = "user 2026-12-01 : hexagone M6 de l'atelier, mesuré sur plats."
 value = 13.0
 unit = "mm"
 how = "user 2026-12-01 : vis M4x13 d'origine de l'équerre, vissée dans les trous taraudés de la plaque arrière."
+
+[scale_grille_tole_encoche_pli]
+value = 19.4
+unit = "mm"
+how = "user 2026-12-08, au pied à coulisse sur la grille extérieure en tôle reçue de JLCCNC : du bord de l'encoche côté pli à la face intérieure du pli (19,5 au dessin)."
+
+[scale_grille_tole_encoche_longueur]
+value = 4.8
+unit = "mm"
+how = "user 2026-12-08, même grille : longueur de l'encoche le long de Y (5,0 au dessin) ; sa profondeur fait 3,1 (3,0 au dessin)."

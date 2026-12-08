@@ -232,6 +232,19 @@ def _rail_tabs(layout):
                 for x0, x1, y0, y1 in scale_tray_rail_tabs(layout)), start=Compound([]))
 
 
+def _guide_chamfers(tray, centre_x):
+    """Over a sheet grille, which lies under the rim: a 45° chamfer along
+    each guide face's top edge, from the grille's top up to the rim, from the
+    rear to the cheeks' front, instead of a step."""
+    size, rim, guide_x = tray.guide_chamfer, tray.rim_top, tray.guide_x0
+    overshoot = 1.0
+    # Inside the guide face the cutter stays above the grille's top, clear of the tabs.
+    section = ((guide_x, rim - size), (guide_x + overshoot, rim - size),
+               (guide_x + overshoot, rim + overshoot), (guide_x - size - overshoot, rim + overshoot))
+    cut = _profile_along_y(section, tray.y_rear - overshoot, tray.cheek_y1 + overshoot)
+    return _mirrored_pair(cut, centre_x)
+
+
 def _shoulders(tray, centre_x):
     """Flanges resting on the base plate's side walls, carried back over the
     corner plugs, and the skirts that come down outside the walls to the
@@ -339,6 +352,8 @@ def build_tray(layout):
     body += _rails(tray, layout.centre_x, envelope) + _shoulders(tray, layout.centre_x)
     body += _rail_tabs(layout)
     body += _corner_plugs(tray, layout.centre_x) + _cheeks(tray, layout.centre_x)
+    if tray.guide_chamfer > 0.0:
+        body -= _guide_chamfers(tray, layout.centre_x)
     body = body - _under_slope(tray) + _rear_slope(tray) - _fold_relief(tray)
     body += _bumper_braces(tray) + _bumper_tower(tray) + _purge_splitter(tray)
     kerb, window = _window_and_kerb(tray)
@@ -493,6 +508,14 @@ def _mating(edge, layout, kerb_box):
     on_guide = any(_flat_in(box.min.X, box.max.X, x) for x in guides_x)
     if on_guide and _flat_in(box.min.Z, box.max.Z, tray.rim_top):
         return True
+    # Over a sheet grille, every edge of the guide faces' chamfers: a second
+    # chamfer on them would bite into the guide face under the grille's top.
+    size = tray.guide_chamfer
+    in_chamfer_band = any(box.min.X >= x0 - 1e-3 and box.max.X <= x1 + 1e-3
+                          for x0, x1 in ((tray.guide_x0 - size, tray.guide_x0),
+                                         (tray.guide_x1, tray.guide_x1 + size)))
+    if size > 0.0 and in_chamfer_band and box.min.Z >= tray.rim_top - size - 1e-3:
+        return True
     # The cheeks' inner faces, square against the grille's front wall's ends,
     # and the notch's sides in the rear wall, square beside the grille's corners.
     if on_guide and (box.min.Y >= tray.y_front - 1e-3 or box.max.Y <= tray.y_rear + tray.wall + 1e-3):
@@ -519,13 +542,14 @@ def _polish_edges(body, layout):
 
 
 @part
-def scale_tray(edge_chamfer=1.0, draft=False):
+def scale_tray(edge_chamfer=1.0, sheet_grille=False, draft=False):
     """
     Drip tray of the scale: one flat floor over the scale, a 45° rear slope open underneath for the cable, a ridge splitting the purge either side of the window's kerb, rails for the outer grille.
 
     edge_chamfer: size of the 45° chamfer on the exposed outer edges
+    sheet_grille: for the 1 mm stainless outer grille instead of the printed one
     """
-    layout = scale_layout()
+    layout = scale_layout(outer_sheet=sheet_grille)
     _refuse_misfit(layout)
     body = build_tray(layout)
     if not draft:

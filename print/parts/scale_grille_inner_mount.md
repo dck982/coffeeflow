@@ -29,6 +29,7 @@ The printed part under `scale_grille_inner_sheet`: what the printed cup grille h
 
 - Do not move the disc's underside off the printed grille's plate underside (48.5): the seat boss, the neck and the ring are placed from it, and the tower's socket from them.
 - Do not use the workshop's nylon-ring M3 nuts (4 mm tall) on M3-6 studs: the ring would not reach the thread. They need FHS-M3-8, whose tips then go 2 mm deeper into the tower.
+- Do not merge the mount and the tower into one part: the nuts are tightened with a screwdriver on the mount alone, before the tower goes on its magnets, and a column under the disc stands in the way (owner, 2026-12-08, tried and reverted).
 
 ## Changelog
 

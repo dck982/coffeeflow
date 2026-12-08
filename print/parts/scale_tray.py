@@ -232,17 +232,40 @@ def _rail_tabs(layout):
                 for x0, x1, y0, y1 in scale_tray_rail_tabs(layout)), start=Compound([]))
 
 
-def _guide_chamfers(tray, centre_x):
-    """Over a sheet grille, which lies under the rim: a 45° chamfer along
-    each guide face's top edge, from the grille's top up to the rim, from the
-    rear to the cheeks' front, instead of a step."""
+def _guide_chamfer_section(tray, run, overshoot):
+    """(X, Z) of the cutter that bevels the west guide face's top edge from
+    the grille's top up to the rim, `run` mm outward per mm up. Inside the
+    guide face it stays above the grille's top, clear of the tabs."""
     size, rim, guide_x = tray.guide_chamfer, tray.rim_top, tray.guide_x0
+    return ((guide_x, rim - size), (guide_x + overshoot, rim - size),
+            (guide_x + overshoot, rim + overshoot), (guide_x - (size + overshoot) * run, rim + overshoot))
+
+
+def _guide_slope_ramp(tray, overshoot):
+    """(Y, Z) of the room the west gentle slope may take: everything above
+    a plane rising toward the machine at the slope's own angle, from the
+    grille's top at guide_slope_y0, so the slope fades into the 45° chamfer
+    instead of ending on a vertical face."""
+    size, rim, run, y_full = tray.guide_chamfer, tray.rim_top, tray.guide_slope_run, tray.guide_slope_y0
+    y_end = tray.cheek_y1 + overshoot
+    return Polygon((y_full - (size + overshoot) * run, rim + overshoot), (y_full, rim - size),
+                   (y_full, rim - size - overshoot), (y_end, rim - size - overshoot),
+                   (y_end, rim + overshoot), align=None)
+
+
+def _guide_chamfers(tray, centre_x):
+    """Over a sheet grille, which lies under the rim: instead of a step, a
+    45° chamfer along each guide face's top edge from the rear to the
+    cheeks' front, and the gentler slope over it, full from guide_slope_y0
+    forward and fading out toward the machine."""
     overshoot = 1.0
-    # Inside the guide face the cutter stays above the grille's top, clear of the tabs.
-    section = ((guide_x, rim - size), (guide_x + overshoot, rim - size),
-               (guide_x + overshoot, rim + overshoot), (guide_x - size - overshoot, rim + overshoot))
-    cut = _profile_along_y(section, tray.y_rear - overshoot, tray.cheek_y1 + overshoot)
-    return _mirrored_pair(cut, centre_x)
+    chamfer = _profile_along_y(_guide_chamfer_section(tray, 1.0, overshoot),
+                               tray.y_rear - overshoot, tray.cheek_y1 + overshoot)
+    slope_section = _guide_chamfer_section(tray, tray.guide_slope_run, overshoot)
+    slope = _profile_along_y(slope_section, tray.y_rear - overshoot, tray.cheek_y1 + overshoot)
+    xs = [x for x, _ in slope_section]
+    slope &= _section_prism(_guide_slope_ramp(tray, overshoot), min(xs) - overshoot, max(xs) + overshoot)
+    return _mirrored_pair(chamfer + slope, centre_x)
 
 
 def _shoulders(tray, centre_x):
@@ -508,12 +531,13 @@ def _mating(edge, layout, kerb_box):
     on_guide = any(_flat_in(box.min.X, box.max.X, x) for x in guides_x)
     if on_guide and _flat_in(box.min.Z, box.max.Z, tray.rim_top):
         return True
-    # Over a sheet grille, every edge of the guide faces' chamfers: a second
+    # Over a sheet grille, every edge of the guide faces' chamfers and slopes: a second
     # chamfer on them would bite into the guide face under the grille's top.
     size = tray.guide_chamfer
+    width = size * tray.guide_slope_run
     in_chamfer_band = any(box.min.X >= x0 - 1e-3 and box.max.X <= x1 + 1e-3
-                          for x0, x1 in ((tray.guide_x0 - size, tray.guide_x0),
-                                         (tray.guide_x1, tray.guide_x1 + size)))
+                          for x0, x1 in ((tray.guide_x0 - width, tray.guide_x0),
+                                         (tray.guide_x1, tray.guide_x1 + width)))
     if size > 0.0 and in_chamfer_band and box.min.Z >= tray.rim_top - size - 1e-3:
         return True
     # The cheeks' inner faces, square against the grille's front wall's ends,

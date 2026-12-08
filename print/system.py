@@ -1279,11 +1279,12 @@ def scale_layout(outer_sheet=False):
     # touched without pressure.
     y_rear = measured("scale_taquet_saillie") - measured("scale_bouche_profondeur")
     # The flanges rest on the plate's side walls and their top is the rim:
-    # flush with a printed grille's top; over a sheet grille, 1.2 mm thick
-    # (six 0.2 layers over the wall) so the rim stands as little above the
-    # grille as the bridge allows.
+    # flush with a printed grille's top; over a sheet grille, 1.0 mm thick
+    # (five 0.2 layers over the wall) so the rim stands as little above the
+    # grille as the bridge allows: the flange rests on the wall it bridges,
+    # so it carries the load in compression, not in bending.
     wall_top = measured("scale_tole_paroi_hauteur")
-    rim_top = wall_top + 1.2 if outer_sheet else grille_outer.top
+    rim_top = wall_top + 1.0 if outer_sheet else grille_outer.top
     tray = SimpleNamespace(
         wall=tray_wall, floor=2.5,
         # Inside the mouth the tray stands 2.5 mm off each cheek: the screws'
@@ -1310,8 +1311,16 @@ def scale_layout(outer_sheet=False):
         rail_top=grille_outer.top - grille_outer.thickness, rail_width=3.0,
         # Over a sheet grille the rim stands above the grille's top: a 45°
         # chamfer along each guide face's top edge runs from the grille's top
-        # to the rim, on to the cheeks' front, instead of a step.
+        # to the rim, on to the cheeks' front, instead of a step. Where the
+        # tray has room for it, a gentler slope replaces it: one 0.2 layer
+        # every 0.84 mm (two lines of the 0.4 nozzle), so 13°. In the mouth
+        # the 2.5 mm side wall leaves no room for it, nor the corner plugs
+        # near the machine face, where their 45° underside comes up to the
+        # platform: the slope is full from Y 4, where the plug stands over
+        # 4 mm thick under it, and fades out toward the machine on a ramp at
+        # its own angle, so it meets the chamfer without a vertical face.
         guide_chamfer=rim_top - grille_outer.top,
+        guide_slope_run=0.84 / 0.2, guide_slope_y0=4.0,
         # A sheet grille's fold is rounded inside: a 45° chamfer of this size
         # on the front wall's top front edge clears a fold of inside radius up
         # to 1.7 times it, so no bend tooling lifts the grille off the rails.

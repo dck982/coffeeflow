@@ -19,7 +19,7 @@ Les fichiers `captures/` sont locaux et ignorés par Git.
 
 ## Réglages en cours
 
-Profil actif **« Adaptive LM1 »** (`profiles/adaptive-lm1.json` @ `42da617` : Fill fini sur 2 bar, Dripping pompe arrêtée) à partir de l'infusion qui suit le 9/12 à 15 h 11 (@ `519c881` le 9/12 à 15 h 11), avec **puck screen** ; « Dark Chocolate » (`profiles/dark-chocolate.json` @ `f0a8d87`) du 8/12 à 14 h 17 au 9/12 à 8 h 41, à partir de l'infusion qui suit le 8/12 à 10 h 55, comme le 7/12 à 9 h 46 et à 14 h 17 ; à partir de l'infusion qui suit le 9/12 à 15 h 11, **précharge de 5 s** (7 s le 9/12 à 15 h 11, 5 s le 9/12 à 8 h 41) ; « single espresso » avec déclin (`profiles/single-espresso.json` @ `f0e6956`) le 8/12 à 10 h 55 ; « single espresso » sans déclin avant. **ViCafé neuf** à partir de l'infusion qui suit le 25 novembre à 9 h 07 (Cozy Chocolate du 15 au 25 novembre,
+Profil actif **« Classic LM1 »** (`profiles/classic-lm1.json` @ `f31e856`, ratio 1:2, soit **15 g**) à partir de l'infusion qui suit le 9/12 à 15 h 11, avec **puck screen** ; « Adaptive LM1 » (`profiles/adaptive-lm1.json` @ `519c881`) le 9/12 à 15 h 11, puis @ `42da617` (Fill fini sur 2 bar, Dripping pompe arrêtée) en réserve ; « Dark Chocolate » (`profiles/dark-chocolate.json` @ `f0a8d87`) du 8/12 à 14 h 17 au 9/12 à 8 h 41, à partir de l'infusion qui suit le 8/12 à 10 h 55, comme le 7/12 à 9 h 46 et à 14 h 17 ; à partir de l'infusion qui suit le 9/12 à 15 h 11, **précharge de 5 s** (7 s le 9/12 à 15 h 11, 5 s le 9/12 à 8 h 41) ; « single espresso » avec déclin (`profiles/single-espresso.json` @ `f0e6956`) le 8/12 à 10 h 55 ; « single espresso » sans déclin avant. **ViCafé neuf** à partir de l'infusion qui suit le 25 novembre à 9 h 07 (Cozy Chocolate du 15 au 25 novembre,
 ViCafé du 29 octobre au 11 novembre), panier LM1 41 mm, **porte-filtre
 sans fond**. Dernière configuration sauvegardée : `configs/261209-154123.json`
 (schéma 15 ; `configs/261209-095037.json`, précharge de 7 s, avant ; `configs/261202-104419.json`, schéma 14, `configs/261201-102721.json` et `configs/261129-133741.json` avant) ; les changements suivants sont lus dans les captures. Le profil
@@ -40,7 +40,7 @@ L'historique des réglages avant le 4 novembre est dans
 | Consigne | **90 °C** à partir de l'infusion qui suit le 30/11 à 14 h 04 | 30 novembre (92 °C du 17 novembre ; 90 °C du 29 octobre ; 91 °C du 24 octobre ; 92 °C du 13 octobre ; 90 °C avant) |
 | Remplissage | **Dark Chocolate : 4 ml/s au Digmesa limités à 3 bar, fin à 1 g en tasse (10 s au plus)** à partir de l'infusion qui suit le 8/12 à 10 h 55, comme le 7/12 ; single espresso : 4,5 ml/s, fin à 0,8 bar (10 s au plus), le 8/12 à 10 h 55 et le 6/12 à 13 h 16 ; avant, pompe à 40 % (MPB015), fin à 0,8 bar (10 s au plus) | 2 décembre (100 % avec la MPB003 depuis le 16 novembre, 15 h 02 (70 % du 24 octobre ; 75 % avant) |
 | Pré-infusion | **Dark Chocolate : aucune, montée à la pression, 8,8 bar sans rampe, limitée à 5 ml/s, finie à 8 g en tasse (30 s au plus)** à partir de l'infusion qui suit le 8/12 à 10 h 55, comme le 7/12 ; single espresso : 2,8 ml/s limités à 2,75 bar, 6 s, puis montée de 2,8 à 9 ml/s en 2,5 s limitée à 9 bar, finie à 8 bar, le 8/12 à 10 h 55 et le 6/12 à 13 h 16 ; avant, pompe à 25 % (MPB015, 50 % avec la MPB003 jusqu'au 1/12), **6 s**, fin au temps, sans fin sur le poids | 6 s à partir de l'infusion qui suit le 4/12 à 14 h 15 (désactivée, mode « aucun », à 14 h 15 ; 8 s du 3/12 à 13 h 38 au 4/12 à 9 h 43 ; 6 s depuis l'infusion qui suit le 29/11 à 13 h 19 ; fin à 4 s ou au premier poids en tasse depuis le 5 octobre, 7 h 59) |
-| Infusion | **Dark Chocolate : de 8,8 à 5,5 bar en 6 s, linéaire, limitée à 3 ml/s, arrêt à 20 g (30 s au plus), anticipation 0,5 g** à partir de l'infusion qui suit le 8/12 à 10 h 55, comme le 7/12 ; single espresso avec déclin : plateau à 9 bar limité à 9 ml/s jusqu'à 8 g, puis déclin linéaire de 9 à 5,5 bar en 6 s, limité à 9 ml/s, arrêt à 20 g (30 s au plus par phase), le 8/12 à 10 h 55 ; single espresso : 9 bar limités à 9 ml/s, arrêt à 20 g (60 s au plus), anticipation 0,5 g, plafond de pompe global 60 %, le 6/12 à 13 h 16 ; avant, pompe jusqu'à 60 % (MPB015, 100 % avec la MPB003 jusqu'au 1/12), cible 9 bar, arrêt à **20 g** ou 27 s, pompe arrêtée **0,5 g** avant la cible à partir de l'infusion qui suit le 29/11 à 13 h 19 (1,0 g depuis le 4 novembre après 9 h 44, 1,5 g du 31 octobre) ; **sans cible débit** à partir de l'infusion qui suit le 01/12 à 9 h 38 (1,30 g/s depuis l'infusion qui suit le 27/11 à 14 h 41 ; aucune du 24/11 à 14 h 18 au 27/11 à 14 h 41) | cible depuis le 1er novembre, 13 h 31 |
+| Infusion | **Classic LM1 : saturation sous 2 bar, puis 1,2 → 1,1 g/s en tasse limités à 9 bar, arrêt au ratio 1:2 (15 g), anticipation 0,5 g** à partir de l'infusion qui suit le 9/12 à 15 h 11 ; Adaptive LM1 (Extraction au débit d'entrée, 20 g) le 9/12 à 15 h 11 ; Dark Chocolate : de 8,8 à 5,5 bar en 6 s, linéaire, limitée à 3 ml/s, arrêt à 20 g (30 s au plus), anticipation 0,5 g, à partir de l'infusion qui suit le 8/12 à 10 h 55, comme le 7/12 ; single espresso avec déclin : plateau à 9 bar limité à 9 ml/s jusqu'à 8 g, puis déclin linéaire de 9 à 5,5 bar en 6 s, limité à 9 ml/s, arrêt à 20 g (30 s au plus par phase), le 8/12 à 10 h 55 ; single espresso : 9 bar limités à 9 ml/s, arrêt à 20 g (60 s au plus), anticipation 0,5 g, plafond de pompe global 60 %, le 6/12 à 13 h 16 ; avant, pompe jusqu'à 60 % (MPB015, 100 % avec la MPB003 jusqu'au 1/12), cible 9 bar, arrêt à **20 g** ou 27 s, pompe arrêtée **0,5 g** avant la cible à partir de l'infusion qui suit le 29/11 à 13 h 19 (1,0 g depuis le 4 novembre après 9 h 44, 1,5 g du 31 octobre) ; **sans cible débit** à partir de l'infusion qui suit le 01/12 à 9 h 38 (1,30 g/s depuis l'infusion qui suit le 27/11 à 14 h 41 ; aucune du 24/11 à 14 h 18 au 27/11 à 14 h 41) | cible depuis le 1er novembre, 13 h 31 |
 | Purge | pompe à **50 %** (MPB015), 10 s au plus (lu dans `configs/261202-104419.json`) | 2 décembre (100 % avec la MPB003) ; 15 s depuis la configuration du 25/11 ; 100 % et 30 s dans celle du 20/11 ; 80 % et 10 s au plus du 24 octobre, 10 h 22 |
 | Puck screen | **posé à chaque infusion** à partir de l'infusion qui suit le 9/12 à 8 h 41, retiré seulement après une tasse « excellent » pour juger son effet ; **aucun** du 6/12 à 13 h 16 (oublié, puis laissé de côté) ; avant, **58 mm** posé sur la galette, **trous espacés face à la douche, mesh face au café** depuis le 5/12 à 10 h 24 (l'inverse le 4/12 à 14 h 15) | 4 décembre, 14 h 15 |
 | Machine | fermée (panneaux posés), filtre ECM Aqua Aroma Crema dans le réservoir ; état final. Remplissage à 70 % : 2,9 à 3,3 ml/s avec la vibratoire, 3,6 ml/s avec la MPB003 | 10 octobre |
@@ -4285,24 +4285,88 @@ sur la précharge, estimé. Rien ne sépare leurs effets sur le goût.
   +3,7 °C). Le 9/12 à 8 h 41, 5 s avaient donné +0,47 °C avec Dark
   Chocolate, dont l'écoulement emporte la chaleur sans pause.
 
-**Prochaine infusion** : Adaptive LM1 @ `42da617`, précharge de 5 s, puck
-screen.
+Ces attendus restent ceux d'Adaptive LM1 @ `42da617` quand il reviendra ;
+la décision suivante le remplace pour la prochaine infusion.
 
-| Point | Attendu (prochaine infusion, MPB015, écran et sensors 1.2.1, `profiles/adaptive-lm1.json` @ `42da617`, **précharge 5 s à 90 %**, puck screen, ViCafé, Philos 27, 7,5 g) |
+**Décision révisée** (David, après lecture de la fiche d'Adaptive v3 et de
+celle d'Automatic Pro v3). Adaptive vise les torréfactions claires à
+moyennes ; la fiche d'Automatic Pro recommande **Classic** pour les grains
+foncés, avec 90 à 93 °C et un ratio de 1:1,5 à 1:2. Prochaine infusion en
+**« Classic LM1 »** : `profiles/classic-lm1.json` @ `f31e856`, importé de
+`tmp/profiles/Classic [Automatic Pro] v3.6.json` (18 g en 58 mm, 93 °C)
+par `coffeetool profile import` puis remanié, et chargé dans la machine le
+9/12 (`profile load` : relu, identique). Précharge de 5 s
+(`configs/261209-154123.json`), puck screen, 1.2.1, MPB015, ViCafé,
+Philos 27, 7,5 g.
+
+*Mise à l'échelle.* Débits et volumes pompés × 0,5 (surface du LM1) ;
+poids × 7,5 / 18 ; condition « 36 g » retirée, la fin reste le **ratio
+de 1:2, soit 15 g** ; anticipation de 0,5 g (l'import en mettait 1,0 sur
+36 g) ; une seule température de **90 °C**. Le débit des profils Gaggimate
+est estimé par un modèle de leur pompe vibratoire (puissance et
+pression) ; notre Digmesa le mesure. Après la goutte, le débit des phases
+ramp et brew est le débit en tasse (g/s) : la sortie « débit ≥ 4 ml/s »
+d'Extraction Start devient « débit en tasse ≥ 2 g/s » (≈ deux fois la
+consigne d'extraction : la galette s'ouvre) et les consignes d'extraction
+sont en g/s.
+
+| # | Phase | Kind | Consigne | Fin |
+| --- | --- | --- | --- | --- |
+| 1 | Stabilize | filling | pompe arrêtée | pression ≤ 0,7 bar ; 4 s |
+| 2 | Fill Headspace | filling | 3 ml/s, ≤ 2 bar | pression ≥ 1 bar ; 20 s |
+| 3 | Start Saturate | preinfusion | 1,5 ml/s, ≤ 2 bar | 1,7 g ; débit ≤ 0,5 ml/s ; 10 ml pompés ; 10 s |
+| 4 | Stabilize Saturate | preinfusion | 3 ml/s, ≤ 1,8 bar | 1,7 g ; débit ≥ 0,7 ml/s ; 1 s |
+| 5 | Extraction Start | ramp | rampe vers 9 bar en 5 s, ≤ 3 g/s | 5 ml pompés ; débit en tasse ≥ 2 g/s ; 1,8 g ; 5 s |
+| 6 | Stabilize Extraction | brew | 1,2 g/s depuis la mesure, en 1 s ; ≤ 9 bar | 2 s |
+| 7 | Extraction | brew | 1,2 → 1,1 g/s en 40 s ; ≤ 9 bar | ratio ≥ 2 (15 g) ; 90 s |
+
+*Plusieurs changements à la fois, voulu.* Profil, poids cible (15 g au
+lieu de 20) et précharge (5 s au lieu de 7) changent ensemble ; rien ne
+séparera leurs effets sur le goût. Le ratio et la température sont les
+deux leviers que la fiche donne contre l'amertume.
+
+*Attendus estimés.*
+
+- *Stabilize* finit tout de suite : la pression au départ est sous
+  0,7 bar (0,53 bar cette fois).
+- *Fill Headspace.* 1 bar vers 33 ml d'amont, comme les deux dernières
+  infusions (32,9 et 30,9 ml), soit ≈ 10 à 12 s à 3 ml/s.
+- *Start Saturate.* Fin sur 1,7 g en tasse ou sur la pompe au plancher
+  sous 2 bar (débit ≤ 0,5 ml/s : plus d'impulsion du Digmesa depuis
+  0,8 s ; la pompe à 15 % débitait 0,33 ml/s à 2–4 bar pendant Dripping),
+  en 3 à 7 s. Le seuil de 0,5 ml/s n'a jamais servi : sa sortie est à
+  vérifier.
+- *Stabilize Saturate* et *Extraction Start* sont courts (≤ 1 s et
+  ≤ 5 s) ; la rampe finira sur le poids ou les 5 ml pompés bien avant
+  9 bar, et le retard de la cascade vu le 9/12 à 15 h 11 devrait peu
+  compter.
+- *Extraction.* 1,1 à 1,2 g/s en tasse ; la galette au chiffre 27 passait
+  1,6 g/s à 7 à 8 bar, donc pression sous 9 bar, probablement 5 à
+  7,5 bar, en baisse quand la galette s'ouvre. ≈ 12 s de 2 à 15 g.
+- *Durée* : ≈ 30 à 35 s du début du remplissage à l'arrêt.
+- *Chauffe.* Précharge de 5 s, ≈ 5,5 kJ. La saturation lente (1,5 ml/s,
+  puis pompe au plancher) n'a jamais été mesurée sous la loi au débit :
+  tasse estimée entre +1,5 et +4 °C, sans plus de précision.
+
+**Prochaine infusion** : Classic LM1, précharge de 5 s, puck screen,
+15 g.
+
+| Point | Attendu (prochaine infusion, MPB015, écran et sensors 1.2.1, `profiles/classic-lm1.json` @ `f31e856`, **précharge 5 s à 90 %**, puck screen, ViCafé, Philos 27, 7,5 g) |
 | --- | --- |
-| Profil | 1.2.1 ; profil de la capture identique au fichier ; Fill sur 2 bar, Dripping pompe arrêtée |
+| Profil | 1.2.1 ; profil de la capture identique au fichier ; sept phases |
 | Moulin, dose | chiffre 27 ; 7,5 g ; ratio = poids final / dose |
 | Préparation | WDT, puck screen |
 | Routine | NTC à l'ouverture du guide, retour à la consigne et durée sur le groupe notés |
 | Précharge | phase de 5,0 à 5,2 s ; SSR 5,2 à 5,7 kJ |
-| Remplissage | Prefill de 5 s à 4 ml/s ; Fill fini sur 2 bar entre 9,5 et 10,5 s et 37 à 42 ml depuis le début du remplissage ; pic de pression après la sortie de 2,4 à 2,9 bar, **sous 3 bar** |
-| Compressing | 3 bar atteints puis tenus ; **durée et volume pompé jusqu'au débit ≤ 1,5 ml/s notés** ; fin sur le débit, plus de 1 s, pas à 12 s |
-| Mouillage | goutte : phase, temps et volume d'amont notés (43,8 ml cette fois) |
-| Dripping | 6 s, **pompe à 0 %** ; pression en fin de phase sous 2 bar, notée ; poids gagné noté |
-| Pressurize | pression de départ notée ; 7,7 bar atteints ou pression à l'échéance de 6 s notée ; régulation (`cup_flow`) notée |
-| Extraction | débit d'entrée et pression notés ; 8,6 bar au plus ; résistance de 4,3 à 5,0 bar·s/g, perte notée |
-| Durée | du remplissage à l'arrêt : 30 à 36 s |
-| Arrêt | 19,5 à 19,8 g ; final 20,0 à 20,6 g |
-| Chauffe | SSR avant la montée 18,5 à 19,8 kJ ; **tasse entre +2,5 et +3,5 °C** ; reprise de la chauffe après le remboursement notée |
+| Stabilize | finie sur la pression en moins de 0,2 s |
+| Fill Headspace | 3 ± 0,3 ml/s ; fin sur 1 bar entre 9 et 13 s, 28 à 36 ml |
+| Start Saturate | 2 bar au plus ; **condition de fin, durée et volume pompé notés** (attendu 3 à 7 s) ; pas à 10 s |
+| Mouillage | goutte : phase, temps et volume d'amont notés |
+| Stabilize Saturate | 1 s au plus ; condition de fin notée |
+| Extraction Start | 5 s au plus ; condition de fin et pression en fin de phase notées |
+| Extraction | **1,05 à 1,25 g/s** en tasse ; pression sous 9 bar, notée au début et à la fin ; résistance et perte de la fenêtre glissante |
+| Durée | du remplissage à l'arrêt : 28 à 38 s |
+| Arrêt | 14,5 à 14,8 g ; final 15,0 à 15,6 g ; ratio 2,0 à 2,1 |
+| Chauffe | tasse entre +1,5 et +4 °C, notée ; SSR avant la montée et reprise de la chauffe notées |
 | Mesures | si échantillon : TDS et extraction |
-| Tasse | au regard de cette infusion (« un peu amer, mais bon dans l'ensemble ») |
+| Tasse | au regard de cette infusion (« un peu amer, mais bon dans l'ensemble », 1:2,74, +4,69 °C) |

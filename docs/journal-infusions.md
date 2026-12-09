@@ -19,10 +19,10 @@ Les fichiers `captures/` sont locaux et ignorés par Git.
 
 ## Réglages en cours
 
-Profil actif **« Dark Chocolate »** (`profiles/dark-chocolate.json` @ `f0a8d87`) à partir de l'infusion qui suit le 8/12 à 10 h 55, comme le 7/12 à 9 h 46 et à 14 h 17 ; à partir de l'infusion qui suit le 9/12 à 8 h 41, **précharge de 7 s** (5 s le 9/12 à 8 h 41) ; « single espresso » avec déclin (`profiles/single-espresso.json` @ `f0e6956`) le 8/12 à 10 h 55 ; « single espresso » sans déclin avant. **ViCafé neuf** à partir de l'infusion qui suit le 25 novembre à 9 h 07 (Cozy Chocolate du 15 au 25 novembre,
+Profil actif **« Adaptive LM1 »** (`profiles/adaptive-lm1.json` @ `c4dbd5c`) à partir de l'infusion qui suit le 9/12 à 8 h 41, avec **puck screen** ; « Dark Chocolate » (`profiles/dark-chocolate.json` @ `f0a8d87`) du 8/12 à 14 h 17 au 9/12 à 8 h 41, à partir de l'infusion qui suit le 8/12 à 10 h 55, comme le 7/12 à 9 h 46 et à 14 h 17 ; à partir de l'infusion qui suit le 9/12 à 8 h 41, **précharge de 7 s** (5 s le 9/12 à 8 h 41) ; « single espresso » avec déclin (`profiles/single-espresso.json` @ `f0e6956`) le 8/12 à 10 h 55 ; « single espresso » sans déclin avant. **ViCafé neuf** à partir de l'infusion qui suit le 25 novembre à 9 h 07 (Cozy Chocolate du 15 au 25 novembre,
 ViCafé du 29 octobre au 11 novembre), panier LM1 41 mm, **porte-filtre
-sans fond**. Dernière configuration sauvegardée : `configs/261202-104419.json`
-(schéma 14 ; `configs/261201-102721.json` et `configs/261129-133741.json` avant) ; les changements suivants sont lus dans les captures. Le profil
+sans fond**. Dernière configuration sauvegardée : `configs/261209-095037.json`
+(schéma 15 ; `configs/261202-104419.json`, schéma 14, `configs/261201-102721.json` et `configs/261129-133741.json` avant) ; les changements suivants sont lus dans les captures. Le profil
 « turbo shot » et ses essais sont dans [turboshot.md](turboshot.md).
 L'historique des réglages avant le 4 novembre est dans
 `git show 7c17133:docs/journal-infusions.md`.
@@ -42,7 +42,7 @@ L'historique des réglages avant le 4 novembre est dans
 | Pré-infusion | **Dark Chocolate : aucune, montée à la pression, 8,8 bar sans rampe, limitée à 5 ml/s, finie à 8 g en tasse (30 s au plus)** à partir de l'infusion qui suit le 8/12 à 10 h 55, comme le 7/12 ; single espresso : 2,8 ml/s limités à 2,75 bar, 6 s, puis montée de 2,8 à 9 ml/s en 2,5 s limitée à 9 bar, finie à 8 bar, le 8/12 à 10 h 55 et le 6/12 à 13 h 16 ; avant, pompe à 25 % (MPB015, 50 % avec la MPB003 jusqu'au 1/12), **6 s**, fin au temps, sans fin sur le poids | 6 s à partir de l'infusion qui suit le 4/12 à 14 h 15 (désactivée, mode « aucun », à 14 h 15 ; 8 s du 3/12 à 13 h 38 au 4/12 à 9 h 43 ; 6 s depuis l'infusion qui suit le 29/11 à 13 h 19 ; fin à 4 s ou au premier poids en tasse depuis le 5 octobre, 7 h 59) |
 | Infusion | **Dark Chocolate : de 8,8 à 5,5 bar en 6 s, linéaire, limitée à 3 ml/s, arrêt à 20 g (30 s au plus), anticipation 0,5 g** à partir de l'infusion qui suit le 8/12 à 10 h 55, comme le 7/12 ; single espresso avec déclin : plateau à 9 bar limité à 9 ml/s jusqu'à 8 g, puis déclin linéaire de 9 à 5,5 bar en 6 s, limité à 9 ml/s, arrêt à 20 g (30 s au plus par phase), le 8/12 à 10 h 55 ; single espresso : 9 bar limités à 9 ml/s, arrêt à 20 g (60 s au plus), anticipation 0,5 g, plafond de pompe global 60 %, le 6/12 à 13 h 16 ; avant, pompe jusqu'à 60 % (MPB015, 100 % avec la MPB003 jusqu'au 1/12), cible 9 bar, arrêt à **20 g** ou 27 s, pompe arrêtée **0,5 g** avant la cible à partir de l'infusion qui suit le 29/11 à 13 h 19 (1,0 g depuis le 4 novembre après 9 h 44, 1,5 g du 31 octobre) ; **sans cible débit** à partir de l'infusion qui suit le 01/12 à 9 h 38 (1,30 g/s depuis l'infusion qui suit le 27/11 à 14 h 41 ; aucune du 24/11 à 14 h 18 au 27/11 à 14 h 41) | cible depuis le 1er novembre, 13 h 31 |
 | Purge | pompe à **50 %** (MPB015), 10 s au plus (lu dans `configs/261202-104419.json`) | 2 décembre (100 % avec la MPB003) ; 15 s depuis la configuration du 25/11 ; 100 % et 30 s dans celle du 20/11 ; 80 % et 10 s au plus du 24 octobre, 10 h 22 |
-| Puck screen | **aucun** à partir du 6/12 à 13 h 16 (oublié, puis laissé de côté) ; avant, **58 mm** posé sur la galette, **trous espacés face à la douche, mesh face au café** depuis le 5/12 à 10 h 24 (l'inverse le 4/12 à 14 h 15) | 4 décembre, 14 h 15 |
+| Puck screen | **posé à chaque infusion** à partir de l'infusion qui suit le 9/12 à 8 h 41, retiré seulement après une tasse « excellent » pour juger son effet ; **aucun** du 6/12 à 13 h 16 (oublié, puis laissé de côté) ; avant, **58 mm** posé sur la galette, **trous espacés face à la douche, mesh face au café** depuis le 5/12 à 10 h 24 (l'inverse le 4/12 à 14 h 15) | 4 décembre, 14 h 15 |
 | Machine | fermée (panneaux posés), filtre ECM Aqua Aroma Crema dans le réservoir ; état final. Remplissage à 70 % : 2,9 à 3,3 ml/s avec la vibratoire, 3,6 ml/s avec la MPB003 | 10 octobre |
 
 Depuis l'écran 0.4.22, la capture (schéma v3) enregistre les versions du
@@ -178,6 +178,7 @@ Git).
 | --- | --- | --- |
 | Température | **première** | Les meilleurs cafés d'avant étaient à « 93 °C » affichés par la machine. Avec l'offset de −14 °C (10 octobre), la consigne désigne l'eau au panier : les infusions jusqu'au 9 octobre, 87,7 à 89,3 °C en tasse à l'ancien offset, avaient environ 84 à 86 °C au panier, 4 à 6 °C sous la consigne. Le goût un peu sous-extrait de ces infusions va dans ce sens. Reprendre à 90 °C avec 0.4.4. Le 13 octobre, 92 °C ne donne que +1,0 °C en NTC tasse (besoin de l'eau calculé pour 90 °C), avec un peu d'amertume. L'après-midi, à 22 g, la NTC tasse arrive au critère (91,96 °C, cause non identifiée) et le goût est impeccable : la température n'était pas la cause de l'amertume |
 | Pression | basse | Peu de marge attendue, mais une pression plus basse (≈ 8,5 bar) vaut un essai. Avant, 9 → 8 bar à débit égal avait donné de la rondeur, mais sur un grain avec 30 % de robusta ; sur le ViCafé, tous les bons cafés étaient à 9 bar. Les « 9 bar » d'avant venaient de la machine, ceux d'aujourd'hui du XDB401 (plateau à 8,87 bar). Essai à débit égal : baisser la pression ralentit le débit, ouvrir la mouture en même temps, sinon l'amertume du ralentissement se lit comme un effet de la pression |
+| Remplissage de Dark Chocolate fini au débit | après Adaptive LM1 | Le remplissage de Dark Chocolate (4 ml/s limités à 3 bar) finit à 10 s : la limite de 3 bar n'est jamais atteinte (2,0 à 3,1 bar en fin, débit constant à 3,8–4,0 ml/s), et la galette n'est serrée que par la montée, pendant laquelle tombe la goutte. Une fin au temps laisse la galette plus ou moins serrée selon sa résistance (2,05 bar le 9/12 à 8 h 41, la plus basse et la plus amère). Piste : tenir 3 bar après le remplissage et finir sur la saturation de la galette (débit Digmesa ≤ 1,5 à 2 ml/s, 15 s au plus), comme la phase Compressing d'Adaptive, sans remplissage plus rapide. Raison (David) : remplir doucement, puis serrer la galette avant la montée, pour qu'elle tienne au lieu d'être brassée par une eau qui la noie. Adaptive LM1 mesure d'abord le temps pour atteindre 3 bar et la durée de la compression |
 | Poids | basse | 22 g (ratio 2,75) est le point retenu pour 8 g. Avant : ratio 2,70 à 2,85 retenu, 24 g (ratio 3,00) amer à galette impeccable. Le filet blondit déjà à 22 g. Seul ajustement possible : jusqu'à ≈ 23 g si la mouture plus grosse laisse le filet encore crémeux à 22 g, une galette rapide s'épuisant plus tard. 23 g essayé du 11 au 13 octobre ; à 92 °C, filet fin et blond à la fin : retour à 22 g, impeccable le 13 octobre à 13 h 29 |
 
 ### Repère : recette du torréfacteur pour le mélange ViCafé
@@ -3983,39 +3984,74 @@ préparation de 179,0 s. Tasse de 117,9 g.
   intermédiaire (6 à 6,5 s, ≈ +1,5 à +2 °C en tasse au taux mesuré ici)
   dirait en plus où le goût bascule.
 
-**Décision** (David). **Précharge de 7 s** au lieu de 5 s, à 90 %, réglée
-à l'écran ; le reste inchangé : `profiles/dark-chocolate.json` @
-`f0a8d87`, 1.2.1, MPB015, ViCafé, Philos 27, 7,5 g, sans puck screen.
-TDS seulement si David garde un échantillon.
+**Décision** (David). **Profil « Adaptive LM1 »** pour la prochaine
+infusion : `profiles/adaptive-lm1.json` @ `c4dbd5c`, chargé dans la
+machine le 9/12 après l'analyse (`profile load` : relu, identique).
+**Précharge de 7 s** à 90 % (`configs/261209-095037.json`, schéma 15).
+**Puck screen** posé ; David le garde à chaque infusion et ne l'enlève
+que sur une tasse « excellent », pour voir s'il compte. 1.2.1, MPB015,
+ViCafé, Philos 27, 7,5 g. TDS seulement si David garde un échantillon.
 
-*Un seul changement.* Jusqu'à la fin du remplissage, l'hydraulique ne
-dépend pas de la précharge : un écart de résistance ou de durée vient de
-la galette. La tasse se lit entre cette infusion (5 s, +0,47 °C, un peu
-trop amère) et le 8/12 à 14 h 17 (8 s, +2,83 °C, excellent).
+*Plusieurs changements à la fois, voulu.* Profil, précharge et puck screen
+changent ensemble, et rien ne séparera leurs effets sur le goût. Le but
+est d'ouvrir des pistes et de mesurer ce que fait la galette du LM1 sous
+un remplissage suivi d'une compression à 3 bar, pour revenir ensuite aux
+profils existants (voir la piste « Remplissage de Dark Chocolate fini au
+débit »).
 
-*Attendus estimés.* Au taux mesuré entre 5 et 8 s (≈ 0,8 °C par seconde
-de précharge, entre +0,47 et +2,83 °C), 7 s donnent ≈ +2,0 °C en tasse.
-Dette de 7 × 90 ≈ 630 %·s (≈ 7,2 kJ au SSR) ; la montée en retient
-≈ 410 à 450 %·s, la dette est rendue pendant le déclin, puis l'appoint
-reprend à ≈ 30 %. Énergie totale à peu près inchangée (≈ 19,3 à
-19,6 kJ), ≈ 18 kJ avant la montée.
+*Adaptive LM1.* Adaptive v3 de Gaggimate (`tmp/profiles/Adaptive v3.json`,
+18 g en 58 mm), importé par `coffeetool profile import` après mise à
+l'échelle : débits et volumes pompés × 0,5 (surface du LM1, la moitié de
+celle du 58 mm), poids de fin 36 g → 20 g, une seule température de 90 °C
+(93 puis 88 °C par phase chez Gaggimate, que notre format ignore). La
+rampe Pressurize visait 11 bar en 6 s, au-dessus de l'OPV : elle vise
+10 bar en 5,5 s, même pente depuis 0,1 bar.
 
-**Prochaine infusion** : Dark Chocolate, précharge de 7 s.
+| Phase | Kind | Consigne | Fin |
+| --- | --- | --- | --- |
+| Prefill | filling | 4 ml/s | 5 s |
+| Fill | filling | 4 ml/s | 3 bar (12 s au plus) |
+| Compressing | preinfusion | 3 bar, ≤ 3,4 ml/s | **débit Digmesa ≤ 1,5 ml/s** (12 s au plus) |
+| Dripping | preinfusion | 0,1 bar : pompe à l'arrêt, pression relâchée | 6 s |
+| Pressurize | ramp | rampe vers 10 bar en 5,5 s, ≤ 1,75 ml/s | 7,7 bar |
+| Extraction | brew | débit pris à la mesure d'entrée, vers 1,75 ml/s en 60 s, ≤ 8,6 bar | 20 g (anticipation 0,5 g) |
 
-| Point | Attendu (prochaine infusion, MPB015, écran et sensors 1.2.1, `profiles/dark-chocolate.json` @ `f0a8d87`, **précharge 7 s à 90 %**, sans puck screen, ViCafé, Philos 27, 7,5 g) |
+Les phases Compressing, Pressurize et Extraction finissent aussi sur
+50 ml pompés dans la phase, et toutes sur 20 g. Après la goutte, le débit
+des phases ramp et brew est le débit en tasse (g/s) : la limite de
+Pressurize et la consigne d'Extraction sont en g/s. Ramenée à l'épaisseur
+de la galette, la consigne d'Extraction vaudrait ≈ 2,1 g/s plutôt que
+1,75 ; avec une transition de 60 s pour une phase de ≈ 15 s, elle reste
+proche du débit mesuré à l'entrée.
+
+*Attendus estimés.* Remplissage comme celui de Dark Chocolate (≈ 4 ml/s,
+3 bar vers 40 à 45 ml), donc vers 10 à 11 s depuis le début du
+remplissage. La compression à 3 bar fait tomber le débit à mesure que la
+galette se sature ; elle ne s'estime pas faute de mesure à pression tenue,
+et c'est ce que l'infusion doit montrer. Goutte attendue pendant
+Compressing ou Dripping. Infusion plus longue que Dark Chocolate (≈ 35 à
+45 s du remplissage à l'arrêt). Chauffe : la loi au débit tient pendant
+filling et preinfusion, le remboursement de la précharge part à
+Pressurize ; une pause de 6 s sans débit et une extraction plus lente
+rendent la tasse difficile à prévoir (de +1 à +3 °C).
+
+**Prochaine infusion** : Adaptive LM1, précharge de 7 s, puck screen.
+
+| Point | Attendu (prochaine infusion, MPB015, écran et sensors 1.2.1, `profiles/adaptive-lm1.json` @ `c4dbd5c`, **précharge 7 s à 90 %**, **puck screen**, ViCafé, Philos 27, 7,5 g) |
 | --- | --- |
-| Profil | 1.2.1 ; profil de la capture identique au fichier |
+| Profil | 1.2.1 ; profil de la capture identique au fichier ; six phases |
 | Moulin, dose | chiffre 27 ; 7,5 g ; ratio = poids final / dose |
-| Préparation | WDT, sans puck screen |
+| Préparation | WDT, **puck screen** |
 | Routine | NTC à l'ouverture du guide, retour à la consigne et durée sur le groupe notés |
 | Précharge | phase de 7,0 à 7,2 s ; SSR 7,0 à 7,5 kJ |
-| Remplissage | 3,8 ± 0,3 ml/s ; fin à 10 s, 37 à 41 ml, 2,0 à 3,1 bar ; SSR ≈ 10,7 kJ |
-| Mouillage | goutte à 38 à 46 ml d'amont, dans les 2 premières secondes de la montée |
-| Montée | 8 bar entre +2,5 et +4 s ; pression maximale de 8,7 à 8,8 bar ; 8 g entre 7 et 9,5 s ; commande à 0 (remboursement) |
-| Déclin | chauffe reprise entre la fin de la montée et 3 s après le début du déclin, ≈ 30 % ; fenêtres de 2 s entre 5,4 → 4,2 et 6,2 → 4,6 bar·s/g ; 1,2 à 1,35 g/s à 5,4 bar |
-| Infusion | phase de 8 à 10,5 s ; depuis 8 bar, 12 à 15,5 s à 1,15 à 1,4 g/s |
-| Durée | du remplissage à l'arrêt : 25 à 29,5 s |
-| Arrêt | 19,5 g ; gouttes sous 1,1 g ; final 20,0 à 20,6 g |
-| Chauffe | NTC à la fin du remplissage entre 91,9 et 92,5 °C ; tasse entre **+1,6 et +2,5 °C** sur 90 °C |
-| Mesures | si échantillon : TDS et extraction, au regard de 7,53 % et 20,3 % (cette infusion) et de 7,65 % et 20,5 % (7/12 à 9 h 46) |
-| Tasse | entre cette infusion (5 s, un peu trop amère) et le 8/12 à 14 h 17 (8 s, excellent) : l'amertume suit-elle la température ? |
+| Remplissage | Prefill de 5 s à 4 ml/s ; Fill fini sur 3 bar, **temps et volume depuis le début du remplissage notés** (attendu 10 à 11 s, 40 à 45 ml) |
+| Compressing | 3 bar tenus ; **durée jusqu'au débit ≤ 1,5 ml/s et volume pompé notés** ; fin sur le débit, pas à 12 s |
+| Mouillage | goutte : phase, temps et volume d'amont notés |
+| Dripping | 6 s ; pression en fin de phase et poids gagné notés |
+| Pressurize | 7,7 bar atteints en ≈ 4 s, sauf si la limite de 1,75 g/s prend la main |
+| Extraction | débit d'entrée et pression notés ; 8,6 bar au plus ; résistance et perte de la fenêtre glissante |
+| Durée | du remplissage à l'arrêt : 35 à 45 s |
+| Arrêt | 19,5 g ; final 20,0 à 20,6 g |
+| Chauffe | tasse entre +1 et +3 °C sur 90 °C ; reprise de la chauffe après le remboursement notée |
+| Mesures | si échantillon : TDS et extraction, au regard de 7,53 % et 20,3 % (cette infusion) |
+| Tasse | au regard des quatre Dark Chocolate |

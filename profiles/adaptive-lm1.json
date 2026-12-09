@@ -102,13 +102,13 @@
       "kind": "ramp",
       "pump": {
         "control": "pressure",
-        "pressure_bar": 10.0,
+        "pressure_bar": 9.0,
         "flow_ml_s": 1.75
       },
       "transition": {
         "curve": "linear",
         "over": "time",
-        "length": 5.5,
+        "length": 4.9,
         "from_measured": false
       },
       "duration_s": 6.0,

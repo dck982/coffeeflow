@@ -1,0 +1,162 @@
+{
+  "format": 1,
+  "name": "Adaptive LM1",
+  "basket": "LM1 41mm",
+  "dose_g": 7.5,
+  "temperature_c": 90.0,
+  "stop_lead_g": 0.5,
+  "phases": [
+    {
+      "name": "Prefill",
+      "kind": "filling",
+      "pump": {
+        "control": "flow",
+        "flow_ml_s": 4.0
+      },
+      "duration_s": 5.0,
+      "exits": [
+        {
+          "measure": "pumped",
+          "op": ">=",
+          "value": 50.0
+        },
+        {
+          "measure": "weight",
+          "op": ">=",
+          "value": 20.0
+        }
+      ]
+    },
+    {
+      "name": "Fill",
+      "kind": "filling",
+      "pump": {
+        "control": "flow",
+        "flow_ml_s": 4.0
+      },
+      "duration_s": 12.0,
+      "exits": [
+        {
+          "measure": "pumped",
+          "op": ">=",
+          "value": 50.0
+        },
+        {
+          "measure": "pressure",
+          "op": ">=",
+          "value": 3.0
+        },
+        {
+          "measure": "weight",
+          "op": ">=",
+          "value": 20.0
+        }
+      ]
+    },
+    {
+      "name": "Compressing",
+      "kind": "preinfusion",
+      "pump": {
+        "control": "pressure",
+        "pressure_bar": 3.0,
+        "flow_ml_s": 3.4
+      },
+      "duration_s": 12.0,
+      "exits": [
+        {
+          "measure": "pumped",
+          "op": ">=",
+          "value": 50.0
+        },
+        {
+          "measure": "flow",
+          "op": "<=",
+          "value": 1.5
+        },
+        {
+          "measure": "weight",
+          "op": ">=",
+          "value": 20.0
+        }
+      ]
+    },
+    {
+      "name": "Dripping",
+      "kind": "preinfusion",
+      "pump": {
+        "control": "pressure",
+        "pressure_bar": 0.1,
+        "flow_ml_s": 3.4
+      },
+      "duration_s": 6.0,
+      "exits": [
+        {
+          "measure": "weight",
+          "op": ">=",
+          "value": 20.0
+        }
+      ]
+    },
+    {
+      "name": "Pressurize",
+      "kind": "ramp",
+      "pump": {
+        "control": "pressure",
+        "pressure_bar": 10.0,
+        "flow_ml_s": 1.75
+      },
+      "transition": {
+        "curve": "linear",
+        "over": "time",
+        "length": 5.5,
+        "from_measured": false
+      },
+      "duration_s": 6.0,
+      "exits": [
+        {
+          "measure": "pumped",
+          "op": ">=",
+          "value": 50.0
+        },
+        {
+          "measure": "pressure",
+          "op": ">=",
+          "value": 7.7
+        },
+        {
+          "measure": "weight",
+          "op": ">=",
+          "value": 20.0
+        }
+      ]
+    },
+    {
+      "name": "Extraction",
+      "kind": "brew",
+      "pump": {
+        "control": "flow",
+        "pressure_bar": 8.6,
+        "flow_ml_s": 1.75
+      },
+      "transition": {
+        "curve": "linear",
+        "over": "time",
+        "length": 60.0,
+        "from_measured": true
+      },
+      "duration_s": 60.0,
+      "exits": [
+        {
+          "measure": "pumped",
+          "op": ">=",
+          "value": 50.0
+        },
+        {
+          "measure": "weight",
+          "op": ">=",
+          "value": 20.0
+        }
+      ]
+    }
+  ]
+}

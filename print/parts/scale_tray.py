@@ -549,15 +549,26 @@ def _mating(edge, layout, kerb_box):
             and box.min.Y >= kerb_box.min.Y - 1e-3 and box.max.Y <= kerb_box.max.Y + 1e-3)
 
 
-def _polish_edges(body, layout):
+def _thins_corner_plug(edge, tray, size):
+    """The corner plug's platform edge against the machine face, where a
+    chamfer of `size` would leave the plug's end under 1 mm thick between it
+    and the 45° underside: over a sheet grille the platform is 1.3 tall."""
+    box = edge.bounding_box()
+    return (tray.corner_platform - size < 1.0
+            and _flat_in(box.min.Y, box.max.Y, tray.corner_y0)
+            and _flat_in(box.min.Z, box.max.Z, tray.rim_top))
+
+
+def _polish_edges(body, layout, size):
     """Straight convex edges that no part bears on, that do not lie in the
-    floor's underside (the bed), and whose chamfer prints. Curved edges are
-    all mating (window, kerb)."""
+    floor's underside (the bed), and whose chamfer of `size` prints without
+    thinning the part. Curved edges are all mating (window, kerb)."""
     tray = layout.tray
     kerb_box = scale_circle(_kerb_radius(tray)).bounding_box()
     return [edge for edge, faces in faces_by_edge(body).items()
             if edge.geom_type == GeomType.LINE
             and len(faces) == 2
+            and not _thins_corner_plug(edge, tray, size)
             and is_convex(edge, faces[0], faces[1])
             and not _flat_in(edge.bounding_box().min.Z, edge.bounding_box().max.Z, tray.underside)
             and not _mating(edge, layout, kerb_box)
@@ -577,5 +588,5 @@ def scale_tray(edge_chamfer=1.0, sheet_grille=False, draft=False):
     _refuse_misfit(layout)
     body = build_tray(layout)
     if not draft:
-        body = polish(body, _polish_edges(body, layout), edge_chamfer)
+        body = polish(body, _polish_edges(body, layout, edge_chamfer), edge_chamfer)
     return scale_frame(body)

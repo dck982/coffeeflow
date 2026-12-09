@@ -1233,14 +1233,17 @@ def scale_layout(outer_sheet=False):
                                    # A sheet grille takes it as well as a
                                    # printed one, which lugs under it did not.
                                    notch_depth=3.0, notch_length=5.0,
-                                   tab_height=1.0, tab_play=0.3,
+                                   # The sheet variant's tray is printed in
+                                   # MJF (±0.3 mm): 0.5 of play keeps the
+                                   # notch from gripping the tab.
+                                   tab_height=1.0, tab_play=0.5 if outer_sheet else 0.3,
                                    # Play at the tab's machine end, the one
                                    # that stops the grille pulled toward the
                                    # user: with the fold against the tray's
                                    # front wall the grille cannot go the other
                                    # way, so this end alone decides whether the
                                    # notch drops over the tab or grips it.
-                                   tab_stop_play=0.4 if outer_sheet else 0.3)
+                                   tab_stop_play=0.5 if outer_sheet else 0.3)
     # The laser cut the sheet's notch shorter than drawn: its machine-side
     # edge stands this far from the fold's inside face, 0.3 short of the
     # drawing's 24.5, which left no play at the tab's stop (2026-12-08).
@@ -1278,12 +1281,12 @@ def scale_layout(outer_sheet=False):
     # touched without pressure.
     y_rear = measured("scale_taquet_saillie") - measured("scale_bouche_profondeur")
     # The flanges rest on the plate's side walls and their top is the rim:
-    # flush with a printed grille's top; over a sheet grille, 1.0 mm thick
-    # (five 0.2 layers over the wall) so the rim stands as little above the
-    # grille as the bridge allows: the flange rests on the wall it bridges,
-    # so it carries the load in compression, not in bending.
+    # flush with a printed grille's top; over a sheet grille, 1.2 mm thick,
+    # above the 1.0 mm least wall of an MJF print, so the rim stands little
+    # above the grille: the flange rests on the wall it bridges, so it
+    # carries the load in compression, not in bending.
     wall_top = measured("scale_tole_paroi_hauteur")
-    rim_top = wall_top + 1.0 if outer_sheet else grille_outer.top
+    rim_top = wall_top + 1.2 if outer_sheet else grille_outer.top
     tray = SimpleNamespace(
         wall=tray_wall, floor=2.5,
         # Inside the mouth the tray stands 2.5 mm off each cheek: the screws'

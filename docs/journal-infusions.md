@@ -19,7 +19,7 @@ Les fichiers `captures/` sont locaux et ignorés par Git.
 
 ## Réglages en cours
 
-Profil actif **« Dark Chocolate »** (`profiles/dark-chocolate.json` @ `f0a8d87`) à partir de l'infusion qui suit le 8/12 à 10 h 55, comme le 7/12 à 9 h 46 et à 14 h 17 ; à partir de l'infusion qui suit le 8/12 à 14 h 17, **précharge de 5 s** ; « single espresso » avec déclin (`profiles/single-espresso.json` @ `f0e6956`) le 8/12 à 10 h 55 ; « single espresso » sans déclin avant. **ViCafé neuf** à partir de l'infusion qui suit le 25 novembre à 9 h 07 (Cozy Chocolate du 15 au 25 novembre,
+Profil actif **« Dark Chocolate »** (`profiles/dark-chocolate.json` @ `f0a8d87`) à partir de l'infusion qui suit le 8/12 à 10 h 55, comme le 7/12 à 9 h 46 et à 14 h 17 ; à partir de l'infusion qui suit le 9/12 à 8 h 41, **précharge de 7 s** (5 s le 9/12 à 8 h 41) ; « single espresso » avec déclin (`profiles/single-espresso.json` @ `f0e6956`) le 8/12 à 10 h 55 ; « single espresso » sans déclin avant. **ViCafé neuf** à partir de l'infusion qui suit le 25 novembre à 9 h 07 (Cozy Chocolate du 15 au 25 novembre,
 ViCafé du 29 octobre au 11 novembre), panier LM1 41 mm, **porte-filtre
 sans fond**. Dernière configuration sauvegardée : `configs/261202-104419.json`
 (schéma 14 ; `configs/261201-102721.json` et `configs/261129-133741.json` avant) ; les changements suivants sont lus dans les captures. Le profil
@@ -36,7 +36,7 @@ L'historique des réglages avant le 4 novembre est dans
 | Moulin et mouture | **Mazzer Philos** (single dose), bague au **chiffre 27** à partir de l'infusion qui suit le 30/11 à 7 h 58 (28 depuis le 27/11 à 14 h 41, moulin nettoyé avant le 30/11 à 7 h 58 et avant le 6/12 à 9 h 28 ; 27 le 26/11 à 15 h 01 et le 27/11 à 10 h 22, 26 le 26/11 à 14 h 03, 32 par erreur à 14 h 12, 28 le 25/11 à 9 h 07, 30 et 32 avant) ; ViCafé depuis le 25/11 à 14 h 12, Cozy Chocolate avant. Avant : ancien moulin, ≈ deux crans plus serré que le cran ViCafé du 10 novembre le 15, desserré de deux crans ensuite | 18 novembre, 14 h 42 (ancien moulin jusqu'à 8 h 16) |
 | Offset NTC | **−14 °C** (écran 0.4.4), mesuré au panier avec la SCACE ; −10,5 °C avant. Consigne bornée à 95 °C, coupure à 100 °C utilisateur (114 °C sonde) | 10 octobre |
 | Sonde de pression | XDB401 lu sur J10 de la carte sensors avec la calibration de A2, loi de chauffe inchangée | 23 octobre (A2 de l'écran depuis le 7 octobre) |
-| Précharge | **5 s à 90 %** à partir de l'infusion qui suit le 8/12 à 14 h 17 ; 8 s à 90 % avant | 4 octobre (8 s) |
+| Précharge | **7 s à 90 %** à partir de l'infusion qui suit le 9/12 à 8 h 41 ; 5 s le 9/12 à 8 h 41 ; 8 s à 90 % avant | 4 octobre (8 s) |
 | Consigne | **90 °C** à partir de l'infusion qui suit le 30/11 à 14 h 04 | 30 novembre (92 °C du 17 novembre ; 90 °C du 29 octobre ; 91 °C du 24 octobre ; 92 °C du 13 octobre ; 90 °C avant) |
 | Remplissage | **Dark Chocolate : 4 ml/s au Digmesa limités à 3 bar, fin à 1 g en tasse (10 s au plus)** à partir de l'infusion qui suit le 8/12 à 10 h 55, comme le 7/12 ; single espresso : 4,5 ml/s, fin à 0,8 bar (10 s au plus), le 8/12 à 10 h 55 et le 6/12 à 13 h 16 ; avant, pompe à 40 % (MPB015), fin à 0,8 bar (10 s au plus) | 2 décembre (100 % avec la MPB003 depuis le 16 novembre, 15 h 02 (70 % du 24 octobre ; 75 % avant) |
 | Pré-infusion | **Dark Chocolate : aucune, montée à la pression, 8,8 bar sans rampe, limitée à 5 ml/s, finie à 8 g en tasse (30 s au plus)** à partir de l'infusion qui suit le 8/12 à 10 h 55, comme le 7/12 ; single espresso : 2,8 ml/s limités à 2,75 bar, 6 s, puis montée de 2,8 à 9 ml/s en 2,5 s limitée à 9 bar, finie à 8 bar, le 8/12 à 10 h 55 et le 6/12 à 13 h 16 ; avant, pompe à 25 % (MPB015, 50 % avec la MPB003 jusqu'au 1/12), **6 s**, fin au temps, sans fin sur le poids | 6 s à partir de l'infusion qui suit le 4/12 à 14 h 15 (désactivée, mode « aucun », à 14 h 15 ; 8 s du 3/12 à 13 h 38 au 4/12 à 9 h 43 ; 6 s depuis l'infusion qui suit le 29/11 à 13 h 19 ; fin à 4 s ou au premier poids en tasse depuis le 5 octobre, 7 h 59) |
@@ -3834,3 +3834,188 @@ quand une partie revient pendant l'écoulement) : −0,9 à −1,6 °C.
 | Chauffe | NTC à la fin du remplissage 1 à 1,5 °C sous les 92,8 à 93,0 °C du 7/12 et de cette infusion ; tasse entre **+1,2 et +2,0 °C** sur 90 °C |
 | Mesures | TDS et extraction avec `coffeetool tds --capture`, au regard de 7,65 % et 20,5 % (7/12 à 9 h 46, précharge de 8 s) |
 | Tasse | au regard de cette infusion (excellent) et des deux Dark Chocolate du 7/12 : ce que 1 à 1,5 °C de moins change |
+
+### 9 décembre, 8 h 41 — `261209-084450`
+
+**Contexte.** Quatrième infusion avec le profil **Dark Chocolate**,
+`profiles/dark-chocolate.json` @ `f0a8d87` : profil de l'en-tête de la
+capture identique au fichier. **Précharge de 5 s** à 90 % (8 s avant), seul
+changement. Écran et sensors **1.2.1**. MPB015, ViCafé, Philos 27,
+**7,5 g de mouture**, sans puck screen. Boîtier de l'écran à 34,8 °C et
+34,1 %. Humidité donnée par David : salon 46 % (point de rosée 10,0 °C),
+extérieur 92 % (point de rosée 0,6 °C).
+
+**TDS** (`coffeetool tds --capture`) : **7,53 %**, indice 1,34637, prisme
+24,2 °C, échantillon 24,1 °C ; **extraction 20,3 %** (7,53 % × 20,2 g /
+7,5 g).
+
+**Observé par David.** « C'est la moins réussie des extractions avec le
+profil Dark Chocolate. **Un peu trop amère** pour moi. » Il demande si la
+température peut l'expliquer.
+
+**Définitions.** Celles du 7/12 : fin du remplissage (début de la montée,
+15,15 s) pour « fin de la pré-infusion », seuil de 8 bar par
+`--target-pressure-bar 9`, résistance et tenue prises sur le déclin.
+
+**Hydraulique.**
+
+| Phase | Début | Durée | Volume | Pression |
+| --- | ---: | ---: | ---: | --- |
+| Précharge | 0,00 s | **5,02 s** | — | 0,41 bar |
+| Remplissage (Soft Soak) | 5,02 s | 10,13 s | 39,4 ml (3,89 ml/s) | 0,41 → **2,05 bar** |
+| Montée (Cocoa Peak) | 15,15 s | 7,69 s | 15,7 ml (2,04 ml/s) | 2,05 → 8,72 bar (max 8,77) |
+| Infusion (Lever Decline) | 22,84 s | 8,97 s | 10,0 ml (1,12 ml/s) | 8,72 → 5,42 bar |
+
+- **Remplissage** fini à l'échéance de 10 s, à 2,05 bar (1,97 bar au
+  dernier échantillon de la phase ; 2,26 bar le 8/12 à 14 h 17, 2,27 et
+  3,08 bar le 7/12). Repères depuis son début : 1 bar à 7,86 s et 30,9 ml
+  (7,20 s, 28,5 ml le 8/12 ; 6,46 et 7,55 s le 7/12), 2 bar à 10,13 s et
+  39,4 ml (9,67 s, 38,2 ml). La galette se met en pression un peu plus
+  tard que les trois précédentes.
+- **Goutte** à 16,45 s, **+1,30 s** dans la montée, à **45,0 ml** d'amont
+  et 4,45 bar (43,4 ml et +0,98 s le 8/12 ; 39,0 et 43,8 ml le 7/12).
+- **8 bar à 17,84 s, +2,69 s** après le début de la montée, 2,0 g en
+  tasse. Pression maximale **8,77 bar** à 22,33 s. Montée finie à 8 g en
+  7,69 s (7,11 ; 7,54 et 8,88 s).
+- **Infusion** : déclin de 8,72 à 5,42 bar, pompe à 33–39 % sur le
+  plateau du script. Régulation au script : pression 5,6 s, débit en
+  tasse 2,6 s (1,7 ; 3,1 et 2,6 s).
+- **Galette sur le déclin** (script, 24,97 à 31,58 s, 6,34 ± 0,84 bar,
+  1,26 g/s, 1,09 ml/s) : **5,03 bar·s/g** (4,75 le 8/12, 5,28 deux fois
+  le 7/12) ; fenêtres de 2 s de **5,75** (26,01 s) à **4,44 bar·s/g** en
+  fin (5,36 → 4,16 ; 6,09 → 4,61 ; 6,17 → 4,62), perte de 23 %, soit
+  ≈ 1,22 g/s à 5,43 bar.
+- Temps à ≥ 8 bar : 7,14 s (6,02 ; 6,33 et 7,70 s). Depuis 8 bar :
+  **13,97 s, 1,26 g/s** en tasse, 1,15 ml/s d'amont (12,33 s, 1,36 g/s le
+  8/12 ; 13,55 s, 1,22 g/s et 15,09 s, 1,17 g/s le 7/12).
+- **19,6 g à l'arrêt** (31,80 s, `weight >= 20 (anticipation)`),
+  **20,2 g en poids final**, **0,6 g de gouttes**. **Ratio 2,69.** Du
+  début du remplissage à l'arrêt : **26,78 s** (25,41 ; 26,93 et
+  28,33 s).
+- Arrivée en tasse, depuis le début de la montée :
+
+  | Infusion | 1 g | 5 g | 10 g | 18 g |
+  | --- | ---: | ---: | ---: | ---: |
+  | **09/12 8 h 41, Dark Chocolate, précharge 5 s** | 1,9 s | 5,3 s | 9,1 s | **15,4 s** |
+  | 08/12 14 h 17, Dark Chocolate | 1,7 s | 5,0 s | 8,4 s | 14,4 s |
+  | 07/12 14 h 17, Dark Chocolate | 1,4 s | 5,0 s | 9,1 s | 15,6 s |
+  | 07/12 9 h 46, Dark Chocolate | 2,4 s | 6,4 s | 10,4 s | 17,0 s |
+
+**Thermique.** NTC à 90,02 °C au départ, 90,10 °C à la fin de la
+précharge, **91,10 °C à la fin du remplissage** (92,79 °C le 8/12,
+93,04 °C le 7/12 à 14 h 17), **−0,89 °C pendant la montée** (−0,34 °C le
+8/12), 90,21 °C au début de l'infusion. Pompe en marche, 90,09 à
+**91,26 °C** (89,97 à 93,26 °C le 8/12) ; 90,33 °C à l'arrêt. **Tasse :
+90,47 °C, +0,47 °C sur la consigne** (+2,83 °C le 8/12, +3,15 et +3,69 °C
+le 7/12), la plus froide des quatre Dark Chocolate de 2,4 °C.
+
+Énergie SSR par phase (table du rapport) : précharge **5,17 kJ**,
+remplissage 10,80 kJ, montée 0,42 kJ, infusion 2,72 kJ, purge 0,15 kJ,
+soit **19,3 kJ** (19,6 kJ le 8/12) ; **16,0 kJ avant la montée** contre
+19,3 kJ le 8/12 (−3,3 kJ). Commande : 424 %·s à la précharge, 912 au
+remplissage, 20 à la montée, 283 à l'infusion. Commande à 0 de 15,5 à
+22,5 s (remboursement), reprise à **33 %** à 22,5 s, 0,3 s **avant** le
+début du déclin, puis 29 à 34 % jusqu'à l'arrêt.
+
+**Routine** : guide ouvert à 89,52 °C ; rinçage de 5,0 s, 29,7 ml,
+30,7 g, 0,24 bar. Retour à la consigne en 0,0 s (minimum de 83,9 °C).
+Porte-filtre en place **809,3 s** après la consigne (890,0 s le 8/12) ;
+préparation de 179,0 s. Tasse de 117,9 g.
+
+**Attendus vérifiés.**
+
+| Point | Attendu | Mesuré |
+| --- | --- | --- |
+| Profil | 1.2.1 ; profil de la capture identique au fichier | 1.2.1 / 1.2.1 ; identique @ `f0a8d87` : atteint |
+| Moulin, dose | chiffre 27 ; 7,5 g ; ratio = poids final / dose | 7,5 g ; ratio 2,69 |
+| Préparation | WDT, sans puck screen | rien de signalé : comme prévu |
+| Routine | NTC à l'ouverture du guide, retour à la consigne et durée sur le groupe notés | 89,52 °C ; 0,0 s ; 809,3 s |
+| Précharge | phase de 5,0 à 5,2 s ; SSR 5,2 à 5,6 kJ | 5,02 s ; 5,17 kJ : atteint (0,03 kJ sous la plage) |
+| Remplissage | 3,8 ± 0,3 ml/s ; fin à 10 s, 37 à 41 ml, 2,2 à 3,1 bar ; SSR ≈ 10,6 kJ | 3,89 ml/s ; 10,13 s ; 39,4 ml ; **2,05 bar** : 0,15 bar sous la plage ; 10,80 kJ : atteint |
+| Mouillage | goutte à 38 à 45 ml d'amont, dans les 2 premières secondes de la montée | 45,0 ml ; +1,30 s : atteint, en haut de la plage |
+| Montée | 8 bar entre +2,5 et +4 s ; pression maximale de 8,7 à 8,8 bar ; 8 g entre 7 et 9,5 s ; commande à 0 | +2,69 s ; 8,77 bar ; 7,69 s ; commande à 0 jusqu'à 22,5 s : atteint |
+| Déclin | chauffe reprise 0,5 à 2 s après le début de la phase, ≈ 34 % ; fenêtres entre 5,4 → 4,2 et 6,2 → 4,6 bar·s/g ; 1,2 à 1,35 g/s à 5,4 bar | reprise **0,3 s avant** le début du déclin, à 33 % ; 5,75 → 4,44 bar·s/g ; ≈ 1,22 g/s : atteint |
+| Infusion | phase de 8 à 10,5 s ; depuis 8 bar, 12 à 15,5 s à 1,15 à 1,4 g/s | 8,97 s ; 13,97 s à 1,26 g/s : atteint |
+| Durée | du remplissage à l'arrêt : 25 à 29,5 s | 26,78 s : atteint |
+| Arrêt | 19,5 g ; gouttes sous 1,1 g ; final 20,0 à 20,6 g | 19,6 g ; 0,6 g ; 20,2 g : atteint |
+| Chauffe | NTC à la fin du remplissage 1 à 1,5 °C sous 92,8 à 93,0 °C ; tasse entre +1,2 et +2,0 °C | **91,10 °C, 1,7 à 1,9 °C dessous** ; **+0,47 °C** : sous la plage |
+| Mesures | TDS et extraction, au regard de 7,65 % et 20,5 % (7/12 à 9 h 46) | **7,53 %, 20,3 %** |
+| Tasse | ce que 1 à 1,5 °C de moins change | **2,4 °C de moins** ; la moins réussie des Dark Chocolate, **un peu trop amère** |
+
+**Lecture.**
+
+- *Hydraulique dans la plage, mesuré.* Résistance du déclin de
+  5,03 bar·s/g, entre le 8/12 (4,75) et le 7/12 (5,28), même perte
+  (23 %), durée et débit au milieu des trois Dark Chocolate précédents.
+  Seuls écarts : remplissage fini à 2,05 bar, sous la plage, et goutte à
+  45,0 ml, en haut de la plage ; la galette se mouille un peu plus
+  lentement. Rien dans l'hydraulique ne sort de la variance d'une galette
+  au chiffre 27.
+- *Tasse froide, mesuré ; effet de la précharge sous-estimé.* −2,36 °C
+  pour 3 s de précharge en moins, soit ≈ 0,8 °C par seconde, contre 0,3 à
+  0,55 °C/s estimés. L'énergie a suivi l'estimation (−3,3 kJ avant la
+  montée, total inchangé à 19,3 kJ), et le remboursement aussi (commande
+  à 0 pendant toute la montée) ; c'est la conversion en °C qui était
+  fausse. La NTC culmine à 91,10 °C en fin de remplissage, perd 0,89 °C
+  pendant la montée, chauffe coupée, et l'appoint de ≈ 30 % du déclin ne
+  fait que la tenir à 90,2–90,4 °C pendant que passe l'essentiel de la
+  tasse (8 à 19,6 g). Les 2,7 kJ du déclin arrivent trop tard pour la
+  tasse.
+- *Extraction inchangée, mesuré.* 20,3 % contre 20,5 % le 7/12 à 9 h 46
+  (précharge de 8 s, +3,69 °C), un écart de l'ordre de la lecture du
+  réfractomètre : 3,2 °C de moins en tasse n'ont pas fait baisser
+  l'extraction de façon mesurable.
+- *La température, seule différence nette ; mais dans le sens inverse de
+  l'usage, hypothèse.* Face aux trois Dark Chocolate à 8 s, la
+  température en tasse est le seul écart qui sort de la variance (2,4 °C
+  sous la plus froide). D'ordinaire, une eau moins chaude extrait moins
+  et donne une tasse plus acide, moins amère ; ici l'extraction ne baisse
+  pas et la tasse est plus amère. Une eau plus froide peut extraire moins
+  de ce qui équilibre l'amertume (douceur, corps) sans changer le total
+  dissous : hypothèse non testée, que ni le TDS ni la capture ne
+  séparent. Une infusion seule ne se distingue pas non plus de la
+  variance du goût entre galettes semblables (« très bon » à
+  « excellent » sur les trois précédentes, à hydraulique comparable).
+- *Ce qui séparerait l'effet.* Revenir à 8 s de précharge sans rien
+  changer d'autre : si l'amertume disparaît avec une tasse à +2,8 à
+  +3,7 °C, la température l'explique ; si elle reste, c'est la galette
+  ou le café (ViCafé ouvert depuis le 25/11). Une précharge
+  intermédiaire (6 à 6,5 s, ≈ +1,5 à +2 °C en tasse au taux mesuré ici)
+  dirait en plus où le goût bascule.
+
+**Décision** (David). **Précharge de 7 s** au lieu de 5 s, à 90 %, réglée
+à l'écran ; le reste inchangé : `profiles/dark-chocolate.json` @
+`f0a8d87`, 1.2.1, MPB015, ViCafé, Philos 27, 7,5 g, sans puck screen.
+TDS seulement si David garde un échantillon.
+
+*Un seul changement.* Jusqu'à la fin du remplissage, l'hydraulique ne
+dépend pas de la précharge : un écart de résistance ou de durée vient de
+la galette. La tasse se lit entre cette infusion (5 s, +0,47 °C, un peu
+trop amère) et le 8/12 à 14 h 17 (8 s, +2,83 °C, excellent).
+
+*Attendus estimés.* Au taux mesuré entre 5 et 8 s (≈ 0,8 °C par seconde
+de précharge, entre +0,47 et +2,83 °C), 7 s donnent ≈ +2,0 °C en tasse.
+Dette de 7 × 90 ≈ 630 %·s (≈ 7,2 kJ au SSR) ; la montée en retient
+≈ 410 à 450 %·s, la dette est rendue pendant le déclin, puis l'appoint
+reprend à ≈ 30 %. Énergie totale à peu près inchangée (≈ 19,3 à
+19,6 kJ), ≈ 18 kJ avant la montée.
+
+**Prochaine infusion** : Dark Chocolate, précharge de 7 s.
+
+| Point | Attendu (prochaine infusion, MPB015, écran et sensors 1.2.1, `profiles/dark-chocolate.json` @ `f0a8d87`, **précharge 7 s à 90 %**, sans puck screen, ViCafé, Philos 27, 7,5 g) |
+| --- | --- |
+| Profil | 1.2.1 ; profil de la capture identique au fichier |
+| Moulin, dose | chiffre 27 ; 7,5 g ; ratio = poids final / dose |
+| Préparation | WDT, sans puck screen |
+| Routine | NTC à l'ouverture du guide, retour à la consigne et durée sur le groupe notés |
+| Précharge | phase de 7,0 à 7,2 s ; SSR 7,0 à 7,5 kJ |
+| Remplissage | 3,8 ± 0,3 ml/s ; fin à 10 s, 37 à 41 ml, 2,0 à 3,1 bar ; SSR ≈ 10,7 kJ |
+| Mouillage | goutte à 38 à 46 ml d'amont, dans les 2 premières secondes de la montée |
+| Montée | 8 bar entre +2,5 et +4 s ; pression maximale de 8,7 à 8,8 bar ; 8 g entre 7 et 9,5 s ; commande à 0 (remboursement) |
+| Déclin | chauffe reprise entre la fin de la montée et 3 s après le début du déclin, ≈ 30 % ; fenêtres de 2 s entre 5,4 → 4,2 et 6,2 → 4,6 bar·s/g ; 1,2 à 1,35 g/s à 5,4 bar |
+| Infusion | phase de 8 à 10,5 s ; depuis 8 bar, 12 à 15,5 s à 1,15 à 1,4 g/s |
+| Durée | du remplissage à l'arrêt : 25 à 29,5 s |
+| Arrêt | 19,5 g ; gouttes sous 1,1 g ; final 20,0 à 20,6 g |
+| Chauffe | NTC à la fin du remplissage entre 91,9 et 92,5 °C ; tasse entre **+1,6 et +2,5 °C** sur 90 °C |
+| Mesures | si échantillon : TDS et extraction, au regard de 7,53 % et 20,3 % (cette infusion) et de 7,65 % et 20,5 % (7/12 à 9 h 46) |
+| Tasse | entre cette infusion (5 s, un peu trop amère) et le 8/12 à 14 h 17 (8 s, excellent) : l'amertume suit-elle la température ? |

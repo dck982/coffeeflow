@@ -44,7 +44,7 @@
         {
           "measure": "pressure",
           "op": ">=",
-          "value": 3.0
+          "value": 2.0
         },
         {
           "measure": "weight",
@@ -84,9 +84,7 @@
       "name": "Dripping",
       "kind": "preinfusion",
       "pump": {
-        "control": "pressure",
-        "pressure_bar": 0.1,
-        "flow_ml_s": 3.4
+        "control": "off"
       },
       "duration_s": 6.0,
       "exits": [

@@ -19,7 +19,7 @@ Les fichiers `captures/` sont locaux et ignorés par Git.
 
 ## Réglages en cours
 
-Profil actif **« Adaptive LM1 »** (`profiles/adaptive-lm1.json` @ `c4dbd5c`) à partir de l'infusion qui suit le 9/12 à 8 h 41, avec **puck screen** ; « Dark Chocolate » (`profiles/dark-chocolate.json` @ `f0a8d87`) du 8/12 à 14 h 17 au 9/12 à 8 h 41, à partir de l'infusion qui suit le 8/12 à 10 h 55, comme le 7/12 à 9 h 46 et à 14 h 17 ; à partir de l'infusion qui suit le 9/12 à 8 h 41, **précharge de 7 s** (5 s le 9/12 à 8 h 41) ; « single espresso » avec déclin (`profiles/single-espresso.json` @ `f0e6956`) le 8/12 à 10 h 55 ; « single espresso » sans déclin avant. **ViCafé neuf** à partir de l'infusion qui suit le 25 novembre à 9 h 07 (Cozy Chocolate du 15 au 25 novembre,
+Profil actif **« Adaptive LM1 »** (`profiles/adaptive-lm1.json` @ `519c881`) à partir de l'infusion qui suit le 9/12 à 8 h 41, avec **puck screen** ; « Dark Chocolate » (`profiles/dark-chocolate.json` @ `f0a8d87`) du 8/12 à 14 h 17 au 9/12 à 8 h 41, à partir de l'infusion qui suit le 8/12 à 10 h 55, comme le 7/12 à 9 h 46 et à 14 h 17 ; à partir de l'infusion qui suit le 9/12 à 8 h 41, **précharge de 7 s** (5 s le 9/12 à 8 h 41) ; « single espresso » avec déclin (`profiles/single-espresso.json` @ `f0e6956`) le 8/12 à 10 h 55 ; « single espresso » sans déclin avant. **ViCafé neuf** à partir de l'infusion qui suit le 25 novembre à 9 h 07 (Cozy Chocolate du 15 au 25 novembre,
 ViCafé du 29 octobre au 11 novembre), panier LM1 41 mm, **porte-filtre
 sans fond**. Dernière configuration sauvegardée : `configs/261209-095037.json`
 (schéma 15 ; `configs/261202-104419.json`, schéma 14, `configs/261201-102721.json` et `configs/261129-133741.json` avant) ; les changements suivants sont lus dans les captures. Le profil
@@ -3985,7 +3985,7 @@ préparation de 179,0 s. Tasse de 117,9 g.
   dirait en plus où le goût bascule.
 
 **Décision** (David). **Profil « Adaptive LM1 »** pour la prochaine
-infusion : `profiles/adaptive-lm1.json` @ `c4dbd5c`, chargé dans la
+infusion : `profiles/adaptive-lm1.json` @ `519c881`, chargé dans la
 machine le 9/12 après l'analyse (`profile load` : relu, identique).
 **Précharge de 7 s** à 90 % (`configs/261209-095037.json`, schéma 15).
 **Puck screen** posé ; David le garde à chaque infusion et ne l'enlève
@@ -4004,8 +4004,10 @@ débit »).
 l'échelle : débits et volumes pompés × 0,5 (surface du LM1, la moitié de
 celle du 58 mm), poids de fin 36 g → 20 g, une seule température de 90 °C
 (93 puis 88 °C par phase chez Gaggimate, que notre format ignore). La
-rampe Pressurize visait 11 bar en 6 s, au-dessus de l'OPV : elle vise
-10 bar en 5,5 s, même pente depuis 0,1 bar.
+rampe Pressurize visait 11 bar en 6 s, au-dessus de l'OPV, qui commence à
+s'ouvrir vers 9,7 bar : à la demande de David, elle vise **9 bar** en
+4,9 s, même pente depuis 0,1 bar (≈ 1,8 bar/s) ; la fin à 7,7 bar ne
+change pas.
 
 | Phase | Kind | Consigne | Fin |
 | --- | --- | --- | --- |
@@ -4013,7 +4015,7 @@ rampe Pressurize visait 11 bar en 6 s, au-dessus de l'OPV : elle vise
 | Fill | filling | 4 ml/s | 3 bar (12 s au plus) |
 | Compressing | preinfusion | 3 bar, ≤ 3,4 ml/s | **débit Digmesa ≤ 1,5 ml/s** (12 s au plus) |
 | Dripping | preinfusion | 0,1 bar : pompe à l'arrêt, pression relâchée | 6 s |
-| Pressurize | ramp | rampe vers 10 bar en 5,5 s, ≤ 1,75 ml/s | 7,7 bar |
+| Pressurize | ramp | rampe vers 9 bar en 4,9 s, ≤ 1,75 ml/s | 7,7 bar |
 | Extraction | brew | débit pris à la mesure d'entrée, vers 1,75 ml/s en 60 s, ≤ 8,6 bar | 20 g (anticipation 0,5 g) |
 
 Les phases Compressing, Pressurize et Extraction finissent aussi sur
@@ -4037,7 +4039,7 @@ rendent la tasse difficile à prévoir (de +1 à +3 °C).
 
 **Prochaine infusion** : Adaptive LM1, précharge de 7 s, puck screen.
 
-| Point | Attendu (prochaine infusion, MPB015, écran et sensors 1.2.1, `profiles/adaptive-lm1.json` @ `c4dbd5c`, **précharge 7 s à 90 %**, **puck screen**, ViCafé, Philos 27, 7,5 g) |
+| Point | Attendu (prochaine infusion, MPB015, écran et sensors 1.2.1, `profiles/adaptive-lm1.json` @ `519c881`, **précharge 7 s à 90 %**, **puck screen**, ViCafé, Philos 27, 7,5 g) |
 | --- | --- |
 | Profil | 1.2.1 ; profil de la capture identique au fichier ; six phases |
 | Moulin, dose | chiffre 27 ; 7,5 g ; ratio = poids final / dose |

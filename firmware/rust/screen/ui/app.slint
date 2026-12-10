@@ -209,7 +209,8 @@ export component AppWindow inherits Window {
             background: n < root.guided-step ? Theme.success : n == root.guided-step ? Theme.accent : Theme.high;
             Label { text: "" + (n + 1); horizontal-alignment: center; color: n > root.guided-step ? Theme.faint : Theme.bg; }
         }
-        Label { x: 264px; y: 92px; width: 504px; height: 32px; text: "infusion guidée"; color: Theme.dim; }
+        guided-title := Label { x: 264px; y: 92px; width: self.preferred-width; height: 32px; text: "infusion guidée"; color: Theme.dim; }
+        Label { x: guided-title.x + guided-title.width + 16px; y: 92px; width: 768px - self.x; height: 32px; text: root.profile-name; color: Theme.accent; horizontal-alignment: right; }
         Text { x: 264px; y: 130px; width: 504px; height: 128px; text: root.guided-hint; color: Theme.text; font-size: root.guided-hint-long ? 26px : 32px; wrap: word-wrap; overflow: elide; vertical-alignment: top; }
         guided-value-label := Label { x: 264px; y: 262px; width: min(self.preferred-width, 330px); height: 92px; text: root.guided-value; font-size: 76px; color: root.guided-value-hot ? root.temperature-color : Theme.text; }
         // La consigne suit la valeur, à sa largeur effective.

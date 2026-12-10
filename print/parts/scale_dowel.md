@@ -16,7 +16,7 @@ material = "petg"  # Bambu PETG Basic
 
 ## Design notes
 
-- Ø4.9 (`dowel.diameter`): 0.10 under the adapter's Ø5 hole, which it does not grip, and 0.10 over the tower's Ø4.8 hole, which it presses into. 5 mm long: 4 in the tower, 1 proud (`dowel.proud`).
+- Ø4.9 (`dowel.diameter`): 0.10 under the adapter's Ø5 hole, which it does not grip, and 0.10 over the tower's Ø4.8 hole, which it presses into. 5 mm long: 4 in the tower, 1 proud (the `proud` parameter, a slider for length trials, refused past `dowel.max_proud`, 2.5 mm: 0.5 mm over the cell).
 - The proud end is a 0.5 mm 45° cone on 0.5 mm of cylinder, so only 0.5 mm of it guides: lifting the grille, it can be tipped a little to break the weak magnets. At 2.5 mm proud (2026-11-26) the grille had to come off exactly along the dowel's axis, which made it awkward to take out (owner, 2026-12-09).
 - 0.3 mm chamfer on the bed end (the `bed_bevel` warning, accepted): it takes the first layer's squash, which would otherwise widen the end that is pushed into the tower, and leads it in.
 - The tip ends 2 mm above the cell's top.

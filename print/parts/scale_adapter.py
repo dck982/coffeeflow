@@ -80,7 +80,7 @@ def scale_adapter(
         clamp_hole_diameter, measured("vis_fraisee_m4_tete"))
 
     # Hole over the cell's tip hole, through to the cell; the tower's dowel
-    # drops into it only `scale_layout().dowel.proud`, so the grille can tip
+    # drops into it only the dowel part's `proud`, so the grille can tip
     # a little as it comes off.
     key_radius = adapter.key_hole / 2.0
     body -= Pos(cell.stop_x, axis_y, cell.z1 - 0.01) * Cylinder(

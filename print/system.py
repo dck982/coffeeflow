@@ -1182,15 +1182,19 @@ def scale_layout(outer_sheet=False):
 
     # Dowel pressed into the tower's flat bottom: it drops into the adapter's
     # key hole and sets where the tower stands; the magnets turn it into line.
-    # It goes only `proud` into the adapter, the last `tip` of it a 45 degree
-    # cone, so the grille can tip a little as it comes off instead of having
-    # to be lifted exactly along the dowel's axis (2.5 mm proud was tried and
-    # was too awkward). Diameters: adapter hole, dowel 0.10 under it, tower
-    # hole 0.10 under the dowel for a press fit.
+    # It goes only a little into the adapter (the dowel part's `proud`), the
+    # last `tip` of it a 45 degree cone, so the grille can tip a little as it
+    # comes off instead of having to be lifted exactly along the dowel's axis
+    # (2.5 mm proud was tried and was too awkward). It can go at most
+    # `max_proud` in, which stops it `dowel_cell_clearance` over the cell's top.
+    # Diameters: adapter hole, dowel 0.10 under it, tower hole 0.10 under the
+    # dowel for a press fit.
+    dowel_cell_clearance = 0.5
     dowel = SimpleNamespace(
         x=cell.stop_x, y=axis[1],
         diameter=adapter.key_hole - 0.1, tower_hole=adapter.key_hole - 0.2,
-        in_tower=4.0, proud=1.0, tip=0.5,
+        in_tower=4.0, tip=0.5,
+        max_proud=adapter.top - cell.z1 - dowel_cell_clearance,
         # Bore for the pin that pushes out the strong magnet right above it.
         bore=2.5,
     )

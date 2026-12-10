@@ -4370,3 +4370,42 @@ deux leviers que la fiche donne contre l'amertume.
 | Chauffe | tasse entre +1,5 et +4 °C, notée ; SSR avant la montée et reprise de la chauffe notées |
 | Mesures | si échantillon : TDS et extraction |
 | Tasse | au regard de cette infusion (« un peu amer, mais bon dans l'ensemble », 1:2,74, +4,69 °C) |
+
+**Décision révisée** (David, 10/12). 15 g, c'est trop peu dans la tasse,
+même si le goût est bon : les cafés appréciés font 20 à 22 g. Rien dans
+Classic LM1 n'empêche un ratio plus long (l'Extraction règle le débit en
+tasse et peut durer 90 s) ; le 1:2 est le conseil de goût de la fiche
+d'Automatic Pro pour les grains foncés. Sans lui, Classic perd la raison
+pour laquelle on l'a choisi, alors que Dark Chocolate a donné « très bon »
+à « excellent » à 20 g, et que sa seule tasse trop amère (9/12 à 8 h 41)
+était sortie 2,4 °C plus froide, avec une précharge de 5 s. Classic LM1
+n'a pas été infusé.
+
+Prochaine infusion en **Dark Chocolate** : `profiles/dark-chocolate.json`
+@ `f0a8d87`, chargé le 10/12 (`profile load` : relu, identique), précharge
+remise à **8 s** par David (`configs/261210-092823.json`, seul changement
+par rapport à `261209-154123`). Puck screen gardé : ce sera la première
+Dark Chocolate avec lui. Il réduit l'espace de tête ; avec Adaptive LM1,
+3 bar étaient atteints vers 43 ml. Le remplissage de Dark Chocolate finit
+sur 10 s, ≈ 39 ml : la pression en fin de remplissage devrait être un peu
+plus haute que les 2,05 à 2,26 bar sans puck screen (hypothèse).
+
+**Prochaine infusion** : Dark Chocolate, précharge de 8 s, puck screen.
+
+| Point | Attendu (prochaine infusion, MPB015, écran et sensors 1.2.1, `profiles/dark-chocolate.json` @ `f0a8d87`, **précharge 8 s à 90 %**, **puck screen**, ViCafé, Philos 27, 7,5 g) |
+| --- | --- |
+| Profil | 1.2.1 ; profil de la capture identique au fichier ; trois phases |
+| Moulin, dose | chiffre 27 ; 7,5 g ; ratio = poids final / dose |
+| Préparation | WDT, puck screen |
+| Routine | NTC à l'ouverture du guide, retour à la consigne et durée sur le groupe notés |
+| Précharge | phase de 8,0 à 8,2 s ; SSR 8,4 à 9,3 kJ |
+| Remplissage | 3,9 ± 0,3 ml/s ; fin à 10 s, 37 à 41 ml ; **pression de fin notée** (attendu 2,2 à 3,2 bar, au-dessus des 2,05 à 2,26 bar sans puck screen) |
+| Mouillage | goutte : volume d'amont et temps dans la montée notés (sans puck screen : 43 à 45 ml, +1 à +1,3 s) |
+| Montée | 8 bar entre +2,5 et +4 s ; pression maximale de 8,7 à 8,8 bar ; 8 g entre 7 et 9,5 s |
+| Déclin | fenêtres de 2 s entre ≈ 5,4 → 4,2 et 6,2 → 4,6 bar·s/g ; 1,2 à 1,4 g/s à 5,4 bar |
+| Infusion | phase de 8 à 10,5 s ; depuis 8 bar, 12 à 15,5 s |
+| Durée | du remplissage à l'arrêt : 25 à 29,5 s |
+| Arrêt | 19,5 à 19,6 g ; gouttes sous 1,1 g ; final 20,0 à 20,6 g ; ratio 2,67 à 2,75 |
+| Chauffe | tasse entre +2,5 et +4 °C sur 90 °C (Dark Chocolate à 8 s : +2,83 à +3,7 °C), au regard de la durée sur le groupe |
+| Mesures | si échantillon : TDS et extraction, au regard de 7,65 % et 20,5 % (7/12 à 9 h 46, précharge de 8 s) |
+| Tasse | au regard des Dark Chocolate « très bon » à « excellent » à 8 s, et de celle du 9/12 à 8 h 41 (5 s, un peu trop amère) |

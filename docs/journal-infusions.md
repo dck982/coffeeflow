@@ -32,7 +32,7 @@ L'historique des réglages avant le 4 novembre est dans
 | Firmware | **écran et sensors 1.2.1** (boucle de débit du Digmesa de 1.1.1, plus le mode vapeur) à partir de l'infusion qui suit le 6/12 à 13 h 16 ; écran et sensors 1.1.0 (moteur de phases, profil `profiles/single-espresso.json`) le 6/12 à 13 h 16 ; écran et sensors 1.0.0 le 2/12 après 14 h 00 (machine terminée ; l'écran accepte une majeure 1) ; écran et sensors 0.5.21 le 2/12 (consigne de la MPB015) ; écran et sensors 0.5.20 le 30/11 à 7 h 58 (poids de la cellule moyenné sur ses quatre dernières conversions) ; écran et sensors 0.5.19 le 28/11 à 8 h 02 (pile de l'écran, `DESK_WITHOUT_SENSORS`) ; écran 0.5.18 et sensors 0.5.17 depuis le 27/11 à 10 h 22, sensors laissé en 0.5.17 (0.5.18 corrige surtout la pile de l'écran) (départ du guide sur une balance stable à zéro, goutte de pré-infusion comptée depuis la pré-infusion) ; à 15 h 01 le 26/11, écran 0.5.16 et sensors 0.5.17, l'écran 0.5.17 flashé étant revenu à 0.5.16 | 26 novembre, 14 h 03 pour 0.5.16 (écran 0.5.15 et sensors 0.5.14 le 25 novembre à 14 h 12, écran 0.5.14 le 25 novembre à 9 h 07, 0.5.8 le 17 novembre à 14 h 30 ; écran 0.5.4 et sensors 0.5.3 le 14 novembre, écran 0.4.28 au 11 novembre) |
 | Pompe | **à engrenage MPB015** (0,36 ml/tour, 100 % = 2 500 tr/min), fuite interne ≈ 5,5 ml/s à 9 bar, plateau de 9 bar vers 46 à 47 % pour ≈ 1,5 ml/s ; aspiration plafonnée vers 7,4 ml/s, d'où 50 % au plus à basse pression. MPB003 du 14/11 au 1/12 (fuite ≈ 3,2 ml/s à 9 bar, plateau vers 66 à 71 %). Digmesa à 2 490 imp/L. Voir [pompe-engrenage.md](pompe-engrenage.md) | 2 décembre (MPB003 depuis le 14 novembre, vibratoire OLAB avant) |
 | Balance | **cellule du bac** (NAU7802, 1 kg), voir [tray-with-scale.md](tray-with-scale.md) ; Acaia Lunar avant | 26 novembre, 14 h 03 |
-| Dose | **7,5 g**, pesée à chaque infusion | 30 octobre ; pesée depuis le 2 novembre |
+| Dose | **7,5 g**, mouture **pesée de nouveau** à partir de l'infusion qui suit le 10/12 à 14 h 07, pour deux ou trois infusions ; non pesée depuis le soufflet du moulin (poids moulu ≈ poids des grains ; date d'arrêt non notée), donc au moins le 10/12 à 14 h 07 ; pesée à chaque infusion avant | 30 octobre ; pesée depuis le 2 novembre |
 | Moulin et mouture | **Mazzer Philos** (single dose), bague au **chiffre 27** à partir de l'infusion qui suit le 30/11 à 7 h 58 (28 depuis le 27/11 à 14 h 41, moulin nettoyé avant le 30/11 à 7 h 58 et avant le 6/12 à 9 h 28 ; 27 le 26/11 à 15 h 01 et le 27/11 à 10 h 22, 26 le 26/11 à 14 h 03, 32 par erreur à 14 h 12, 28 le 25/11 à 9 h 07, 30 et 32 avant) ; ViCafé depuis le 25/11 à 14 h 12, Cozy Chocolate avant. Avant : ancien moulin, ≈ deux crans plus serré que le cran ViCafé du 10 novembre le 15, desserré de deux crans ensuite | 18 novembre, 14 h 42 (ancien moulin jusqu'à 8 h 16) |
 | Offset NTC | **−14 °C** (écran 0.4.4), mesuré au panier avec la SCACE ; −10,5 °C avant. Consigne bornée à 95 °C, coupure à 100 °C utilisateur (114 °C sonde) | 10 octobre |
 | Sonde de pression | XDB401 lu sur J10 de la carte sensors avec la calibration de A2, loi de chauffe inchangée | 23 octobre (A2 de l'écran depuis le 7 octobre) |
@@ -4570,7 +4570,9 @@ cette infusion) servent de référence pour juger son effet.
 capture identique au fichier. Précharge de 8 s à 90 %. **Sans puck
 screen** (prévu avec, oublié) : mêmes réglages que le 10/12 à 9 h 48 et
 le 8/12 à 14 h 17. Écran et sensors **1.2.1**. MPB015, ViCafé, Philos 27,
-7,5 g de mouture. Boîtier de l'écran à 32,2 °C et 36,6 %. **TDS 7,62 %**
+**7,5 g de mouture, non pesée** : depuis le soufflet du moulin, le poids
+moulu suit celui des grains et David ne pèse plus la mouture ; la dose a pu
+être un peu plus faible (7,45 g plutôt que 7,5 g, selon lui). Boîtier de l'écran à 32,2 °C et 36,6 %. **TDS 7,62 %**
 (indice 1,34653, prisme 24,8 °C, échantillon 25,0 °C), **extraction
 21,0 %** (7,62 % × 20,6 g, dernier poids de la capture, / 7,5 g).
 
@@ -4659,7 +4661,7 @@ Retour à la consigne en **184,8 s** (minimum de **79,7 °C** ; 0,0 s et
 | Point | Attendu | Mesuré |
 | --- | --- | --- |
 | Profil | 1.2.1 ; profil de la capture identique au fichier ; trois phases | 1.2.1 / 1.2.1 ; identique @ `f0a8d87` ; trois phases : atteint |
-| Moulin, dose | chiffre 27 ; 7,5 g ; ratio = poids final / dose | 7,5 g ; ratio 2,76 |
+| Moulin, dose | chiffre 27 ; 7,5 g ; ratio = poids final / dose | **7,5 g non pesés** ; ratio 2,76 (2,78 à 7,45 g) |
 | Préparation | WDT, **puck screen** | **sans puck screen** (oublié) : non atteint ; l'effet du puck screen n'est pas testé |
 | Routine | NTC à l'ouverture du guide, retour à la consigne et durée sur le groupe notés | **86,07 °C** ; 184,8 s (minimum 79,7 °C) ; 536,4 s |
 | Précharge | phase de 8,0 à 8,2 s ; SSR 8,3 à 9,0 kJ | 8,04 s ; 8,39 kJ : atteint |
@@ -4689,6 +4691,13 @@ Retour à la consigne en **184,8 s** (minimum de **79,7 °C** ; 0,0 s et
   David (estimé) ; la capture ne dit pas si l'absence du puck screen en
   est la cause, ou la préparation : les deux « excellent » sans lui
   n'avaient pas ce profil.
+- *Dose, non mesurée.* La mouture n'a pas été pesée. Ramenée à la dose
+  proportionnellement, comme le fait le script, 7,45 g au lieu de 7,5 g ne
+  retire que 0,7 % de résistance (estimé), loin des 10 % d'écart avec
+  9 h 48 : il faudrait ≈ 0,7 g de moins pour les expliquer à ce compte.
+  L'effet réel d'une dose plus faible (galette plus basse, plus d'espace
+  sous la douche) peut dépasser la proportion ; rien ici ne le mesure.
+  Ratio et extraction à 7,45 g : 2,78 et 21,1 %.
 - *Tasse plus froide, mesuré ; cause estimée.* +1,79 °C contre +2,82 et
   +2,83 °C, pour la même énergie avant la montée (19,1 contre 19,2 kJ).
   La machine n'était pas en température à l'ouverture du guide
@@ -4703,14 +4712,15 @@ Retour à la consigne en **184,8 s** (minimum de **79,7 °C** ; 0,0 s et
   le café est « très bon », un cran sous les deux « excellent ».
 
 **Décision** (David). Dark Chocolate à l'identique, **avec puck screen**,
-comme prévu pour cette infusion.
+comme prévu pour cette infusion ; **mouture pesée** de nouveau sur les
+deux ou trois prochaines infusions, pour vérifier qu'elle fait 7,5 g.
 
 **Prochaine infusion** : Dark Chocolate, précharge de 8 s, puck screen.
 
 | Point | Attendu (prochaine infusion, MPB015, écran et sensors 1.2.1, `profiles/dark-chocolate.json` @ `f0a8d87`, précharge 8 s à 90 %, **puck screen**, ViCafé, Philos 27, 7,5 g) |
 | --- | --- |
 | Profil | 1.2.1 ; profil de la capture identique au fichier ; trois phases |
-| Moulin, dose | chiffre 27 ; 7,5 g ; ratio = poids final / dose |
+| Moulin, dose | chiffre 27 ; **grains et mouture pesés**, 7,5 g (écart grains − mouture noté) ; ratio = poids final / dose pesée |
 | Préparation | WDT, **puck screen** |
 | Routine | NTC à l'ouverture du guide (à la consigne ou non), retour à la consigne et durée sur le groupe notés |
 | Précharge | phase de 8,0 à 8,2 s ; SSR 8,3 à 9,0 kJ |

@@ -19,7 +19,7 @@ Les fichiers `captures/` sont locaux et ignorés par Git.
 
 ## Réglages en cours
 
-Profil actif **« Dark Chocolate »** (`profiles/dark-chocolate.json` @ `f0a8d87`) depuis le 10/12 à 9 h 48, avec **puck screen** et **précharge de 8 s** ; « Classic LM1 » (`profiles/classic-lm1.json` @ `f31e856`, ratio 1:2, soit 15 g) chargé le 9/12 mais jamais infusé (tasse trop courte) ; « Adaptive LM1 » (`profiles/adaptive-lm1.json` @ `519c881`) le 9/12 à 15 h 11, puis @ `42da617` (Fill fini sur 2 bar, Dripping pompe arrêtée) en réserve ; « Dark Chocolate » (`profiles/dark-chocolate.json` @ `f0a8d87`) du 8/12 à 14 h 17 au 9/12 à 8 h 41, à partir de l'infusion qui suit le 8/12 à 10 h 55, comme le 7/12 à 9 h 46 et à 14 h 17 ; précharge de 7 s le 9/12 à 15 h 11, 5 s le 9/12 à 8 h 41 ; « single espresso » avec déclin (`profiles/single-espresso.json` @ `f0e6956`) le 8/12 à 10 h 55 ; « single espresso » sans déclin avant. **ViCafé neuf** à partir de l'infusion qui suit le 25 novembre à 9 h 07 (Cozy Chocolate du 15 au 25 novembre,
+Profil actif **« Dark Chocolate »** (`profiles/dark-chocolate.json` @ `f0a8d87`) depuis le 10/12 à 9 h 48, avec **précharge de 8 s**, sans puck screen ce jour-là, avec à partir de l'infusion suivante ; « Classic LM1 » (`profiles/classic-lm1.json` @ `f31e856`, ratio 1:2, soit 15 g) chargé le 9/12 mais jamais infusé (tasse trop courte) ; « Adaptive LM1 » (`profiles/adaptive-lm1.json` @ `519c881`) le 9/12 à 15 h 11, puis @ `42da617` (Fill fini sur 2 bar, Dripping pompe arrêtée) en réserve ; « Dark Chocolate » (`profiles/dark-chocolate.json` @ `f0a8d87`) du 8/12 à 14 h 17 au 9/12 à 8 h 41, à partir de l'infusion qui suit le 8/12 à 10 h 55, comme le 7/12 à 9 h 46 et à 14 h 17 ; précharge de 7 s le 9/12 à 15 h 11, 5 s le 9/12 à 8 h 41 ; « single espresso » avec déclin (`profiles/single-espresso.json` @ `f0e6956`) le 8/12 à 10 h 55 ; « single espresso » sans déclin avant. **ViCafé neuf** à partir de l'infusion qui suit le 25 novembre à 9 h 07 (Cozy Chocolate du 15 au 25 novembre,
 ViCafé du 29 octobre au 11 novembre), panier LM1 41 mm, **porte-filtre
 sans fond**. Dernière configuration sauvegardée : `configs/261210-092823.json`
 (schéma 15, précharge de 8 s ; `configs/261209-154123.json`, précharge de 5 s, avant ; `configs/261209-095037.json`, précharge de 7 s, avant ; `configs/261202-104419.json`, schéma 14, `configs/261201-102721.json` et `configs/261129-133741.json` avant) ; les changements suivants sont lus dans les captures. Le profil
@@ -42,7 +42,7 @@ L'historique des réglages avant le 4 novembre est dans
 | Pré-infusion | **Dark Chocolate : aucune, montée à la pression, 8,8 bar sans rampe, limitée à 5 ml/s, finie à 8 g en tasse (30 s au plus)** à partir de l'infusion qui suit le 8/12 à 10 h 55, comme le 7/12 ; single espresso : 2,8 ml/s limités à 2,75 bar, 6 s, puis montée de 2,8 à 9 ml/s en 2,5 s limitée à 9 bar, finie à 8 bar, le 8/12 à 10 h 55 et le 6/12 à 13 h 16 ; avant, pompe à 25 % (MPB015, 50 % avec la MPB003 jusqu'au 1/12), **6 s**, fin au temps, sans fin sur le poids | 6 s à partir de l'infusion qui suit le 4/12 à 14 h 15 (désactivée, mode « aucun », à 14 h 15 ; 8 s du 3/12 à 13 h 38 au 4/12 à 9 h 43 ; 6 s depuis l'infusion qui suit le 29/11 à 13 h 19 ; fin à 4 s ou au premier poids en tasse depuis le 5 octobre, 7 h 59) |
 | Infusion | **Dark Chocolate : de 8,8 à 5,5 bar en 6 s, linéaire, limitée à 3 ml/s, arrêt à 20 g (30 s au plus), anticipation 0,5 g**, depuis le 10/12 à 9 h 48, et de l'infusion qui suit le 8/12 à 10 h 55 au 9/12 à 8 h 41, comme le 7/12 ; Classic LM1 (1,2 → 1,1 g/s en tasse, ratio 1:2, 15 g) chargé le 9/12, jamais infusé ; Adaptive LM1 (Extraction au débit d'entrée, 20 g) le 9/12 à 15 h 11 ; single espresso avec déclin : plateau à 9 bar limité à 9 ml/s jusqu'à 8 g, puis déclin linéaire de 9 à 5,5 bar en 6 s, limité à 9 ml/s, arrêt à 20 g (30 s au plus par phase), le 8/12 à 10 h 55 ; single espresso : 9 bar limités à 9 ml/s, arrêt à 20 g (60 s au plus), anticipation 0,5 g, plafond de pompe global 60 %, le 6/12 à 13 h 16 ; avant, pompe jusqu'à 60 % (MPB015, 100 % avec la MPB003 jusqu'au 1/12), cible 9 bar, arrêt à **20 g** ou 27 s, pompe arrêtée **0,5 g** avant la cible à partir de l'infusion qui suit le 29/11 à 13 h 19 (1,0 g depuis le 4 novembre après 9 h 44, 1,5 g du 31 octobre) ; **sans cible débit** à partir de l'infusion qui suit le 01/12 à 9 h 38 (1,30 g/s depuis l'infusion qui suit le 27/11 à 14 h 41 ; aucune du 24/11 à 14 h 18 au 27/11 à 14 h 41) | cible depuis le 1er novembre, 13 h 31 |
 | Purge | pompe à **50 %** (MPB015), 10 s au plus (lu dans `configs/261202-104419.json`) | 2 décembre (100 % avec la MPB003) ; 15 s depuis la configuration du 25/11 ; 100 % et 30 s dans celle du 20/11 ; 80 % et 10 s au plus du 24 octobre, 10 h 22 |
-| Puck screen | **posé à chaque infusion** à partir de l'infusion qui suit le 9/12 à 8 h 41, retiré seulement après une tasse « excellent » pour juger son effet ; **aucun** du 6/12 à 13 h 16 (oublié, puis laissé de côté) ; avant, **58 mm** posé sur la galette, **trous espacés face à la douche, mesh face au café** depuis le 5/12 à 10 h 24 (l'inverse le 4/12 à 14 h 15) | 4 décembre, 14 h 15 |
+| Puck screen | **posé** à partir de l'infusion qui suit le 10/12 à 9 h 48, pour juger son effet face aux deux « excellent » sans lui ; **aucun** le 10/12 à 9 h 48 (prévu, non posé) ; posé le 9/12 à 15 h 11 ; **aucun** du 6/12 à 13 h 16 (oublié, puis laissé de côté) ; avant, **58 mm** posé sur la galette, **trous espacés face à la douche, mesh face au café** depuis le 5/12 à 10 h 24 (l'inverse le 4/12 à 14 h 15) | 4 décembre, 14 h 15 |
 | Machine | fermée (panneaux posés), filtre ECM Aqua Aroma Crema dans le réservoir ; état final. Remplissage à 70 % : 2,9 à 3,3 ml/s avec la vibratoire, 3,6 ml/s avec la MPB003 | 10 octobre |
 
 Depuis l'écran 0.4.22, la capture (schéma v3) enregistre les versions du
@@ -4415,9 +4415,9 @@ plus haute que les 2,05 à 2,26 bar sans puck screen (hypothèse).
 **Contexte.** Cinquième infusion avec le profil **Dark Chocolate**,
 `profiles/dark-chocolate.json` @ `f0a8d87` : profil de l'en-tête de la
 capture identique au fichier. **Précharge de 8 s** à 90 % (5 s le 9/12 à
-8 h 41, dernière Dark Chocolate) et **puck screen**, une première avec ce
-profil : deux changements par rapport au 9/12 à 8 h 41, et un seul par
-rapport au 8/12 à 14 h 17 (« excellent », 8 s, sans puck screen). Écran
+8 h 41, dernière Dark Chocolate), seul changement par rapport au 9/12 à
+8 h 41 ; **sans puck screen** (prévu avec, David ne l'a pas posé) :
+mêmes réglages que le 8/12 à 14 h 17 (« excellent »). Écran
 et sensors **1.2.1**. MPB015, ViCafé, Philos 27, **7,5 g de mouture**.
 Boîtier de l'écran à 35,2 °C et 32,0 %. Pas de TDS.
 
@@ -4440,9 +4440,8 @@ Boîtier de l'écran à 35,2 °C et 32,0 %. Pas de TDS.
   dernier échantillon de la phase ; 2,05 bar le 9/12 à 8 h 41, 2,26 bar le
   8/12 à 14 h 17). Repères depuis son début : 1 bar à 7,60 s et 29,7 ml
   (7,86 s, 30,9 ml le 9/12 ; 7,20 s, 28,5 ml le 8/12), 2 bar à 9,84 s et
-  38,6 ml (10,13 s, 39,4 ml ; 9,67 s, 38,2 ml). Avec le puck screen, la
-  galette se met en pression entre les deux infusions précédentes, sans
-  plus.
+  38,6 ml (10,13 s, 39,4 ml ; 9,67 s, 38,2 ml). La galette se met en
+  pression entre les deux infusions précédentes.
 - **Goutte** à 19,38 s, **+1,28 s** dans la montée, à **44,6 ml** d'amont
   et 4,25 bar (45,0 ml et +1,30 s le 9/12 ; 43,4 ml et +0,98 s le 8/12).
 - **8 bar à 20,90 s, +2,80 s** après le début de la montée, 1,9 g en
@@ -4468,7 +4467,7 @@ Boîtier de l'écran à 35,2 °C et 32,0 %. Pas de TDS.
 
   | Infusion | 1 g | 5 g | 10 g | 18 g |
   | --- | ---: | ---: | ---: | ---: |
-  | **10/12 9 h 48, Dark Chocolate, précharge 8 s, puck screen** | 2,0 s | 5,9 s | 9,9 s | **16,7 s** |
+  | **10/12 9 h 48, Dark Chocolate, précharge 8 s** | 2,0 s | 5,9 s | 9,9 s | **16,7 s** |
   | 09/12 8 h 41, Dark Chocolate, précharge 5 s | 1,9 s | 5,3 s | 9,1 s | 15,4 s |
   | 08/12 14 h 17, Dark Chocolate | 1,7 s | 5,0 s | 8,4 s | 14,4 s |
   | 07/12 14 h 17, Dark Chocolate | 1,4 s | 5,0 s | 9,1 s | 15,6 s |
@@ -4502,10 +4501,10 @@ Porte-filtre en place **977,3 s** après la consigne (809,3 s le 9/12,
 | --- | --- | --- |
 | Profil | 1.2.1 ; profil de la capture identique au fichier ; trois phases | 1.2.1 / 1.2.1 ; identique @ `f0a8d87` ; trois phases : atteint |
 | Moulin, dose | chiffre 27 ; 7,5 g ; ratio = poids final / dose | 7,5 g ; ratio 2,70 |
-| Préparation | WDT, puck screen | rien de signalé : comme prévu |
+| Préparation | WDT, puck screen | **sans puck screen** |
 | Routine | NTC à l'ouverture du guide, retour à la consigne et durée sur le groupe notés | 90,07 °C ; 0,0 s ; 977,3 s |
 | Précharge | phase de 8,0 à 8,2 s ; SSR 8,4 à 9,3 kJ | 8,08 s ; 8,36 kJ : atteint (0,04 kJ sous la plage) |
-| Remplissage | 3,9 ± 0,3 ml/s ; fin à 10 s, 37 à 41 ml ; pression de fin notée (attendu 2,2 à 3,2 bar) | 3,93 ml/s ; 10,02 s ; 39,4 ml ; **2,09 bar** : sous la plage, comme sans puck screen |
+| Remplissage | 3,9 ± 0,3 ml/s ; fin à 10 s, 37 à 41 ml ; pression de fin notée (attendu 2,2 à 3,2 bar) | 3,93 ml/s ; 10,02 s ; 39,4 ml ; **2,09 bar** : sous la plage, mais l'attendu supposait le puck screen ; 2,05 à 2,26 bar les infusions précédentes sans lui |
 | Mouillage | goutte : volume d'amont et temps dans la montée notés | 44,6 ml ; +1,28 s |
 | Montée | 8 bar entre +2,5 et +4 s ; pression maximale de 8,7 à 8,8 bar ; 8 g entre 7 et 9,5 s | +2,80 s ; 8,81 bar ; 8,47 s : atteint |
 | Déclin | fenêtres de 2 s entre ≈ 5,4 → 4,2 et 6,2 → 4,6 bar·s/g ; 1,2 à 1,4 g/s à 5,4 bar | 6,15 → 4,55 bar·s/g ; ≈ 1,19 g/s : atteint, en bas de la plage de débit |
@@ -4524,25 +4523,42 @@ Porte-filtre en place **977,3 s** après la consigne (809,3 s le 9/12,
   galette est un peu plus résistante (5,26 contre 4,75 bar·s/g) et
   l'infusion plus lente (18 g à 16,7 s de la montée contre 14,4 s),
   dans la plage des cinq Dark Chocolate, sans effet sur le goût.
-- *Précharge et amertume, estimé.* Les deux Dark Chocolate à 8 s jugées
-  « excellent » sortent à +2,8 °C ; celle à 5 s, à +0,5 °C, était « un
-  peu trop amère ». Cela s'accorde avec une amertume venue d'une tasse
-  trop froide, sur une seule infusion à 5 s : le puck screen, présent
-  ici, absent le 9/12, n'est pas séparé de la précharge par ces deux
-  infusions ; la tasse du 8/12, à 8 s sans puck screen, l'est.
-- *Puck screen, mesuré.* Aucun effet lisible sur l'hydraulique : 1 et
-  2 bar atteints entre les deux infusions précédentes, goutte à 44,6 ml,
-  résistance dans la plage. L'attendu d'une pression de fin de
-  remplissage plus haute (2,2 à 3,2 bar) était faux : il s'appuyait sur
-  les 3 bar atteints vers 43 ml avec Adaptive LM1, ce qui, ramené à
-  39 ml, laisse ≈ 2 bar, comme mesuré. Le goût reste excellent avec
-  lui. Les réglages prévoient de le retirer « seulement après une tasse
-  excellent pour juger son effet » : la condition est remplie.
+- *Précharge et amertume, mesuré sur une infusion de chaque côté.* Seule
+  la précharge sépare cette infusion de celle du 9/12 à 8 h 41 : 8 s
+  donnent +2,82 °C et « excellent », 5 s donnaient +0,47 °C et « un peu
+  trop amère ». L'amertume du 9/12 vient vraisemblablement de la tasse
+  trop froide ; la galette (5,26 contre 5,03 bar·s/g) et le débit
+  (1,17 contre 1,26 g/s depuis 8 bar) changent peu.
+- *Puck screen, pas testé.* La pression de fin de remplissage (2,09 bar)
+  est celle des infusions sans lui ; l'attendu de 2,2 à 3,2 bar, qui le
+  supposait, ne se vérifie pas ici. Avec Adaptive LM1 et le puck screen,
+  3 bar arrivaient vers 43 ml ; ramené aux 39 ml de Soft Soak, cela
+  laisse ≈ 2 à 2,5 bar (estimé) : son effet sur le remplissage peut
+  être faible.
 - *Chauffe pendant l'écoulement, mesuré.* 0,67 kJ à l'infusion (2,72 kJ
   le 9/12) : avec 8 s de précharge, la NTC reste au-dessus de 90 °C
   jusqu'à l'arrêt, et la loi de chauffe n'a presque rien à rendre.
 
-*Pistes pour la prochaine infusion* (à décider par David) : Dark
-Chocolate à l'identique pour confirmer ; ou la même sans puck screen,
-seul changement, pour juger son effet sur le goût (la tasse du 8/12 en
-est déjà une, à la galette près).
+**Décision** (David). Dark Chocolate à l'identique, **avec puck screen**,
+seul changement : deux tasses « excellent » sans lui (8/12 à 14 h 17 et
+cette infusion) servent de référence pour juger son effet.
+
+**Prochaine infusion** : Dark Chocolate, précharge de 8 s, puck screen.
+
+| Point | Attendu (prochaine infusion, MPB015, écran et sensors 1.2.1, `profiles/dark-chocolate.json` @ `f0a8d87`, **précharge 8 s à 90 %**, **puck screen**, ViCafé, Philos 27, 7,5 g) |
+| --- | --- |
+| Profil | 1.2.1 ; profil de la capture identique au fichier ; trois phases |
+| Moulin, dose | chiffre 27 ; 7,5 g ; ratio = poids final / dose |
+| Préparation | WDT, **puck screen** |
+| Routine | NTC à l'ouverture du guide, retour à la consigne et durée sur le groupe notés |
+| Précharge | phase de 8,0 à 8,2 s ; SSR 8,3 à 9,0 kJ |
+| Remplissage | 3,9 ± 0,3 ml/s ; fin à 10 s, 37 à 41 ml ; **pression de fin et repères 1 et 2 bar notés** (sans puck screen : 2,05 à 2,26 bar, 2 bar à 38,2 à 39,4 ml ; avec, estimé 2,0 à 2,5 bar) |
+| Mouillage | goutte : volume d'amont et temps dans la montée notés (sans puck screen : 43,4 à 45,0 ml, +1,0 à +1,3 s) |
+| Montée | 8 bar entre +2,5 et +4 s ; pression maximale de 8,7 à 8,85 bar ; 8 g entre 7 et 9,5 s |
+| Déclin | fenêtres de 2 s entre ≈ 5,4 → 4,2 et 6,2 → 4,6 bar·s/g ; 1,15 à 1,4 g/s à 5,4 bar |
+| Infusion | phase de 8 à 10,5 s ; depuis 8 bar, 12 à 15,5 s |
+| Durée | du remplissage à l'arrêt : 25 à 29,5 s |
+| Arrêt | 19,5 à 19,6 g ; gouttes sous 1,1 g ; final 20,0 à 20,6 g ; ratio 2,67 à 2,75 |
+| Chauffe | tasse entre +2,3 et +3,8 °C sur 90 °C (+2,82 et +2,83 °C aux deux dernières à 8 s), au regard de la durée sur le groupe |
+| Mesures | si échantillon : TDS et extraction, au regard de 7,65 % et 20,5 % (7/12 à 9 h 46, précharge de 8 s) |
+| Tasse | au regard des deux « excellent » à 8 s sans puck screen (8/12 à 14 h 17, cette infusion) : ce que le puck screen change |

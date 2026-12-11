@@ -4742,8 +4742,8 @@ deux ou trois prochaines infusions, pour vérifier qu'elle fait 7,5 g.
 capture identique au fichier. Précharge de 8 s à 90 %. **Sans puck
 screen** (prévu avec, oublié une troisième fois) : mêmes réglages que le
 10/12 à 9 h 48 et à 14 h 07. Écran et sensors **1.2.2** (seul l'affichage
-du nom du profil change). MPB015, ViCafé, Philos 27, 7,5 g (dose du
-profil ; pesée non rapportée). **Sans le guide** : ni rinçage ni
+du nom du profil change). MPB015, ViCafé, Philos 27, **7,55 g de grains,
+7,5 g de mouture**, pesés. **Sans le guide** : ni rinçage ni
 préchauffage du panier, pas de section `session` dans la capture, et la
 balance n'est pas tarée au départ (**1,73 g** au début du remplissage).
 Boîtier de l'écran à 36,5 °C et 38,9 %. Pas de TDS.
@@ -4754,13 +4754,11 @@ non préchauffé.
 **Définitions.** Celles du 7/12 : fin du remplissage (début de la montée,
 18,13 s) pour « fin de la pré-infusion », seuil de 8 bar par
 `--target-pressure-bar 9`, résistance et tenue prises sur le déclin.
-**Poids** : le script compte le poids brut de la capture ; sans tare au
-départ, poids à l'arrêt, poids final, ratio, poids au seuil et arrivées
-en tasse sont décalés de 1,73 g. Les poids ci-dessous en sont corrigés à
-la main (estimé, soustraction du poids au début du remplissage) ; les
-arrivées en tasse ne sont pas comparables et ne sont pas relevées. Les
-Δpoids par phase, la goutte de la table des repères et la résistance
-(différences de poids) ne dépendent pas du décalage.
+**Poids** : depuis cette entrée, le script compte le poids depuis le
+premier échantillon du remplissage, comme le moteur de l'écran pour
+l'arrêt. Sans guide, la balance y lisait 1,73 g ; avec le guide, elle
+lit moins de 0,1 g à ce point, et les poids des entrées précédentes
+restent comparables (19,6 et 20,7 g inchangés au 10/12 à 14 h 07).
 
 **Hydraulique.**
 
@@ -4783,8 +4781,8 @@ arrivées en tasse ne sont pas comparables et ne sont pas relevées. Les
   montée, à **47,0 ml** d'amont et 4,47 bar (39,0 ml et +0,00 s à
   14 h 07 ; 44,6 ml et +1,28 s à 9 h 48 ; 45,0 ml et +1,30 s le 9/12 ;
   43,4 ml et +0,98 s le 8/12).
-- **8 bar à 21,40 s, +3,27 s** après le début de la montée, ≈ 1,9 g en
-  tasse (3,6 g bruts). Pression maximale **8,93 bar** à 22,68 s. Montée
+- **8 bar à 21,40 s, +3,27 s** après le début de la montée, **1,9 g** en
+  tasse (3,4 g à 14 h 07, 1,9 g à 9 h 48). Pression maximale **8,93 bar** à 22,68 s. Montée
   finie à 8 g en **9,02 s** (6,37 ; 8,47 ; 7,69 ; 7,11 ; 7,54 et 8,88 s).
 - **Infusion** : déclin de 8,77 à 5,49 bar, pompe à 32–38 % sur le
   plateau du script. Régulation au script : pression 7,3 s, débit en
@@ -4800,11 +4798,20 @@ arrivées en tasse ne sont pas comparables et ne sont pas relevées. Les
   Depuis 8 bar : **18,95 s, 0,93 g/s** en tasse, 1,17 ml/s d'amont
   (12,01 s, 1,35 g/s à 14 h 07 ; 15,11 s, 1,17 g/s à 9 h 48 ; 13,97 s,
   1,26 g/s le 9/12 ; 12,33 s, 1,36 g/s le 8/12).
-- **19,5 g gagnés à l'arrêt** (40,35 s, `weight >= 20 (anticipation)` ;
-  21,2 g bruts), **≈ 19,8 g en poids final** (21,5 g bruts), **0,3 g de
-  gouttes**. **Ratio ≈ 2,64** (2,87 au script, sur le poids brut). Du
+- **19,5 g à l'arrêt** (40,35 s, `weight >= 20 (anticipation)`),
+  **19,8 g en poids final**, **0,3 g de gouttes**. **Ratio 2,64** sur
+  7,5 g pesés. Du
   début du remplissage à l'arrêt : **32,30 s** (25,02 ; 27,93 ; 26,78 ;
   25,41 ; 26,93 et 28,33 s).
+- Arrivée en tasse, depuis le début de la montée :
+
+  | Infusion | 1 g | 5 g | 10 g | 18 g |
+  | --- | ---: | ---: | ---: | ---: |
+  | **11/12 10 h 20, sans puck screen, sans guide, panier froid** | **2,3 s** | **6,3 s** | **10,7 s** | **19,2 s** |
+  | 10/12 14 h 07, sans puck screen, galette dégradée | 1,0 s | 4,1 s | 7,8 s | 13,7 s |
+  | 10/12 9 h 48, Dark Chocolate, précharge 8 s | 2,0 s | 5,9 s | 9,9 s | 16,7 s |
+  | 09/12 8 h 41, Dark Chocolate, précharge 5 s | 1,9 s | 5,3 s | 9,1 s | 15,4 s |
+  | 08/12 14 h 17, Dark Chocolate | 1,7 s | 5,0 s | 8,4 s | 14,4 s |
 
 **Thermique.** NTC à 90,00 °C au départ, 90,19 °C à la fin de la
 précharge, **92,02 °C à la fin du remplissage** (92,21 °C à 14 h 07,
@@ -4829,7 +4836,7 @@ durée sur le groupe ; panier non préchauffé (David).
 | Point | Attendu | Mesuré |
 | --- | --- | --- |
 | Profil | 1.2.1 ; profil de la capture identique au fichier ; trois phases | **1.2.2** / 1.2.2 (affichage seulement) ; identique @ `f0a8d87` ; trois phases : atteint |
-| Moulin, dose | chiffre 27 ; **grains et mouture pesés**, 7,5 g ; ratio = poids final / dose pesée | pesée non rapportée ; ratio ≈ 2,64 sur 7,5 g |
+| Moulin, dose | chiffre 27 ; **grains et mouture pesés**, 7,5 g ; ratio = poids final / dose pesée | 27 ; **7,55 g de grains, 7,5 g de mouture** ; ratio 2,64 : atteint |
 | Préparation | WDT, **puck screen** | **sans puck screen** (oublié) : non atteint ; l'effet du puck screen n'est toujours pas testé |
 | Routine | NTC à l'ouverture du guide, retour à la consigne et durée sur le groupe notés | **sans guide** : rien à noter ; panier non préchauffé |
 | Précharge | phase de 8,0 à 8,2 s ; SSR 8,3 à 9,0 kJ | **7,90 s** (début à 0,15 s, premier échantillon) ; 8,52 kJ : SSR atteint, durée juste sous la plage |
@@ -4839,7 +4846,7 @@ durée sur le groupe ; panier non préchauffé (David).
 | Déclin | fenêtres de 2 s entre ≈ 5,4 → 4,0 et 6,2 → 4,6 bar·s/g ; 1,15 à 1,4 g/s à 5,4 bar | **7,24 → 12,76** bar·s/g ; ≈ **0,43 g/s** : non atteint, la galette se resserre au lieu de s'ouvrir |
 | Infusion | phase de 8 à 10,5 s ; depuis 8 bar, 12 à 15,5 s | **13,20 s** ; **18,95 s** : non atteint |
 | Durée | du remplissage à l'arrêt : 25 à 29,5 s | **32,30 s** : non atteint |
-| Arrêt | 19,5 à 19,6 g ; gouttes sous 1,2 g ; final 20,0 à 20,8 g ; ratio 2,67 à 2,77 | 19,5 g ; 0,3 g ; **≈ 19,8 g** ; **≈ 2,64** : arrêt et gouttes atteints, final et ratio juste sous la plage (peu de gouttes) |
+| Arrêt | 19,5 à 19,6 g ; gouttes sous 1,2 g ; final 20,0 à 20,8 g ; ratio 2,67 à 2,77 | 19,5 g ; 0,3 g ; **19,8 g** ; **2,64** : arrêt et gouttes atteints, final et ratio juste sous la plage (peu de gouttes) |
 | Chauffe | tasse entre +2,3 et +3,8 °C si guide à la consigne et ≥ 800 s ; sinon ≈ +1,5 à +2,5 °C | sans guide ; **+1,73 °C** : dans la seconde plage |
 | Mesures | si échantillon : TDS et extraction | pas d'échantillon |
 | Tasse | au regard des deux « excellent » sans puck screen et du « très bon » à galette dégradée : ce que le puck screen change | pas de puck screen ; « très bon goût » |
@@ -4853,10 +4860,11 @@ durée sur le groupe ; panier non préchauffé (David).
   tardive (47,0 ml), déclin 1,4 à 1,6 fois plus résistant au départ
   (7,24 contre 4,6 à 6,2 bar·s/g) et qui monte jusqu'à 12,8 bar·s/g au
   lieu de descendre : l'infusion dure 4,7 s de plus et finit à 0,43 g/s.
-  Une galette qui se colmate en fin d'infusion plutôt qu'elle ne s'ouvre
-  va avec des fines qui migrent, ou une mouture plus fine ou plus dense
-  (estimé). Rien dans la capture ne sépare la dose (non rapportée), la
-  mouture et la préparation.
+  18 g arrivent 2,5 s plus tard qu'à 9 h 48, la plus lente des cinq
+  autres. Une galette qui se colmate en fin d'infusion plutôt qu'elle ne
+  s'ouvre va avec des fines qui migrent, ou une mouture plus fine ou plus
+  dense (estimé). La dose pesée (7,5 g) écarte la dose ; rien dans la
+  capture ne sépare la mouture et la préparation.
 - *Panier froid, estimé faible sur l'hydraulique.* Un panier et un
   porte-filtre non préchauffés refroidissent l'eau au contact de la
   galette ; la viscosité de l'eau ne change que de quelques % pour

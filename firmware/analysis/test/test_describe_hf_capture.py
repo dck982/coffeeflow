@@ -735,3 +735,28 @@ def test_older_captures_have_no_preinfusion_end_lines():
     assert measures["preinfusion_end_s"] == measures["infusion_start_s"]
     labels = {label for _, label, _ in journal_rows(measures)}
     assert not any("fin de la pré-infusion" in label or label == "Δ NTC pendant la montée" for label in labels)
+
+
+def test_weights_count_from_the_first_filling_sample():
+    from describe_hf_capture import journal_measures
+
+    tared = _journal_capture(profile={"dose_g": 7.0})
+    untared = json.loads(json.dumps(tared))
+    for sample in untared["samples"]:
+        sample["weight_g"] += 1.7
+        sample["weight_mean_g"] = sample["weight_g"]
+    shifted = validate_capture(untared)
+    filling = next(s for s in shifted["samples"] if s["mode"] == "filling")
+    assert filling["weight_g"] == 0.0 and filling["weight_mean_g"] == 0.0
+    assert untared["samples"][0]["weight_g"] == 1.7
+    m, ref = journal_measures(shifted), journal_measures(tared)
+    for key in ("stop_weight_g", "final_weight_g", "ratio"):
+        assert abs(m[key] - ref[key]) < 1e-9
+    assert abs(m["reached"]["weight_g"] - ref["reached"]["weight_g"]) < 1e-9
+    assert [round(v, 2) for v in m["arrivals_s"].values()] == [round(v, 2) for v in ref["arrivals_s"].values()]
+
+
+def test_a_capture_without_filling_keeps_its_weights():
+    capture = {"schema": "coffeeflow.hf_capture.v4", "origin": "purge",
+               "samples": [{"t_ms": 0, "mode": "purge", "flags": 0x0F, "weight_g": 3.0}]}
+    assert validate_capture(capture) is capture

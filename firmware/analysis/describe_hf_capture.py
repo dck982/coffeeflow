@@ -58,7 +58,36 @@ def validate_capture(payload: Any) -> dict[str, Any]:
                                      "coffeeflow.hf_capture.v3", "coffeeflow.hf_capture.v4") \
             or not isinstance(payload.get("samples"), list):
         raise RuntimeError("capture inconnue ou incompatible")
-    return payload
+    return tare_at_filling(payload)
+
+
+def tare_at_filling(capture: dict[str, Any]) -> dict[str, Any]:
+    """Compte le poids depuis le premier échantillon du remplissage.
+
+    Le moteur de l'écran arrête l'infusion sur le poids gagné depuis ce
+    point : une infusion sans le guide part d'une balance qui n'est pas à
+    zéro (1,7 g le 11/12). Avec le guide, la balance y lit moins de 0,1 g ;
+    ce décalage en est retiré aussi. Une capture sans remplissage (purge)
+    est rendue telle quelle.
+    """
+    samples = capture["samples"]
+    start = next((sample for sample in samples
+                  if isinstance(sample, dict) and sample.get("mode") == "filling"), None)
+    if start is None or not valid(start, "scale"):
+        return capture
+    offset = number(start.get("weight_g"))
+    if not math.isfinite(offset) or offset == 0:
+        return capture
+    tared = []
+    for sample in samples:
+        if isinstance(sample, dict):
+            sample = dict(sample)
+            for key in ("weight_g", "weight_mean_g"):
+                value = number(sample.get(key))
+                if math.isfinite(value):
+                    sample[key] = value - offset
+        tared.append(sample)
+    return {**capture, "samples": tared}
 
 
 def weight_flow_g_s(times: list[float], weight_g: list[float], window_s: float) -> list[float]:

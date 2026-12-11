@@ -36,7 +36,8 @@ def scale_tower(weak_magnet_gap=LIGHT_JOINT_GAP, strong_magnet_gap=STRONG_JOINT_
                 stud_clearance=0.5, draft=False):
     """
     Column that carries the cup grille's load down to the adapter through the tray window.
-    Its flat bottom stands on the adapter's flat top; a dowel pressed into it sets its place.
+    Its flat bottom stands on the adapter's flat top; a dowel pressed into it sets its place,
+    two keys pressed into it stop it turning.
 
     weak_magnet_gap: distance between the paired magnets of the lower joint; raise it to weaken the joint
     strong_magnet_gap: distance between the paired magnets of the upper joint, with the grille's boss seated
@@ -72,6 +73,12 @@ def scale_tower(weak_magnet_gap=LIGHT_JOINT_GAP, strong_magnet_gap=STRONG_JOINT_
 
     # Dowel hole: as deep as the dowel's tower end, so a dowel pushed home stands `proud`.
     body -= Pos(dowel.x, dowel.y, tower.bottom) * Cylinder(dowel.tower_hole / 2.0, dowel.in_tower, align=CMIN)
+
+    # Pockets for the two anti-rotation keys, as deep as the dowel's, 0.10 under the key.
+    key = layout.key
+    for key_x, key_y in key.centres:
+        body -= Pos(key_x, key_y, tower.bottom) * Box(
+            key.width - key.press, key.length - key.press, dowel.in_tower, align=CMIN)
 
     # Upper magnets: wells going down from the upper socket's floor, the magnet
     # pushed to the well's end. The grille's magnets are flush in its boss,

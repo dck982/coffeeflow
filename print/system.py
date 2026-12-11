@@ -1199,6 +1199,21 @@ def scale_layout(outer_sheet=False):
         bore=2.5,
     )
 
+    # Anti-rotation keys: two rectangular pins (the dowel part's `key`
+    # variant) pressed into the tower's bottom north and south of the weak
+    # magnets, off the cell, each dropping into a window in the adapter's top.
+    # The magnets alone let the tower turn 10 to 20 degrees about the dowel,
+    # until the cup grille rubbed on the outer one (2026-12-11). Seen from the
+    # dowel, the keys move along X when the tower turns: `side_play` a side
+    # at 13 out lets it turn 1.3 degrees. Along Y the window is loose by
+    # `end_play` a side, so the keys never fight the dowel over the spacing.
+    # Pockets 0.10 under the key for a press fit, as the dowel's.
+    key = SimpleNamespace(
+        centres=((axis[0], axis[1] - 13.0), (axis[0], axis[1] + 13.0)),
+        width=4.0, length=3.0, press=0.1,
+        side_play=0.3, end_play=1.0, window_depth=2.0,
+    )
+
     # The cup grille is a rectangle, longer along Y, so
     # it only drops into its cut-out the right way round or turned half a turn,
     # and both are the same grille. Turned a quarter, its 92 meets a 90 opening.
@@ -1433,7 +1448,7 @@ def scale_layout(outer_sheet=False):
         plate_depth=measured("scale_tole_profondeur"), fold=fold,
         plate_thickness=measured("scale_tole_epaisseur"),
         hole_diameter=measured("scale_tole_trou_diametre"),
-        cell=cell, base=base, box=box, seat=seat, adapter=adapter, dowel=dowel, tower=tower,
+        cell=cell, base=base, box=box, seat=seat, adapter=adapter, dowel=dowel, key=key, tower=tower,
         tray=tray, grille_inner=grille_inner, grille_inner_sheet=grille_inner_sheet,
         grille_outer=grille_outer,
         catch=catch,

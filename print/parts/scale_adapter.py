@@ -89,6 +89,15 @@ def scale_adapter(
         body -= Pos(cell.stop_x, axis_y, adapter.top - dowel_hole_chamfer) * Cone(
             key_radius, key_radius + dowel_hole_chamfer + 0.01, dowel_hole_chamfer + 0.01, align=CMIN)
 
+    # Windows for the tower's two anti-rotation keys, off the cell: `side_play`
+    # a side along X stops the tower turning, `end_play` along Y leaves the
+    # spacing to the dowel.
+    key = layout.key
+    for key_x, key_y in key.centres:
+        body -= Pos(key_x, key_y, adapter.top - key.window_depth) * Box(
+            key.width + 2.0 * key.side_play, key.length + 2.0 * key.end_play, key.window_depth + 0.01,
+            align=CMIN)
+
     # Weak magnets, flush minus `magnet_recess`. A pin pushed up the hole under
     # each one, with the adapter off the cell, gets the magnet back out. The
     # floor over the cell is too thin for the whole 45 degree taper: it stops at

@@ -58,7 +58,7 @@ sliver = 5
 - Do not remove the final `scale_frame`: without it the part prints as its mirror image (found 2026-11-16: the PCB box came out on the wrong side of the cell).
 - Do not raise the pad to clear the resin under the cell: the cell, the adapter, the tower and the grille would rise with it, the lid's bar would come 0.4 mm into the cell and the adapter 0.4 mm under the tray's floor (2026-11-25). The trench clears it at the same level.
 - Do not run the trench under the nose landing (X 85.5..97.5): the landing is the cell's downward stop.
-- Do not put a set screw back in the cell's tip hole as the downward stop: a plain grub screw crept down in use and loaded the cell (2026-11-26); refitting it means buying threadlocker and setting it again, a reprint of the landing does not. Do not set `nose_travel` off whole 0.2 mm layers, nor under 0.6 (stop under 1 kg) or at 1.0 (the floor, about 1.55 kg, past the cell's usual safe overload).
+- Do not put a set screw back in the cell's tip hole as the downward stop: a plain grub screw crept down in use and loaded the cell (2026-11-26); refitting it means buying threadlocker and setting it again, a reprint of the landing does not. Do not leave it in its thread "just in case" either: left there, it came down again during assembly and limited the cell's travel (2026-12-12, `scale_adapter`). Do not set `nose_travel` off whole 0.2 mm layers, nor under 0.6 (stop under 1 kg) or at 1.0 (the floor, about 1.55 kg, past the cell's usual safe overload).
 
 ## Changelog
 

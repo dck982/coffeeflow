@@ -3351,3 +3351,135 @@ goutte et les 8 g arrivent 1 à 2 s plus tard dans la montée, et la montée
 s'allonge d'autant ; ≈ 2 g de gouttes après l'arrêt, d'où ≈ 18 à 19 g en
 final. Ces trois chiffres fixeront la fin de la montée (poids abaissé, ou
 sortie `pumped`) et l'anticipation d'arrêt.
+
+### 15 décembre, 15 h 46 — `261215-154827`
+
+**Contexte.** Répétition de l'infusion de 9 h 11 : Dark Chocolate
+(`profiles/dark-chocolate.json` @ `f0a8d87`). Arrêt à **17 g** réglé à
+l'écran, anticipation de 0,5 g, précharge de 8 s ; en-tête identique à
+celui de 9 h 11. Écran et sensors 1.2.2. MPB015, ViCafé, Philos 27, puck
+screen, porte-filtre sans fond. **Dose un peu légère, plus près de
+7,45 g que de 7,55 g** (David) : 7,45 g retenus pour le ratio et
+l'extraction. **Avec le guide**, balance à 0,0 g au début du remplissage.
+Boîtier de l'écran à 35,8 °C et 30,9 %. **TDS 8,63 %** (indice 1,34833,
+prisme 26,0 °C, échantillon 26,2 °C), **extraction 20,2 %** sur 7,45 g
+(20,1 % sur 7,5 g, chiffre de coffeetool : 8,63 % × 17,4 g / 7,5 g).
+
+**Observé par David.** « Le débit était plus élevé. » Goût non rapporté.
+
+**Définitions.** Celles du 15/12 à 9 h 11. Le déclin s'arrête avant la
+fin de sa transition. La fenêtre de résistance du script couvre
+seulement 2,2 s, à 7,45 bar en moyenne, et ne se compare qu'à la partie
+haute du déclin des autres infusions.
+
+**Hydraulique.**
+
+| Phase | Début | Durée | Volume | Pression |
+| --- | ---: | ---: | ---: | --- |
+| Précharge | 0,00 s | 8,01 s | — | 0,66 → 0,72 bar |
+| Remplissage (Soft Soak) | 8,01 s | 10,01 s | 39,0 ml (3,89 ml/s) | 0,72 → **1,92 bar** |
+| Montée (Cocoa Peak) | 18,02 s | **5,20 s** | 16,5 ml (3,17 ml/s) | 1,92 → 8,87 bar |
+| Infusion (Lever Decline) | 23,22 s | **4,41 s** | 7,6 ml (1,73 ml/s) | 8,87 → **6,75 bar** |
+
+- **Remplissage** fini à l'échéance de 10 s, à 1,92 bar (1,77 bar à
+  9 h 11). Repères depuis son début : 1 bar à **7,83 s et 30,1 ml**
+  (8,38 s, 32,9 ml), 2 bar à **10,19 s et 39,8 ml**, dans la montée
+  (10,36 s, 39,4 ml).
+- **Goutte** (0,3 g) à 18,65 s, **+0,63 s** dans la montée, à **41,4 ml**
+  d'amont et 2,60 bar (+1,41 s, 42,6 ml à 9 h 11).
+- **8 bar à 21,15 s, +3,13 s**, déjà **4,3 g** en tasse (+3,85 s, 3,2 g).
+  Pression maximale **8,87 bar** à 23,22 s. Montée finie à 8 g en
+  **5,20 s**, la plus courte des Dark Chocolate (7,76 s à 9 h 11 ; de
+  6,37 à 9,02 s avant).
+- **Infusion** : l'arrêt tombe 4,41 s après le début de la transition de
+  6 s, à **6,75 bar** ; la pression de 5,5 bar n'est jamais atteinte.
+  Régulation au script : pression pendant 3,7 s.
+- **Galette** (script, 25,29 à 27,45 s, 7,45 ± 0,36 bar, 1,90 g/s,
+  1,67 ml/s) : **3,93 bar·s/g**, 3,95 ramené à 7,5 g. Fenêtres de 2 s de
+  3,96 à 3,95 bar·s/g, sans perte sur une fenêtre aussi courte. C'est la
+  plus faible des Dark Chocolate (4,52 à 7,42 bar·s/g), 29 % sous celle
+  de 9 h 11 (5,50).
+- Temps à ≥ 8 bar : 4,26 s (5,91 s). Depuis 8 bar : **6,48 s,
+  1,89 g/s** en tasse, 1,80 ml/s d'amont (10,77 s, 1,24 g/s).
+- **16,5 g à l'arrêt** (27,63 s, `weight >= 17 (anticipation)`), **17,4 g
+  en poids final**, 0,9 g de gouttes. **Ratio 2,34** sur 7,45 g. Du début
+  du remplissage à l'arrêt : **19,51 s** (24,60 s).
+- Arrivée en tasse, depuis le début de la montée :
+
+  | Infusion | 1 g | 5 g | 10 g |
+  | --- | ---: | ---: | ---: |
+  | **15/12 15 h 46, 17 g, ≈ 7,45 g** | **1,1 s** | **3,6 s** | **6,3 s** |
+  | 15/12 9 h 11, 17 g | 1,9 s | 5,4 s | 9,3 s |
+  | 11/12 14 h 42, 20 g | 2,1 s | 5,2 s | 8,6 s |
+
+**Thermique.** NTC à 90,01 °C au départ et à la fin de la précharge,
+**92,76 °C à la fin du remplissage** (+2,70 °C au script), −0,05 °C
+pendant la montée. Pompe en marche, de 89,99 à 92,95 °C ; 92,67 °C à
+l'arrêt. **Tasse : 92,73 °C, +2,73 °C sur la consigne** (+2,45 °C à
+9 h 11). Énergie SSR : précharge 8,50 kJ, remplissage 11,06 kJ, montée
+0,42 kJ, infusion 0 ; **19,6 kJ avant la montée** (19,0 kJ). Commande :
+709 %·s à la précharge, 901 au remplissage, 16 à la montée, 0 à
+l'infusion.
+
+**Routine** : guide ouvert à **87,38 °C, sous la consigne** ; rinçage de
+5,0 s, 29,7 ml, 32,2 g, **8,87 bar au maximum** (0,17 bar à 9 h 11),
+NTC de 87,4 à 86,7 °C. Retour à la consigne en **435,1 s** (minimum de
+78,4 °C ; 74,2 s à 9 h 11). Porte-filtre en place **1 445,5 s** après la
+consigne ; préparation de 102,0 s. Tasse de 125,1 g.
+
+**Attendus vérifiés.**
+
+| Point | Attendu | Mesuré |
+| --- | --- | --- |
+| Profil | 1.2.2 ; en-tête identique au fichier sauf l'arrêt à 17 g ; trois phases | 1.2.2 / 1.2.2 ; arrêt à 17 g ; trois phases : atteint |
+| Remplissage | fin à l'échéance de 10 s, 37 à 41 ml ; 1,5 à 2,7 bar en fin | 10,01 s ; 39,0 ml ; 1,92 bar : atteint |
+| Goutte | 39 à 47 ml d'amont, de +0,0 à +1,9 s | 41,4 ml ; +0,63 s : atteint |
+| Montée | 8 bar entre +2,5 et +4 s ; maximum de 8,7 à 8,95 bar ; 8 g entre 6,3 et 9,5 s | +3,13 s ; 8,87 bar : atteint ; **8 g en 5,20 s : non atteint**, trop rapide |
+| Déclin | 4,5 à 7,4 bar·s/g ; fenêtres notées | **3,93 bar·s/g : non atteint**, sous la plage ; fenêtres plates, 2,2 s seulement |
+| Arrêt | 16,5 à 16,7 g ; gouttes sous 1,2 g ; final de 16,9 à 17,6 g ; ratio de 2,25 à 2,35 | 16,5 g ; 0,9 g ; 17,4 g ; 2,34 : atteint |
+| Durée | du remplissage à l'arrêt : 22,5 à 30 s | **19,51 s : non atteint** |
+| Chauffe | guide sous la consigne : ≈ +1,5 à +2,5 °C | **+2,73 °C**, au-dessus ; dans la plage d'une routine longue (+2,3 à +3,8 °C), avec 1 446 s sur le groupe |
+| Mesures | TDS de 8,5 à 9,4 % ; extraction de 20,0 à 21,3 % | **8,63 %** ; **20,2 %** : atteint |
+| Tasse | même acidité, ou non | non rapporté |
+
+**Lecture.**
+
+- *La concentration à 17 g est confirmée, mesuré.* Le TDS est de 8,63 %,
+  contre 8,95 % à 9 h 11 et 7,62 à 7,95 % à 20 g. Il reste au-dessus des
+  infusions à 20 g, alors que cette galette est la plus rapide des Dark
+  Chocolate. L'extraction (20,2 %) n'est qu'à 0,4 point de celle de
+  9 h 11, avec une infusion de 5 s plus courte.
+- *Galette beaucoup plus rapide, mesuré ; cause estimée.* Sa résistance
+  est 29 % sous celle de 9 h 11, alors que la dose n'a que ≈ 1 % de
+  moins (7,45 contre 7,5 g). La dose ne suffit pas à l'expliquer. Le
+  tassage ou la répartition (± 18 % à mouture égale) et la variabilité du
+  moulin restent possibles ; rien dans la capture ne les sépare. Le
+  remplissage et la goutte sont dans la plage : l'écart se voit dès que
+  la galette est sous pression.
+- *Avec un arrêt au poids, la galette rapide raccourcit le déclin,
+  mesuré.* L'arrêt tombe à 6,75 bar, avant la fin de la transition : à
+  17 g, le profil ne parcourt tout le déclin que si la galette est assez
+  lente. Le temps passé en déclin dépend donc de la galette.
+- *Rinçage à 8,87 bar, mesuré, sans cause établie.* Comme les rinçages
+  au-dessus de 0,7 bar d'octobre et de novembre. Le retour à la consigne
+  (435 s, minimum de 78,4 °C) est le plus long récemment.
+
+**Décision (David), déjà prise à 9 h 11.** L'infusion suivante se fera au
+**porte-filtre à bec**, pour voir son effet sur la télémétrie.
+
+**Prochaine infusion.** Dark Chocolate (`profiles/dark-chocolate.json`
+@ `f0a8d87`), arrêt à 17 g réglé à l'écran, anticipation de 0,5 g,
+précharge de 8 s ; Philos 27, 7,5 g de ViCafé, puck screen ;
+**porte-filtre à bec**, même tassage (pas sur le support troué) ; TDS si
+David garde un échantillon. Les plages ci-dessous partent des deux
+infusions du 15/12, décalées par ce que le bec a montré en octobre.
+
+| Point | Attendu |
+| --- | --- |
+| Remplissage | inchangé : fin à 10 s, 37 à 41 ml, 1,5 à 2,7 bar |
+| Goutte | 0,3 g pas avant ≈ 8 bar : de +3 à +5 s dans la montée (au lieu de +0,6 à +1,4 s) ; volume d'amont noté |
+| 8 bar | entre +2,5 et +4 s ; **0 à 2 g en tasse** (3,2 à 4,3 g sans fond) |
+| Montée | 8 g de 1 à 2 s plus tard qu'à galette égale, soit 6,5 à 11 s ; volume pompé noté (14,5 et 16,5 ml sans fond) |
+| Arrêt | 16,5 à 16,7 g ; **gouttes de 1,5 à 2,5 g** ; final de 18 à 19 g |
+| Galette | à lire contre les 3,9 à 5,5 bar·s/g du 15/12 ; son effet est mêlé au retard du bec sur le poids |
+| Tasse | au regard de 9 h 11 et 15 h 46 |

@@ -3365,7 +3365,8 @@ Boîtier de l'écran à 35,8 °C et 30,9 %. **TDS 8,63 %** (indice 1,34833,
 prisme 26,0 °C, échantillon 26,2 °C), **extraction 20,2 %** sur 7,45 g
 (20,1 % sur 7,5 g, chiffre de coffeetool : 8,63 % × 17,4 g / 7,5 g).
 
-**Observé par David.** « Le débit était plus élevé. » Goût non rapporté.
+**Observé par David.** « Le débit était plus élevé. » Goût « moins bon que
+ce matin, mais bon ».
 
 **Définitions.** Celles du 15/12 à 9 h 11. Le déclin s'arrête avant la
 fin de sa transition. La fenêtre de résistance du script couvre
@@ -3440,7 +3441,7 @@ consigne ; préparation de 102,0 s. Tasse de 125,1 g.
 | Durée | du remplissage à l'arrêt : 22,5 à 30 s | **19,51 s : non atteint** |
 | Chauffe | guide sous la consigne : ≈ +1,5 à +2,5 °C | **+2,73 °C**, au-dessus ; dans la plage d'une routine longue (+2,3 à +3,8 °C), avec 1 446 s sur le groupe |
 | Mesures | TDS de 8,5 à 9,4 % ; extraction de 20,0 à 21,3 % | **8,63 %** ; **20,2 %** : atteint |
-| Tasse | même acidité, ou non | non rapporté |
+| Tasse | même acidité, ou non | « moins bon que ce matin, mais bon » |
 
 **Lecture.**
 
@@ -3463,6 +3464,11 @@ consigne ; préparation de 102,0 s. Tasse de 125,1 g.
 - *Rinçage à 8,87 bar, mesuré, sans cause établie.* Comme les rinçages
   au-dessus de 0,7 bar d'octobre et de novembre. Le retour à la consigne
   (435 s, minimum de 78,4 °C) est le plus long récemment.
+- *Goût en retrait, rapproché de la galette rapide (hypothèse non
+  testée).* La tasse est moins bonne que celle de 9 h 11 avec 0,3 point de
+  TDS et 0,4 point d'extraction en moins. Elle a passé 5 s de moins sous
+  pression et a quitté le déclin à 6,75 bar. Rien ne dit lequel de ces
+  écarts se goûte.
 
 **Décision (David), déjà prise à 9 h 11.** L'infusion suivante se fera au
 **porte-filtre à bec**, pour voir son effet sur la télémétrie.

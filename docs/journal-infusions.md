@@ -3321,3 +3321,33 @@ changé.
   groupe et un guide ouvert sous la consigne. C'est le bas de la plage
   « routine longue » (+2,3 à +3,8 °C). Cette fois, la NTC monte au
   remplissage (+2,49 °C), comme aux infusions avant le 11/12 à 14 h 42.
+
+**Décision (David).** Répéter cette infusion à l'identique, pour mesurer
+de nouveau le TDS et confirmer qu'à 17 g la tasse est plus concentrée.
+L'infusion d'après se fera au **porte-filtre à bec**, pour voir son effet
+sur la télémétrie.
+
+**Prochaine infusion.** Dark Chocolate (`profiles/dark-chocolate.json`
+@ `f0a8d87`), arrêt à **17 g** réglé à l'écran, anticipation 0,5 g,
+précharge de 8 s ; Philos 27, 7,5 g de ViCafé, puck screen, porte-filtre
+sans fond ; TDS sur un échantillon.
+
+| Point | Attendu |
+| --- | --- |
+| Profil | 1.2.2 ; en-tête identique au fichier sauf l'arrêt à 17 g ; trois phases |
+| Remplissage | fin à l'échéance de 10 s, 37 à 41 ml ; 1,5 à 2,7 bar en fin |
+| Goutte | 39 à 47 ml d'amont, de +0,0 à +1,9 s dans la montée |
+| Montée | 8 bar entre +2,5 et +4 s ; pression maximale de 8,7 à 8,95 bar ; 8 g entre 6,3 et 9,5 s |
+| Déclin | 4,5 à 7,4 bar·s/g (plage des Dark Chocolate) ; fenêtres de 2 s notées, avec leur sens |
+| Arrêt | 16,5 à 16,7 g ; gouttes sous 1,2 g ; final de 16,9 à 17,6 g ; ratio de 2,25 à 2,35 |
+| Durée | du remplissage à l'arrêt : 22,5 à 30 s |
+| Chauffe | +2,3 à +3,8 °C si le guide s'ouvre à la consigne et que le porte-filtre reste ≥ 800 s sur le groupe ; sinon ≈ +1,5 à +2,5 °C |
+| Mesures | **TDS de 8,5 à 9,4 %**, au-dessus des 7,62 à 7,95 % des infusions à 20 g : la concentration est confirmée ; extraction de 20,0 à 21,3 % |
+| Tasse | au regard de ce matin : même acidité, ou non |
+
+**Infusion d'après (bec), à lire.** Même profil, même arrêt. Attendus
+tirés des infusions au bec d'octobre : rien en tasse avant ≈ 8 bar ; la
+goutte et les 8 g arrivent 1 à 2 s plus tard dans la montée, et la montée
+s'allonge d'autant ; ≈ 2 g de gouttes après l'arrêt, d'où ≈ 18 à 19 g en
+final. Ces trois chiffres fixeront la fin de la montée (poids abaissé, ou
+sortie `pumped`) et l'anticipation d'arrêt.

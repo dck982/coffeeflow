@@ -19,7 +19,7 @@ Les fichiers `captures/` sont locaux et ignorés par Git.
 
 ## Réglages en cours
 
-Profil actif **« Dark Chocolate »** (`profiles/dark-chocolate.json` @ `f0a8d87`) depuis le 10/12 à 9 h 48, avec **précharge de 8 s**, sans puck screen le 10/12 à 9 h 48, à 14 h 07 et le 11/12 à 10 h 20, avec le 11/12 à 14 h 42 ; « Classic LM1 » (`profiles/classic-lm1.json` @ `f31e856`, ratio 1:2, soit 15 g) chargé le 9/12 mais jamais infusé (tasse trop courte) ; « Adaptive LM1 » (`profiles/adaptive-lm1.json` @ `519c881`) le 9/12 à 15 h 11, puis @ `42da617` (Fill fini sur 2 bar, Dripping pompe arrêtée) en réserve ; « Dark Chocolate » (`profiles/dark-chocolate.json` @ `f0a8d87`) du 8/12 à 14 h 17 au 9/12 à 8 h 41, à partir de l'infusion qui suit le 8/12 à 10 h 55, comme le 7/12 à 9 h 46 et à 14 h 17 ; précharge de 7 s le 9/12 à 15 h 11, 5 s le 9/12 à 8 h 41 ; « single espresso » avec déclin (`profiles/single-espresso.json` @ `f0e6956`) le 8/12 à 10 h 55 ; « single espresso » sans déclin avant. **ViCafé Finca Los Nogales** (Colombie, Huila, 1 750 m ; Caturra, Colombia, Typica, Bourbon ; lavé ; torréfaction moyenne) à partir de l'infusion qui suit le 16/12 à 14 h 18 ; ViCafé neuf de l'infusion qui suit le 25 novembre à 9 h 07 au 16/12 à 14 h 18 (Cozy Chocolate du 15 au 25 novembre,
+Profil actif **« Dark Chocolate »** (`profiles/dark-chocolate.json` @ `f0a8d87`) depuis le 10/12 à 9 h 48, avec **précharge de 8 s**, sans puck screen le 10/12 à 9 h 48, à 14 h 07 et le 11/12 à 10 h 20, avec le 11/12 à 14 h 42 ; « Classic LM1 » (`profiles/classic-lm1.json` @ `f31e856`, ratio 1:2, soit 15 g) chargé le 9/12 mais jamais infusé (tasse trop courte) ; « Adaptive LM1 » (`profiles/adaptive-lm1.json` @ `519c881`) le 9/12 à 15 h 11, puis @ `42da617` (Fill fini sur 2 bar, Dripping pompe arrêtée) en réserve ; « Dark Chocolate » (`profiles/dark-chocolate.json` @ `f0a8d87`) du 8/12 à 14 h 17 au 9/12 à 8 h 41, à partir de l'infusion qui suit le 8/12 à 10 h 55, comme le 7/12 à 9 h 46 et à 14 h 17 ; précharge de 7 s le 9/12 à 15 h 11, 5 s le 9/12 à 8 h 41 ; « single espresso » avec déclin (`profiles/single-espresso.json` @ `f0e6956`) le 8/12 à 10 h 55 ; « single espresso » sans déclin avant. **ViCafé Finca Los Nogales** (Colombie, Huila, 1 750 m ; Caturra, Colombia, Typica, Bourbon ; lavé ; torréfaction moyenne, torréfié le 20/11/2026) à partir de l'infusion qui suit le 16/12 à 14 h 18 ; ViCafé neuf de l'infusion qui suit le 25 novembre à 9 h 07 au 16/12 à 14 h 18 (Cozy Chocolate du 15 au 25 novembre,
 ViCafé du 29 octobre au 11 novembre), panier LM1 41 mm, **porte-filtre
 sans fond**. Dernière configuration sauvegardée : `configs/261210-092823.json`
 (schéma 15, précharge de 8 s ; `configs/261209-154123.json`, précharge de 5 s, avant ; `configs/261209-095037.json`, précharge de 7 s, avant ; `configs/261202-104419.json`, schéma 14, `configs/261201-102721.json` et `configs/261129-133741.json` avant) ; les changements suivants sont lus dans les captures. Le profil
@@ -3951,8 +3951,8 @@ Saturation refaite sur les huit points, solides = 1,655 g × (1 − e^(−poids
 **Décision (David).** **Arrêt à 18 g**, et **nouveau café** : ViCafé
 Finca Los Nogales, 100 % Colombie (Huila, Oscar Hernandez, 1 750 m),
 Caturra, Colombia, Typica et Bourbon, lavé, torréfaction moyenne ; corps
-moyen, acidité élevée annoncés. Date de torréfaction = DDM − 9 mois
-(non communiquée). David prévoit une ou deux infusions de réglage hors
+moyen, acidité élevée annoncés. **Torréfié le 20/11/2026**
+(DDM du 20/08/2027 − 9 mois), soit 26 jours au 16/12. David prévoit une ou deux infusions de réglage hors
 journal (mouture, dose) ; la prochaine entrée sera la première infusion
 après réglage. À noter pour la dose : 0,1 g de mouture en plus (+ 1,3 %)
 ne donnerait, en proportion, que ≈ 0,02 g de solides ; les 0,10 g d'écart

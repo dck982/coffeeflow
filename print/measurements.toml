@@ -1694,3 +1694,8 @@ how = "user 2026-12-08, au pied à coulisse sur la grille extérieure en tôle r
 value = 4.8
 unit = "mm"
 how = "user 2026-12-08, même grille : longueur de l'encoche le long de Y (5,0 au dessin) ; sa profondeur fait 3,1 (3,0 au dessin)."
+
+[tablette_epaisseur]
+value = 20.0
+unit = "mm"
+how = "user 2026-12-16: wooden shelf of the open wall cabinet above the bar, measured 20 mm; square front edge, no face frame"

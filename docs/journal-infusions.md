@@ -3961,8 +3961,8 @@ ne donnerait, en proportion, que ≈ 0,02 g de solides ; les 0,10 g d'écart
 
 **Prochaine infusion.** Dark Chocolate (`profiles/dark-chocolate.json`
 @ `f0a8d87`), **arrêt à 18 g** réglé à l'écran, anticipation de 0,5 g,
-précharge de 8 s ; **Finca Los Nogales**, cran et dose tels que réglés
-par David (Philos 27 et 7,5 g au départ ; les rapporter s'ils changent),
+précharge de 8 s ; **Finca Los Nogales**, **7,5 g**, cran du Philos choisi
+par David pour **≈ 1,4 g/s en tasse** (le rapporter),
 puck screen, porte-filtre sans fond ; TDS si David garde un échantillon.
 Nouveau café : les plages hydrauliques et le TDS du ViCafé ne valent plus
 que comme repères ; celles qui ne dépendent que du profil restent.
@@ -3972,6 +3972,7 @@ que comme repères ; celles qui ne dépendent que du profil restent.
 | Profil | 1.2.2 ; en-tête identique au fichier sauf l'arrêt à 18 g ; trois phases |
 | Remplissage | fin à l'échéance de 10 s, ≈ 40 ml ; pression de fin à noter (1,1 à 2,2 bar avec le ViCafé) |
 | Goutte, montée | à noter ; repères ViCafé : goutte de +1,0 à +2,2 s, 8 bar de +2,7 à +4,2 s ; maximum de 8,7 à 8,95 bar (profil) |
+| Débit | depuis 8 bar, ≈ 1,4 g/s en tasse, visé par le cran (1,30 g/s le 16/12 à 14 h 18, 1,24 g/s le 15/12 à 9 h 11, 1,42 g/s le 16/12 à 9 h 11) |
 | Déclin | arrêt après la fin de la transition, vers 5,5 bar ; résistance à noter (3,9 à 5,5 bar·s/g avec le ViCafé) |
 | Arrêt | 17,5 à 17,7 g ; gouttes sous 1,2 g ; final de 17,9 à 18,6 g ; ratio de 2,39 à 2,48 à 7,5 g |
 | Chauffe | porte-filtre ≥ 800 s sur le groupe : +2,1 à +3,8 °C ; ≈ 1 min sur le groupe : ≈ +0,3 °C |

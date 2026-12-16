@@ -3812,3 +3812,138 @@ sept points.
 | Chauffe | porte-filtre ≥ 800 s sur le groupe : +2,1 à +3,8 °C ; ≈ 1 min sur le groupe : ≈ +0,3 °C, comme à 9 h 37 |
 | Mesures | **TDS ≈ 9,0 %**, de 8,6 à 9,4 % (8,95 et 8,63 % le 15/12) ; extraction de 20,0 à 20,7 % |
 | Tasse | référence de goût du ViCafé avant le nouveau café, au regard de 16 g (« un peu plus amer ») et du 15/12 à 9 h 11 (« très content ») |
+
+### 16 décembre, 14 h 18 — `261216-142000`
+
+**Contexte.** Dark Chocolate (`profiles/dark-chocolate.json` @
+`f0a8d87`), **arrêt à 17 g** réglé à l'écran, anticipation de 0,5 g,
+précharge de 8 s ; en-tête identique au fichier sauf l'arrêt (17 g au lieu
+de 20 g). Écran et sensors 1.2.2. MPB015, ViCafé, Philos 27, 7,5 g, puck
+screen, porte-filtre sans fond. Avec le guide, ouvert à la consigne.
+Boîtier de l'écran à 36,9 °C et 31,2 %. **TDS 9,27 %** (indice 1,34948,
+prisme 24,5 °C, échantillon 24,3 °C), **extraction 21,3 %** (9,27 % ×
+17,3 g / 7,5 g).
+
+**Observé par David.** Retour à 17 g comme référence de goût. Il trouve
+cette tasse « un peu plus forte (corsée) », mais « dans l'ensemble dans la
+bonne zone » ; 18 g serait peut-être mieux. Il change de café à
+l'infusion suivante.
+
+**Définitions.** Celles du 16/12 à 9 h 11. L'arrêt tombe 0,35 s après la
+fin de la transition de 6 s, à 5,69 bar au dernier échantillon de la
+phase : la fenêtre de résistance couvre presque tout le déclin, comme le
+15/12 à 9 h 11.
+
+**Hydraulique.**
+
+| Phase | Début | Durée | Volume | Pression |
+| --- | ---: | ---: | ---: | --- |
+| Précharge | 0,00 s | 8,08 s | — | 0,56 → 0,67 bar |
+| Remplissage (Soft Soak) | 8,08 s | 10,09 s | 39,4 ml (3,90 ml/s) | 0,67 → **2,17 bar** |
+| Montée (Cocoa Peak) | 18,17 s | **7,26 s** | 15,3 ml (2,10 ml/s) | 2,17 → 8,81 bar |
+| Infusion (Lever Decline) | 25,43 s | **6,35 s** | 7,2 ml (1,14 ml/s) | 8,81 → **5,62 bar** |
+
+- **Remplissage** fini à l'échéance de 10 s, à **2,17 bar** (2,06 bar au
+  dernier échantillon de la phase), la plus haute des Dark Chocolate
+  récentes (1,07 à 1,92 bar du 11/12 à 14 h 42 au 16/12 à 9 h 37).
+  Repères depuis son début : 1 bar à **7,71 s et 30,1 ml** (8,38 s,
+  32,9 ml le 15/12 à 9 h 11), 2 bar à **9,84 s et 38,6 ml**, encore dans
+  le remplissage.
+- **Goutte** (0,3 g) à 19,19 s, **+1,02 s** dans la montée, à **43,4 ml**
+  d'amont et 4,06 bar (+1,41 s, 42,6 ml le 15/12 à 9 h 11).
+- **8 bar à 20,90 s, +2,73 s**, 2,4 g en tasse (+3,85 s, 3,2 g). Pression
+  maximale **8,81 bar** à 25,43 s. Montée finie à 8 g en **7,26 s**
+  (7,76 s).
+- **Infusion** : arrêt 0,35 s après la fin de la transition. Régulation au
+  script : pression pendant 4,9 s, débit en tasse pendant 0,1 s. Pompe à
+  33–39 % sur le plateau du script.
+- **Galette sur le déclin** (script, 27,57 à 31,64 s, 6,80 ± 0,70 bar,
+  1,32 g/s, 1,09 ml/s) : **5,16 bar·s/g** (5,50 le 15/12 à 9 h 11, 5,04
+  le 16/12 à 9 h 11). Fenêtres de 2 s de **5,54** (maximum, à 28,74 s) à
+  **4,80 bar·s/g** en fin, perte de 13 % (19 % le 15/12 à 9 h 11).
+- Temps à ≥ 8 bar : 6,68 s (5,91 s). Depuis 8 bar : **10,88 s,
+  1,30 g/s** en tasse, 1,18 ml/s d'amont (10,77 s, 1,24 g/s).
+- **16,5 g à l'arrêt** (31,78 s, `weight >= 17 (anticipation)`), **17,3 g
+  en poids final**, 0,7 g de gouttes. **Ratio 2,30.** Du début du
+  remplissage à l'arrêt : **23,70 s** (24,60 s le 15/12 à 9 h 11).
+- Arrivée en tasse, depuis le début de la montée :
+
+  | Infusion | 1 g | 5 g | 10 g |
+  | --- | ---: | ---: | ---: |
+  | **16/12 14 h 18, 17 g** | **1,5 s** | **5,0 s** | **8,7 s** |
+  | 16/12 9 h 37, 11 g | 1,9 s | 4,6 s | 8,6 s |
+  | 16/12 9 h 11, 16 g | 2,7 s | 5,8 s | 9,3 s |
+  | 15/12 15 h 46, 17 g, ≈ 7,45 g | 1,1 s | 3,6 s | 6,3 s |
+  | 15/12 9 h 11, 17 g | 1,9 s | 5,4 s | 9,3 s |
+
+**Thermique.** NTC à 89,98 °C au départ, 90,01 °C à la fin de la
+précharge, **92,25 °C à la fin du remplissage** (+2,68 °C au script),
++0,44 °C pendant la montée, 92,69 °C au début de l'infusion. Pompe en
+marche, de 90,01 à 93,36 °C ; 93,26 °C à l'arrêt. **Tasse : 92,72 °C,
++2,72 °C sur la consigne** (+2,45 °C le 15/12 à 9 h 11, +2,73 °C à
+15 h 46). Énergie SSR : précharge 8,68 kJ, remplissage 11,19 kJ, montée
+0,26 kJ, infusion 0 ; **19,9 kJ avant la montée** (19,0 à 19,6 kJ).
+Commande : 710 %·s à la précharge, 908 au remplissage, 10 à la montée, 0
+à l'infusion.
+
+**Routine** : guide ouvert à **89,95 °C, à la consigne** ; rinçage de
+5,1 s, 30,5 ml, 29,5 g, NTC de 90,0 à 88,3 °C. Retour à la consigne en
+45,2 s (minimum de 83,4 °C). Porte-filtre en place **1 125,4 s** après la
+consigne ; préparation de 234,6 s. Tasse de 114,8 g.
+
+**Attendus vérifiés.**
+
+| Point | Attendu | Mesuré |
+| --- | --- | --- |
+| Profil | 1.2.2 ; en-tête identique au fichier sauf l'arrêt à 17 g ; trois phases | 1.2.2 / 1.2.2 ; seul l'arrêt diffère ; trois phases : atteint |
+| Remplissage | fin à 10 s, 36 à 41 ml ; 1,0 à 2,7 bar | 10,09 s ; 39,4 ml ; 2,17 bar : atteint |
+| Goutte | 39 à 47 ml, de +0,0 à +2,3 s | 43,4 ml ; +1,02 s : atteint |
+| Montée | 8 bar entre +2,5 et +4,3 s ; maximum de 8,7 à 8,95 bar ; 8 g entre 5 et 9,5 s | +2,73 s ; 8,81 bar ; 7,26 s : atteint |
+| Déclin | arrêt vers 5,5 à 6,8 bar ; 3,9 à 5,5 bar·s/g | 5,69 bar ; 5,16 bar·s/g, fenêtres 5,54 → 4,80 (−13 %) : atteint |
+| Arrêt | 16,5 à 16,7 g ; gouttes sous 1,2 g ; final de 16,9 à 17,6 g ; ratio de 2,25 à 2,35 | 16,5 g ; 0,7 g ; 17,3 g ; 2,30 : atteint |
+| Durée | du remplissage à l'arrêt : 19,5 à 30 s | 23,70 s : atteint |
+| Chauffe | ≥ 800 s sur le groupe : +2,1 à +3,8 °C | 1 125 s ; +2,72 °C : atteint |
+| Mesures | TDS ≈ 9,0 %, de 8,6 à 9,4 % ; extraction de 20,0 à 20,7 % | 9,27 % : atteint ; **21,3 % : au-dessus** |
+| Tasse | référence de goût avant le nouveau café | « un peu plus forte (corsée) », dans la bonne zone ; 18 g peut-être mieux |
+
+**Courbe des solides sur huit infusions.** Solides de la tasse : **1,60 g**
+à 17,3 g. Les trois tasses de 17,3–17,4 g ont 1,50, 1,55 et 1,60 g de
+solides : à poids égal, ± 0,05 g d'une galette à l'autre (écart-type),
+deux fois l'écart-type des résidus estimé sur sept points (0,025 g).
+Saturation refaite sur les huit points, solides = 1,655 g × (1 − e^(−poids
+/ 6,6 g)) : écart-type des résidus de 0,038 g ; ce point est le plus
+éloigné (+0,07 g). Tirés de la saturation :
+
+| Poids | Solides | TDS de la tasse | TDS du gramme ajouté | Extraction |
+| ---: | ---: | ---: | ---: | ---: |
+| 16 g | 1,51 g | 9,4 % | 2,2 % | 20,1 % |
+| 17 g | 1,53 g | 9,0 % | 1,9 % | 20,4 % |
+| 18 g | 1,55 g | 8,6 % | 1,6 % | 20,6 % |
+| 20 g | 1,58 g | 7,9 % | 1,2 % | 21,0 % |
+
+**Lecture.**
+
+- *Une tasse plus concentrée à 17 g, mesuré.* 9,27 % contre 8,95 % le
+  15/12 à 9 h 11, au même poids final de 17,3 g : 0,06 g de solides en
+  plus (+ 4 %). C'est le TDS de la tasse de 16 g du 16/12 à 9 h 11
+  (9,22 %, « un peu plus amer »). Le « plus corsé » de David va dans le
+  sens de la mesure.
+- *L'écart vient de la galette, pas du poids, estimé.* À 17,3–17,4 g, les
+  solides vont de 1,50 à 1,60 g, soit ± 0,05 g à poids égal ; la
+  saturation ne donne que 0,02 g de 17 à 18 g, et 0,07 g de 17 à 20 g. La chauffe ne l'explique pas :
+  +2,72 °C, comme le 15/12 à 15 h 46 (+2,73 °C, 1,50 g). La galette non
+  plus, sur ses chiffres : 5,16 bar·s/g, entre 5,04 et 5,50. Fin du
+  sachet, mouture ou distribution : rien dans la capture ne les sépare
+  (hypothèse non testée).
+- *18 g, estimé sur la courbe.* Le gramme de 17 à 18 g serait à ≈ 1,6 %
+  de TDS : la tasse passerait de ≈ 9,0 à ≈ 8,6 % (− 0,4 point) et
+  l'extraction de 20,4 à 20,6 %. Cette baisse est plus petite que l'écart
+  entre galettes à 17 g (8,63 à 9,27 %) : à 18 g, une tasse comme
+  celle-ci tomberait vers 8,9 %, celle du 15/12 à 9 h 11 vers 8,6 %.
+- *Remplissage et montée les plus rapides des quatre dernières, mesuré.*
+  2,17 bar en fin de remplissage, 2 bar atteints dès 38,6 ml, goutte à
+  +1,02 s et 8 bar à +2,73 s : la galette se met en pression plus tôt.
+  Le déclin, lui, est dans la plage. Le lien avec les solides en plus
+  n'est pas établi.
+- *Chauffe, mesuré.* +2,72 °C avec 1 125 s sur le groupe et un guide ouvert
+  à la consigne, dans la plage.

@@ -2243,7 +2243,11 @@ Tasse de 117,7 g.
   le groupe reste la cause la plus probable de la chauffe (estimé) ; sur le goût, rien ne sépare l'acidité du café de 2 °C de moins
   en tasse.
 
-**Décision (David).** **Arrêt à 20 g**, le reste inchangé.
+**Décision (David).** **Arrêt à 20 g**, **Philos 23** gardé (24 écarté :
+un chiffre vaut ≈ 30 % de résistance avec le ViCafé, et changer cran et
+poids ensemble ne séparerait plus leurs effets). But : diluer la tasse et
+voir si les grammes ajoutés apportent de l'amertume ou baissent
+seulement l'acidité.
 
 **Prochaine infusion.** Dark Chocolate (`profiles/dark-chocolate.json`
 @ `f0a8d87`), **arrêt à 20 g** (celui du fichier), anticipation de
@@ -2261,4 +2265,4 @@ puck screen, porte-filtre sans fond ; TDS si David garde un échantillon.
 | Durée | du remplissage à l'arrêt : 26 à 29 s |
 | Chauffe | dépend du temps sur le groupe : ≈ 3 min, +0,4 à +1,0 °C ; ≥ 800 s, +2,1 à +3,8 °C |
 | Mesures | en appliquant la pente de la courbe ViCafé (+ 0,05 g de 17 à 20 g) : ≈ 1,59 g de solides, **TDS ≈ 7,9 %** (7,6 à 8,2 % avec l'écart entre galettes), **extraction ≈ 21,2 %** (estimé) |
-| Tasse | acidité au regard de la tasse de 17 g (« très acide, mais intéressant ») |
+| Tasse | au regard de la tasse de 17 g (« très acide, mais intéressant ») : acidité seulement atténuée (dilution, ≈ − 1 point de TDS) ou amertume apportée par les grammes de fin (TDS du gramme ajouté ≈ 1,2 % sur la courbe ViCafé) |

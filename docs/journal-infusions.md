@@ -33,14 +33,14 @@ L'historique des réglages avant le 4 novembre est dans
 | Pompe | **à engrenage MPB015** (0,36 ml/tour, 100 % = 2 500 tr/min), fuite interne ≈ 5,5 ml/s à 9 bar, plateau de 9 bar vers 46 à 47 % pour ≈ 1,5 ml/s ; aspiration plafonnée vers 7,4 ml/s, d'où 50 % au plus à basse pression. MPB003 du 14/11 au 1/12 (fuite ≈ 3,2 ml/s à 9 bar, plateau vers 66 à 71 %). Digmesa à 2 490 imp/L. Voir [pompe-engrenage.md](pompe-engrenage.md) | 2 décembre (MPB003 depuis le 14 novembre, vibratoire OLAB avant) |
 | Balance | **cellule du bac** (NAU7802, 1 kg), voir [tray-with-scale.md](tray-with-scale.md) ; Acaia Lunar avant | 26 novembre, 14 h 03 |
 | Dose | **7,5 g**, mouture **pesée de nouveau** à partir de l'infusion qui suit le 10/12 à 14 h 07, pour deux ou trois infusions ; non pesée depuis le soufflet du moulin (poids moulu ≈ poids des grains ; date d'arrêt non notée), donc au moins le 10/12 à 14 h 07 ; pesée à chaque infusion avant | 30 octobre ; pesée depuis le 2 novembre |
-| Moulin et mouture | **Mazzer Philos** (single dose), bague au **chiffre 23** avec le Finca Los Nogales à partir du 17/12 à 14 h 00 (27 aux infusions de réglage : plus de 5,5 g/s) ; **27** avec le ViCafé à partir de l'infusion qui suit le 30/11 à 7 h 58 (28 depuis le 27/11 à 14 h 41, moulin nettoyé avant le 30/11 à 7 h 58 et avant le 6/12 à 9 h 28 ; 27 le 26/11 à 15 h 01 et le 27/11 à 10 h 22, 26 le 26/11 à 14 h 03, 32 par erreur à 14 h 12, 28 le 25/11 à 9 h 07, 30 et 32 avant) ; ViCafé depuis le 25/11 à 14 h 12, Cozy Chocolate avant. Avant : ancien moulin, ≈ deux crans plus serré que le cran ViCafé du 10 novembre le 15, desserré de deux crans ensuite | 18 novembre, 14 h 42 (ancien moulin jusqu'à 8 h 16) |
+| Moulin et mouture | **Mazzer Philos** (single dose), bague au **chiffre 24** avec le Finca Los Nogales le 18/12 à 14 h 18 ; 23 du 17/12 à 14 h 00 au 18/12 à 10 h 30 (27 aux infusions de réglage : plus de 5,5 g/s) ; **27** avec le ViCafé à partir de l'infusion qui suit le 30/11 à 7 h 58 (28 depuis le 27/11 à 14 h 41, moulin nettoyé avant le 30/11 à 7 h 58 et avant le 6/12 à 9 h 28 ; 27 le 26/11 à 15 h 01 et le 27/11 à 10 h 22, 26 le 26/11 à 14 h 03, 32 par erreur à 14 h 12, 28 le 25/11 à 9 h 07, 30 et 32 avant) ; ViCafé depuis le 25/11 à 14 h 12, Cozy Chocolate avant. Avant : ancien moulin, ≈ deux crans plus serré que le cran ViCafé du 10 novembre le 15, desserré de deux crans ensuite | 18 novembre, 14 h 42 (ancien moulin jusqu'à 8 h 16) |
 | Offset NTC | **−14 °C** (écran 0.4.4), mesuré au panier avec la SCACE ; −10,5 °C avant. Consigne bornée à 95 °C, coupure à 100 °C utilisateur (114 °C sonde) | 10 octobre |
 | Sonde de pression | XDB401 lu sur J10 de la carte sensors avec la calibration de A2, loi de chauffe inchangée | 23 octobre (A2 de l'écran depuis le 7 octobre) |
 | Précharge | **8 s à 90 %** depuis le 10/12 à 9 h 48 (5 s réglées après le 9/12 à 15 h 11, jamais infusées) ; 7 s le 9/12 à 15 h 11 ; 5 s le 9/12 à 8 h 41 ; 8 s à 90 % avant | 4 octobre (8 s) |
 | Consigne | **90 °C** à partir de l'infusion qui suit le 30/11 à 14 h 04 | 30 novembre (92 °C du 17 novembre ; 90 °C du 29 octobre ; 91 °C du 24 octobre ; 92 °C du 13 octobre ; 90 °C avant) |
 | Remplissage | **Dark Chocolate : 4 ml/s au Digmesa limités à 3 bar, fin à 1 g en tasse (10 s au plus)** à partir de l'infusion qui suit le 8/12 à 10 h 55, comme le 7/12 ; single espresso : 4,5 ml/s, fin à 0,8 bar (10 s au plus), le 8/12 à 10 h 55 et le 6/12 à 13 h 16 ; avant, pompe à 40 % (MPB015), fin à 0,8 bar (10 s au plus) | 2 décembre (100 % avec la MPB003 depuis le 16 novembre, 15 h 02 (70 % du 24 octobre ; 75 % avant) |
 | Pré-infusion | **Dark Chocolate : aucune, montée à la pression, 8,8 bar sans rampe, limitée à 5 ml/s, finie à 8 g en tasse (30 s au plus)** à partir de l'infusion qui suit le 8/12 à 10 h 55, comme le 7/12 ; single espresso : 2,8 ml/s limités à 2,75 bar, 6 s, puis montée de 2,8 à 9 ml/s en 2,5 s limitée à 9 bar, finie à 8 bar, le 8/12 à 10 h 55 et le 6/12 à 13 h 16 ; avant, pompe à 25 % (MPB015, 50 % avec la MPB003 jusqu'au 1/12), **6 s**, fin au temps, sans fin sur le poids | 6 s à partir de l'infusion qui suit le 4/12 à 14 h 15 (désactivée, mode « aucun », à 14 h 15 ; 8 s du 3/12 à 13 h 38 au 4/12 à 9 h 43 ; 6 s depuis l'infusion qui suit le 29/11 à 13 h 19 ; fin à 4 s ou au premier poids en tasse depuis le 5 octobre, 7 h 59) |
-| Infusion | **Dark Chocolate : de 8,8 à 5,5 bar en 6 s, linéaire, limitée à 3 ml/s, arrêt à 20 g (30 s au plus), anticipation 0,5 g** à partir de l'infusion qui suit le 17/12 à 14 h 00 (celui du fichier) ; arrêt à 17 g le 17/12 à 14 h 00 (18 g prévus, non infusés) ; arrêt à 17 g le 16/12 à 14 h 18 ; arrêt à 11 g le 16/12 à 9 h 37 (15 g prévus, non infusés) ; arrêt à 16 g le 16/12 à 9 h 11 ; arrêt à 17 g le 15/12 à 9 h 11 et à 15 h 46 ; arrêt à 20 g depuis le 10/12 à 9 h 48, et de l'infusion qui suit le 8/12 à 10 h 55 au 9/12 à 8 h 41, comme le 7/12 ; Classic LM1 (1,2 → 1,1 g/s en tasse, ratio 1:2, 15 g) chargé le 9/12, jamais infusé ; Adaptive LM1 (Extraction au débit d'entrée, 20 g) le 9/12 à 15 h 11 ; single espresso avec déclin : plateau à 9 bar limité à 9 ml/s jusqu'à 8 g, puis déclin linéaire de 9 à 5,5 bar en 6 s, limité à 9 ml/s, arrêt à 20 g (30 s au plus par phase), le 8/12 à 10 h 55 ; single espresso : 9 bar limités à 9 ml/s, arrêt à 20 g (60 s au plus), anticipation 0,5 g, plafond de pompe global 60 %, le 6/12 à 13 h 16 ; avant, pompe jusqu'à 60 % (MPB015, 100 % avec la MPB003 jusqu'au 1/12), cible 9 bar, arrêt à **20 g** ou 27 s, pompe arrêtée **0,5 g** avant la cible à partir de l'infusion qui suit le 29/11 à 13 h 19 (1,0 g depuis le 4 novembre après 9 h 44, 1,5 g du 31 octobre) ; **sans cible débit** à partir de l'infusion qui suit le 01/12 à 9 h 38 (1,30 g/s depuis l'infusion qui suit le 27/11 à 14 h 41 ; aucune du 24/11 à 14 h 18 au 27/11 à 14 h 41) | cible depuis le 1er novembre, 13 h 31 |
+| Infusion | **Dark Chocolate : de 8,8 à 5,5 bar en 6 s, linéaire, limitée à 3 ml/s, arrêt à 18 g (30 s au plus), anticipation 0,5 g** le 18/12 à 14 h 18 (réglé à l'écran ; 20 g dans le fichier) ; arrêt à 20 g le 18/12 à 10 h 30 ; arrêt à 17 g le 17/12 à 14 h 00 (18 g prévus, non infusés) ; arrêt à 17 g le 16/12 à 14 h 18 ; arrêt à 11 g le 16/12 à 9 h 37 (15 g prévus, non infusés) ; arrêt à 16 g le 16/12 à 9 h 11 ; arrêt à 17 g le 15/12 à 9 h 11 et à 15 h 46 ; arrêt à 20 g depuis le 10/12 à 9 h 48, et de l'infusion qui suit le 8/12 à 10 h 55 au 9/12 à 8 h 41, comme le 7/12 ; Classic LM1 (1,2 → 1,1 g/s en tasse, ratio 1:2, 15 g) chargé le 9/12, jamais infusé ; Adaptive LM1 (Extraction au débit d'entrée, 20 g) le 9/12 à 15 h 11 ; single espresso avec déclin : plateau à 9 bar limité à 9 ml/s jusqu'à 8 g, puis déclin linéaire de 9 à 5,5 bar en 6 s, limité à 9 ml/s, arrêt à 20 g (30 s au plus par phase), le 8/12 à 10 h 55 ; single espresso : 9 bar limités à 9 ml/s, arrêt à 20 g (60 s au plus), anticipation 0,5 g, plafond de pompe global 60 %, le 6/12 à 13 h 16 ; avant, pompe jusqu'à 60 % (MPB015, 100 % avec la MPB003 jusqu'au 1/12), cible 9 bar, arrêt à **20 g** ou 27 s, pompe arrêtée **0,5 g** avant la cible à partir de l'infusion qui suit le 29/11 à 13 h 19 (1,0 g depuis le 4 novembre après 9 h 44, 1,5 g du 31 octobre) ; **sans cible débit** à partir de l'infusion qui suit le 01/12 à 9 h 38 (1,30 g/s depuis l'infusion qui suit le 27/11 à 14 h 41 ; aucune du 24/11 à 14 h 18 au 27/11 à 14 h 41) | cible depuis le 1er novembre, 13 h 31 |
 | Purge | pompe à **50 %** (MPB015), 10 s au plus (lu dans `configs/261202-104419.json`) | 2 décembre (100 % avec la MPB003) ; 15 s depuis la configuration du 25/11 ; 100 % et 30 s dans celle du 20/11 ; 80 % et 10 s au plus du 24 octobre, 10 h 22 |
 | Puck screen | **posé** le 11/12 à 14 h 42, pour juger son effet face aux deux « excellent » sans lui ; **aucun** le 10/12 à 9 h 48, à 14 h 07 et le 11/12 à 10 h 20 (prévu, non posé) ; posé le 9/12 à 15 h 11 ; **aucun** du 6/12 à 13 h 16 (oublié, puis laissé de côté) ; avant, **58 mm** posé sur la galette, **trous espacés face à la douche, mesh face au café** depuis le 5/12 à 10 h 24 (l'inverse le 4/12 à 14 h 15) | 4 décembre, 14 h 15 |
 | Machine | fermée (panneaux posés), filtre ECM Aqua Aroma Crema dans le réservoir ; état final. Remplissage à 70 % : 2,9 à 3,3 ml/s avec la vibratoire, 3,6 ml/s avec la MPB003 | 10 octobre |
@@ -293,10 +293,14 @@ y passe de ≈ 2,2 à ≈ 1,6 % de TDS, cinq à six fois moins concentré que
 la tasse. Le coude n'est pas franc sur ces points : la concentration du
 gramme ajouté baisse continûment (estimé).
 
-**Finca Los Nogales** (même profil, 7,5 g, Philos 23) : 17,2 g, 8,95 %,
-1,54 g, 20,5 % le 17/12 à 14 h 00, sur la courbe du ViCafé. Courbe
-propre à construire : un point bas (≈ 11 g) et un point haut (≈ 20 g)
-fixent la courbure.
+**Finca Los Nogales** (même profil, 7,5 g) : 17,2 g, 8,95 %, 1,54 g,
+20,5 % le 17/12 à 14 h 00 (Philos 23) ; 20,1 g, 7,68 %, 1,55 g, 20,7 % le
+18/12 à 10 h 30 (Philos 23) ; 18,3 g, 8,59 %, 1,57 g, 20,9 % le 18/12 à
+14 h 18 (Philos 24). Les trois points tiennent dans ± 0,02 g : de 17 à
+20 g, la tasse se dilue sans gagner de solides mesurables (le ViCafé en
+gagnait ≈ 0,05 g). **Local top au goût : 18 g** (David, 18/12) ; 17 g
+« très acide », 20 g « un peu fade/amer ». Un point bas (≈ 11 g) fixerait
+la courbure.
 
 ## Chemin de recherche
 
@@ -2266,3 +2270,231 @@ puck screen, porte-filtre sans fond ; TDS si David garde un échantillon.
 | Chauffe | dépend du temps sur le groupe : ≈ 3 min, +0,4 à +1,0 °C ; ≥ 800 s, +2,1 à +3,8 °C |
 | Mesures | en appliquant la pente de la courbe ViCafé (+ 0,05 g de 17 à 20 g) : ≈ 1,59 g de solides, **TDS ≈ 7,9 %** (7,6 à 8,2 % avec l'écart entre galettes), **extraction ≈ 21,2 %** (estimé) |
 | Tasse | au regard de la tasse de 17 g (« très acide, mais intéressant ») : acidité seulement atténuée (dilution, ≈ − 1 point de TDS) ou amertume apportée par les grammes de fin (TDS du gramme ajouté ≈ 1,2 % sur la courbe ViCafé) |
+
+### 18 décembre, 10 h 30 — `261218-103233`
+
+**Contexte.** Dark Chocolate (`profiles/dark-chocolate.json` @
+`f0a8d87`), **arrêt à 20 g** (celui du fichier), anticipation de 0,5 g,
+précharge de 8 s ; en-tête identique au fichier. Écran et sensors 1.2.2.
+MPB015, Finca Los Nogales, **Philos 23**, 7,5 g, puck screen,
+porte-filtre sans fond. Avec le guide. Boîtier de l'écran à 36,6 °C et
+31,5 %. **TDS 7,68 %** (indice 1,34663, prisme 25,2 °C, échantillon
+25,1 °C) sur 20,2 g pesés par David, **extraction 20,7 %** (7,68 % ×
+20,2 g / 7,5 g ; 20,6 % avec les 20,1 g du script), **1,55 g de solides**.
+
+**Observé par David.** « Débit un peu faible », goût « un peu
+fade/amer » : « les 20 g dissolvent des goûts pas forcément souhaités ».
+
+**Définitions.** Celles du 17/12 à 14 h 00 (`--target-pressure-bar 9`,
+`--dose-g 7.5`). La transition de 6 s finit à 33,24 s ; l'arrêt tombe
+3,66 s plus tard, sur le maintien à 5,5 bar.
+
+**Hydraulique.**
+
+| Phase | Début | Durée | Volume | Pression |
+| --- | ---: | ---: | ---: | --- |
+| Précharge | 0,00 s | 8,05 s | — | 0,65 → 0,74 bar |
+| Remplissage (Soft Soak) | 8,05 s | 10,07 s | 39,0 ml (3,87 ml/s) | 0,74 → **2,49 bar** |
+| Montée (Cocoa Peak) | 18,12 s | **9,12 s** | 12,9 ml (1,41 ml/s) | 2,49 → 8,70 bar |
+| Infusion (Lever Decline) | 27,24 s | 9,67 s | 10,8 ml (1,12 ml/s) | 8,70 → 5,42 bar |
+
+- **Remplissage** fini à l'échéance de 10 s, à **2,49 bar** (1,29 bar le
+  17/12). Depuis son début : 1 bar à 7,06 s et 27,7 ml (9,54 s, 37,8 ml),
+  2 bar à 9,57 s et 37,3 ml (10,83 s, 43,0 ml).
+- **Goutte** (0,3 g) à 19,71 s, **+1,59 s** dans la montée, à 44,2 ml
+  d'amont et 7,02 bar (+1,91 s, 47,8 ml, 5,77 bar).
+- **8 bar à 20,48 s, +2,36 s**, 1,1 g en tasse (+3,04 s, 1,9 g). Pression
+  maximale **8,70 bar** à 27,24 s. Montée finie à 8 g en **9,12 s**
+  (8,00 s).
+- **Infusion** : régulation au script, pression pendant 5,7 s, débit en
+  tasse pendant 2,9 s. Pompe à 33–39 % sur le plateau du script.
+- **Galette sur le déclin** (script, 29,27 à 36,72 s, 6,29 ± 0,87 bar,
+  1,17 g/s, 1,08 ml/s) : **5,36 bar·s/g** (5,17 le 17/12). Fenêtres de
+  2 s de **6,34** (maximum, à 30,33 s) à **4,72 bar·s/g** en fin, perte de
+  **26 %** (15 %).
+- Temps à ≥ 8 bar : 8,79 s (6,93 s). Depuis 8 bar : **16,43 s,
+  1,13 g/s** en tasse, 1,05 ml/s d'amont (11,38 s, 1,29 g/s, 1,17 ml/s).
+- **19,6 g à l'arrêt** (36,90 s, `weight >= 20 (anticipation)`),
+  **20,1 g en poids final**, 0,6 g de gouttes. **Ratio 2,69.** Du début
+  du remplissage à l'arrêt : **28,85 s** (24,46 s).
+- Arrivée en tasse, depuis le début de la montée :
+
+  | Infusion | 1 g | 5 g | 10 g |
+  | --- | ---: | ---: | ---: |
+  | **18/12 10 h 30, Philos 23, 20 g** | **2,4 s** | **6,8 s** | **10,8 s** |
+  | 17/12 14 h 00, Philos 23, 17 g | 2,3 s | 5,8 s | 9,5 s |
+
+**Thermique.** NTC à 89,97 °C au départ, 90,01 °C à la fin de la
+précharge, **92,40 °C à la fin du remplissage** (+2,39 °C ; 89,93 °C le
+17/12), +1,32 °C pendant la montée, 93,72 °C au début de l'infusion.
+Pompe en marche, de 90,01 à 93,87 °C ; 92,78 °C à l'arrêt. **Tasse :
+93,27 °C, +3,27 °C sur la consigne** (+0,67 °C le 17/12). Énergie SSR :
+précharge 7,97 kJ, remplissage 10,73 kJ, montée 0,37 kJ, infusion
+0,44 kJ ; **18,7 kJ avant la montée** (19,2 kJ). Commande : 679 %·s à
+la précharge, 906 au remplissage, 8 à la montée, 29 à l'infusion.
+
+**Routine** : guide ouvert à **88,69 °C** ; rinçage de 5,0 s, 30,1 ml,
+30,0 g, 0,17 bar, NTC à 88,7 °C. Retour à la consigne en 49,8 s
+(minimum de 83,9 °C au rapport). Porte-filtre en place **897,8 s** après
+la consigne (167,9 s le 17/12) ; préparation de 210,4 s. Tasse de
+125,2 g.
+
+**Attendus vérifiés.**
+
+| Point | Attendu | Mesuré |
+| --- | --- | --- |
+| Profil | 1.2.2 ; en-tête identique au fichier ; trois phases | 1.2.2 / 1.2.2 ; identique ; trois phases : atteint |
+| Remplissage | fin à 10 s, ≈ 40 ml ; 1,0 à 2,2 bar | 10,07 s ; 39,0 ml ; **2,49 bar : au-dessus** |
+| Goutte, montée | goutte de +1,0 à +2,5 s, 44 à 50 ml ; 8 bar de +2,7 à +3,8 s ; maximum de 8,7 à 8,95 bar ; 8 g entre 7 et 9 s | +1,59 s, 44,2 ml : dedans ; **8 bar à +2,36 s : plus tôt** ; 8,70 bar : dedans ; **8 g à 9,12 s : juste au-dessus** |
+| Déclin | transition finie vers 32 s, puis ≈ 2,5 s à 5,5 bar ; arrêt vers 5,5 bar ; 4,6 à 5,6 bar·s/g | finie à 33,24 s (montée plus longue), puis 3,66 s ; 5,42 bar ; 5,36 bar·s/g : dedans ; perte de 26 % |
+| Débit | 1,20 à 1,30 g/s sur 13 à 15 s depuis 8 bar | **1,13 g/s sur 16,43 s : en dessous et plus long** |
+| Arrêt | 19,5 à 19,7 g ; gouttes sous 1,2 g ; final de 19,9 à 20,6 g ; ratio de 2,65 à 2,75 | 19,6 g ; 0,6 g ; 20,1 g ; 2,69 : atteint |
+| Durée | 26 à 29 s du remplissage à l'arrêt | 28,85 s : dedans |
+| Chauffe | ≥ 800 s : +2,1 à +3,8 °C | 898 s : +3,27 °C, dedans |
+| Mesures | ≈ 1,59 g de solides, TDS ≈ 7,9 % (7,6 à 8,2 %), extraction ≈ 21,2 % | 1,55 g ; 7,68 %, dans le bas de la plage ; **20,7 % : en dessous** |
+| Tasse | acidité seulement atténuée, ou amertume apportée | « un peu fade/amer » : dilution et amertume |
+
+**Lecture.**
+
+- *Les grammes ajoutés n'apportent presque pas de solides, mesuré.*
+  1,55 g à 20,1 g contre 1,54 g à 17,2 g le 17/12 : + 0,01 g sur 2,9 g,
+  soit un gramme ajouté à ≈ 0,4 % de TDS (1,2 % attendus sur la courbe
+  ViCafé). L'écart entre galettes (± 0,05 g) est plus grand que ce gain :
+  une seule paire ne fixe pas la pente, mais le Finca Los Nogales
+  n'apporte pas plus que le ViCafé au-delà de 17 g. La tasse se dilue ;
+  la fadeur va dans ce sens (mesuré pour le TDS, le goût est de David).
+- *Galette un peu plus résistante et qui cède davantage, mesuré.*
+  5,36 bar·s/g (5,17), maximum à 6,34, perte de 26 % (15 %) ; 1,13 g/s
+  depuis 8 bar, le « débit un peu faible » de David. Le maintien à 5,5 bar
+  sur 3,7 s abaisse aussi la moyenne, comme prévu. Écart d'une galette à
+  l'autre au même cran : cause non testée.
+- *Tasse 2,6 °C plus chaude que le 17/12, estimé lié au porte-filtre.*
+  898 s sur le groupe contre 168 s ; même énergie avant la montée
+  (18,7 contre 19,2 kJ), NTC +2,39 °C au remplissage contre ≈ 0. Le poids
+  (20 g contre 17 g) et la température (+3,3 °C contre +0,7 °C) changent
+  ensemble : rien ne sépare leur part dans l'amertume.
+- *Remplissage sous pression plus haute, hypothèse.* 2,49 bar en fin de
+  remplissage (1,29 bar le 17/12, au même cran) ; les fins les plus hautes
+  vont avec les porte-filtres restés longtemps sur le groupe (2,17 bar à
+  1 125 s le 16/12). Non testé.
+
+**Décision (David).** **Philos 24** et **arrêt à 18 g**, les deux dans
+le sens d'un peu moins d'extraction : moins de volume, mouture plus
+grosse. Rien ne sépare leurs effets sur le goût ; la résistance au
+plateau, elle, ne dépend que du cran (le poids d'arrêt la change peu).
+
+**Prochaine infusion.** Dark Chocolate (`profiles/dark-chocolate.json`
+@ `f0a8d87`), **arrêt à 18 g** réglé à l'écran, anticipation de 0,5 g,
+précharge de 8 s ; Finca Los Nogales, 7,5 g, **Philos 24**, puck screen,
+porte-filtre sans fond. Infusion tirée avant l'écriture de cette entrée :
+pas d'attendus chiffrés à l'avance. L'entrée suivante la compare à la
+règle vue avec le ViCafé (un chiffre ≈ 30 % de résistance).
+
+### 18 décembre, 14 h 18 — `261218-141854`
+
+**Contexte.** Dark Chocolate (`profiles/dark-chocolate.json` @
+`f0a8d87`), **arrêt à 18 g** réglé à l'écran, anticipation de 0,5 g,
+précharge de 8 s ; en-tête identique au fichier sauf l'arrêt (18 g au
+lieu de 20 g). Écran et sensors 1.2.2. MPB015, Finca Los Nogales,
+**Philos 24**, 7,5 g, puck screen, porte-filtre sans fond. Avec le
+guide. Boîtier de l'écran à 37,4 °C et 30,4 %. **TDS 8,59 %** (indice
+1,34825, prisme 25,3 °C, échantillon 25,4 °C), **extraction 20,9 %**
+(8,59 % × 18,3 g / 7,5 g, 18,3 g au script aussi), **1,57 g de solides**.
+
+**Observé par David.** « Je préfère le goût » ; « 18 g semble se
+confirmer comme le sweet spot pour une dose de 7,5 g ».
+
+**Définitions.** Celles du 18/12 à 10 h 30. L'arrêt tombe à 29,62 s,
+5,78 s après le début de l'infusion : **avant la fin de la transition de
+6 s**, à 5,92 bar. Le script ne lit pas la fin de la montée (« — ») ; le
+poids y est à 8,0 g, celui de la règle.
+
+**Hydraulique.**
+
+| Phase | Début | Durée | Volume | Pression |
+| --- | ---: | ---: | ---: | --- |
+| Précharge | 0,00 s | 8,08 s | — | 0,53 → 0,63 bar |
+| Remplissage (Soft Soak) | 8,08 s | 10,10 s | 39,0 ml (3,86 ml/s) | 0,63 → **2,78 bar** |
+| Montée (Cocoa Peak) | 18,18 s | **5,66 s** | 11,2 ml (1,99 ml/s) | 2,78 → 8,60 bar |
+| Infusion (Lever Decline) | 23,84 s | 5,78 s | 8,4 ml (1,46 ml/s) | 8,60 → 5,92 bar |
+
+- **Remplissage** fini à l'échéance de 10 s, à **2,78 bar** (2,49 bar à
+  10 h 30). Depuis son début : 1 bar à 6,68 s et 26,5 ml, 2 bar à 8,94 s
+  et 35,3 ml.
+- **Goutte** (0,3 g) à 18,58 s, **+0,40 s** dans la montée, à 40,2 ml
+  d'amont et **3,89 bar** (+1,59 s, 44,2 ml, 7,02 bar).
+- **8 bar à 21,43 s, +3,25 s**, **4,0 g** en tasse (+2,36 s, 1,1 g).
+  Pression maximale **8,61 bar** à 23,99 s. Montée finie à 8 g en
+  **5,66 s** (9,12 s).
+- **Infusion** : régulation à la pression pendant 4,8 s. Pompe à 36–42 %
+  sur le plateau du script.
+- **Galette sur le déclin** (script, 25,86 à 29,44 s, 6,94 ± 0,59 bar,
+  1,67 g/s, 1,46 ml/s) : **4,16 bar·s/g** (5,36 à 10 h 30, − 22 %).
+  Fenêtres de 2 s de **4,40** (maximum, à 26,92 s) à **3,90 bar·s/g** en
+  fin, perte de **11 %** (26 %). Maximum − 31 % (6,34). La fenêtre ne
+  couvre que le haut du déclin (arrêt avant 5,5 bar).
+- Temps à ≥ 8 bar : 4,37 s (8,79 s). Depuis 8 bar : **8,19 s,
+  1,67 g/s** en tasse, 1,52 ml/s d'amont (16,43 s, 1,13 g/s, 1,05 ml/s).
+- **17,7 g à l'arrêt** (29,62 s, `weight >= 18 (anticipation)`),
+  **18,3 g en poids final**, 0,5 g de gouttes. **Ratio 2,44.** Du début
+  du remplissage à l'arrêt : **21,54 s** (28,85 s).
+- Arrivée en tasse, depuis le début de la montée :
+
+  | Infusion | 1 g | 5 g | 10 g |
+  | --- | ---: | ---: | ---: |
+  | **18/12 14 h 18, Philos 24, 18 g** | **1,0 s** | **3,9 s** | **6,9 s** |
+  | 18/12 10 h 30, Philos 23, 20 g | 2,4 s | 6,8 s | 10,8 s |
+  | 17/12 14 h 00, Philos 23, 17 g | 2,3 s | 5,8 s | 9,5 s |
+
+**Thermique.** NTC à 90,07 °C au départ, 90,03 °C à la fin de la
+précharge, **93,05 °C à la fin du remplissage** (+3,02 °C), +0,19 °C
+pendant la montée, 93,23 °C au début de l'infusion. Pompe en marche, de
+90,03 à 93,37 °C ; 93,30 °C à l'arrêt. **Tasse : 93,25 °C, +3,25 °C sur
+la consigne** (+3,27 °C à 10 h 30). Énergie SSR : précharge 8,46 kJ,
+remplissage 10,99 kJ, montée 0,10 kJ, infusion 0 ; **19,5 kJ avant la
+montée** (18,7 kJ). Commande : 715 %·s à la précharge, 909 au
+remplissage, 0 ensuite.
+
+**Routine** : guide ouvert à **89,99 °C** ; rinçage de 5,0 s, 29,7 ml,
+27,2 g, **8,44 bar**, NTC de 90,0 à 89,6 °C. Retour à la consigne en
+0,0 s (minimum de 84,2 °C au rapport). Porte-filtre en place **965,4 s**
+après la consigne (897,8 s) ; préparation de 187,0 s. Tasse de 115,5 g.
+
+**Attendus vérifiés.** Aucun chiffré à l'avance (voir l'entrée de
+10 h 30) ; repères en regard :
+
+| Point | Repère | Mesuré |
+| --- | --- | --- |
+| Profil | 1.2.2 ; en-tête identique au fichier sauf l'arrêt à 18 g | 1.2.2 / 1.2.2 ; seul l'arrêt diffère, à 18 g |
+| Résistance | un chiffre ≈ 30 % avec le ViCafé : ≈ 3,8 bar·s/g depuis 5,36 | 4,16 bar·s/g (− 22 %) ; maximum − 31 % |
+| Arrêt | 18 g | 17,7 g à l'arrêt, 18,3 g final, ratio 2,44 |
+| Tasse | un peu moins d'extraction, en volume et en mouture (David) | **20,9 % : pas moins** (20,7 % à 10 h 30) ; goût préféré |
+
+**Lecture.**
+
+- *Un chiffre de Philos vaut ≈ 22 à 31 % de résistance avec ce café,
+  mesuré.* 4,16 contre 5,36 bar·s/g au plateau, 4,40 contre 6,34 au
+  maximum des fenêtres. La fenêtre de 14 h 18 ne couvre que le haut du
+  déclin, où la galette a moins cédé : l'écart au plateau est plutôt
+  sous-estimé. La règle du ViCafé (≈ 30 %) tient.
+- *Extraction pas plus basse, mesuré.* 1,57 g de solides à 18,3 g, plus
+  que les 1,55 g à 20,1 g et les 1,54 g à 17,2 g au chiffre 23. La mouture
+  plus grosse et l'arrêt plus court n'ont pas baissé l'extraction (20,9 %
+  contre 20,7 et 20,5 %) : les trois points tiennent dans l'écart entre
+  galettes (± 0,05 g). Ce qui change, c'est la concentration : 8,59 %
+  contre 7,68 %, au niveau attendu à 18 g sur la courbe ViCafé (8,6 %).
+- *Courte, mesuré.* 21,54 s du remplissage à l'arrêt (28,85 s),
+  goutte à 3,89 bar dès +0,40 s, 4,0 g en tasse à 8 bar, arrêt pendant le
+  déclin à 5,92 bar : l'infusion ne voit pas le bas du profil (5,5 bar).
+  Que cette fin plus haute en pression compte dans le goût : non testé.
+- *Tasse aussi chaude qu'à 10 h 30, mesuré.* +3,25 °C et +3,27 °C, avec
+  ≈ 900 s sur le groupe les deux fois : entre les deux tasses du jour, la
+  température ne sépare rien. Face au 17/12 (+0,67 °C, « très acide »),
+  la préférence à 18 g peut tenir au poids, au cran ou aux 2,6 °C de
+  plus : rien ne les sépare.
+- *Remplissage à 2,78 bar, rinçage à 8,44 bar.* La fin de remplissage
+  monte encore (2,49 puis 2,78 bar) alors que la mouture est plus grosse :
+  elle ne suit pas le cran ici (mesuré) ; le lien avec le temps sur le
+  groupe reste une hypothèse. Le rinçage sous pression (8,44 bar, comme
+  7,59 bar le 17/12 ; 0,17 bar à 10 h 30) dépend de ce qui est monté au
+  rinçage, sans effet visible sur l'infusion.
